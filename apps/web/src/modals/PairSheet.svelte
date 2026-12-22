@@ -1,6 +1,8 @@
 <script>
   import { t } from 'svelte-i18n';
+  import { Info } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
+  import Notice from '$lib/components/ui/Notice.svelte';
   import Sheet from '$lib/components/ui/Sheet.svelte';
   import { link } from '$lib/phone/link.svelte.js';
   import { ui } from '$lib/ui.svelte.js';
@@ -10,9 +12,17 @@
   let name = $state('Android Phone');
   let busy = $state(false);
   let error = $state('');
+  /** The computer's key, when the details came from its code. */
+  let key = $state();
 
   $effect(() => {
-    if (!ui.pairSheet) error = '';
+    if (ui.pairSheet && ui.pairCode) {
+      ({ address, pin, key } = ui.pairCode);
+      ui.pairCode = null;
+    } else if (!ui.pairSheet) {
+      error = '';
+      key = undefined;
+    }
   });
 
   async function submit(event) {
@@ -20,7 +30,7 @@
     busy = true;
     error = '';
     try {
-      await link.pair(address, pin, name);
+      await link.pair(address, pin, name, key);
       ui.pairSheet = false;
       pin = '';
     } catch (e) {
@@ -32,6 +42,9 @@
 
 <Sheet bind:open={ui.pairSheet} title={$t('devices.pairSheetTitle')}>
   <div class="t-sub leading-relaxed">{$t('devices.pairSheetHint')}</div>
+  {#if link.host}
+    <Notice tone="info" icon={Info}>{$t('devices.replaces', { values: { name: link.host } })}</Notice>
+  {/if}
 
   <form class="flex flex-col gap-4" onsubmit={submit}>
     <div class="flex flex-col gap-2">

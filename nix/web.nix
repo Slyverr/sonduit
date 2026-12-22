@@ -20,13 +20,20 @@ let
     dontFixup = true;
     outputHashMode = "recursive";
     # Changes with bun.lock: build, and copy the hash Nix says it got.
-    outputHash = "sha256-O7XRlY5nyTaSQbcveHiRGwfN13cIHxbtyWlx33NnMGI=";
+    outputHash = "sha256-ENxhEE4NvRMkDCy9fkGHZu/GQzjLOhsecd25f+Mg9pU=";
   };
 in
 stdenvNoCC.mkDerivation {
   pname = "sonduit-web";
   inherit version;
-  src = ../apps/web;
+  # Without a local install or build, should this be called outside the flake.
+  src = lib.fileset.toSource {
+    root = ../apps/web;
+    fileset = lib.fileset.difference ../apps/web (lib.fileset.unions [
+      (lib.fileset.maybeMissing ../apps/web/node_modules)
+      (lib.fileset.maybeMissing ../apps/web/dist)
+    ]);
+  };
   nativeBuildInputs = [ bun ];
   dontConfigure = true;
   # Vite is run by Bun directly: its script asks for Node through /usr/bin/env, which is not there.

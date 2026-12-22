@@ -103,10 +103,26 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
 
   let pair = |pin: String| {
     let address = address.clone();
-    tokio::task::spawn_blocking(move || PairedHost::pair(&address, &pin, "Pixel"))
+    tokio::task::spawn_blocking(move || PairedHost::pair(&address, &pin, "Pixel", None))
   };
   let refused = pair(String::new()).await.unwrap().unwrap_err();
   assert_eq!(refused, "wrong PIN");
+
+  // A scanned code names the key; another computer at that address is refused.
+  let elsewhere = address.clone();
+  let impostor = pin.clone();
+  let key = hex::encode(sonduit_link::keys::generate().1);
+  let refused = tokio::task::spawn_blocking(move || {
+    PairedHost::pair(&elsewhere, &impostor, "Pixel", Some(&key))
+  })
+  .await
+  .unwrap()
+  .unwrap_err();
+  assert_eq!(refused, "this is not the computer the code came from");
+  let pin = security
+    .write()
+    .unwrap()
+    .open_pairing(Duration::from_secs(60));
   let paired = pair(pin).await.unwrap().unwrap();
   assert_eq!(paired.name, "desk");
   assert!(security.read().unwrap().peers().any(|p| p.name == "Pixel"));

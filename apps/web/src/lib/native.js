@@ -4,6 +4,9 @@ import * as shell from './shell.js';
 
 const bridge = () => window.SonduitBridge;
 
+/** The pairing link the app was opened with, once. */
+export const takePairLink = () => bridge()?.takePairLink();
+
 /** Keeps a link running in the background, behind a notification with a disconnect button. */
 export const showLink = (title, text, disconnect) => bridge()?.showLink(title, text, disconnect);
 export const hideLink = () => bridge()?.hideLink();

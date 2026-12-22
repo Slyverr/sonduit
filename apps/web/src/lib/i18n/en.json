@@ -60,13 +60,15 @@
     "ipHelpDesc": "Your computer’s network address",
     "nameLabel": "Name of this phone",
     "pairIdleBody": "Get a PIN to enter on your phone",
-    "enterTitle": "Enter on your phone",
-    "enterHint": "Tap + in Devices, then type the PIN",
+    "enterTitle": "Scan or enter",
+    "enterHint": "Scan with the phone’s camera, or type it",
     "pairedHint": "{name} is paired",
     "allowMedia": "Media controls",
     "allowMediaDesc": "Its buttons control your players",
     "showPlaying": "Show what’s playing",
-    "showPlayingDesc": "Title, artist and cover on the phone"
+    "showPlayingDesc": "Title, artist and cover on the phone",
+    "codeAlt": "Pairing code",
+    "replaces": "Replaces {name}"
   },
   "desktop": {
     "hostActive": "Host active",

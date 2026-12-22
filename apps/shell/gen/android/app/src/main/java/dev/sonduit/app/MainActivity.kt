@@ -45,10 +45,26 @@ class MainActivity : TauriActivity() {
       runOnUiThread { SonduitService.stop(this@MainActivity) }
     }
 
+    /** The pairing link the app was opened with, once. */
+    @JavascriptInterface
+    fun takePairLink(): String = pairLink.also { pairLink = "" }
+
     @JavascriptInterface
     fun haptic() {
       runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
     }
+  }
+
+  /** Keeps a `sonduit://pair` link for the web screen to take. */
+  private fun receive(intent: Intent?): Boolean {
+    val data = intent?.data?.takeIf { it.scheme == "sonduit" && it.host == "pair" } ?: return false
+    pairLink = data.toString()
+    return true
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    if (receive(intent)) dispatch("sonduit:pairlink")
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -59,6 +75,7 @@ class MainActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    receive(intent)
     super.onCreate(savedInstanceState)
     // Asked up front: the audio engine is native code, which cannot ask.
     val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -81,10 +98,15 @@ class MainActivity : TauriActivity() {
   companion object {
     private var web: WeakReference<WebView>? = null
 
+    @Volatile
+    private var pairLink = ""
+
     /** The notification's button: the web screen disconnects, as if tapped there. */
-    fun disconnect() {
+    fun disconnect() = dispatch("sonduit:disconnect")
+
+    private fun dispatch(event: String) {
       val view = web?.get() ?: return
-      view.post { view.evaluateJavascript("window.dispatchEvent(new Event('sonduit:disconnect'))", null) }
+      view.post { view.evaluateJavascript("window.dispatchEvent(new Event('$event'))", null) }
     }
   }
 }

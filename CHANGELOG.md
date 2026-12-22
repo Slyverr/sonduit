@@ -21,6 +21,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - NixOS and Home Manager modules run the host as a service from login.
 - The phone shows what the computer is playing and can play, pause and skip it; the desktop app
   turns each off per device.
+- Pair by scanning the desktop app's code with the phone's camera; the app fills in the details and
+  pairs when you tap Pair.
 - A desktop app with a tray icon: pair phones, see which are connected, and set what each one may
   do and how loud it is.
 - The app has Live, Devices and Settings screens with level meters, a volume for each direction, a

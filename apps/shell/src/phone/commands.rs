@@ -62,8 +62,14 @@ pub fn paired(app: AppHandle) -> Result<Option<String>, String> {
 }
 
 #[tauri::command(async)]
-pub fn pair(app: AppHandle, address: String, pin: String, name: String) -> Result<String, String> {
-  let host = PairedHost::pair(&address, &pin, &name)?;
+pub fn pair(
+  app: AppHandle,
+  address: String,
+  pin: String,
+  name: String,
+  key: Option<String>,
+) -> Result<String, String> {
+  let host = PairedHost::pair(&address, &pin, &name, key.as_deref())?;
   host.save(&pairing_file(&app)?)?;
   Ok(host.name)
 }
