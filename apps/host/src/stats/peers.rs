@@ -14,6 +14,10 @@ use super::MicStats;
 
 /// A mic packet counts as "live" for this long after it arrived.
 const MIC_LIVE_US: u64 = 2_000_000;
+/// Phones ping twice a second; this long without one and they are gone.
+const CONNECTED_US: u64 = 3_000_000;
+/// A level older than this is from a phone that has stopped sending.
+const LEVEL_US: u64 = 500_000;
 
 const CONNECT_REQUEST_TTL: Duration = Duration::from_secs(20);
 
@@ -33,6 +37,17 @@ struct PeerLink {
   /// Silence between mic packets: what makes the jitter buffer run dry.
   uplink_gaps: GapTracker,
   pings: u32,
+}
+
+impl PeerLink {
+  /// Only while audio is arriving, so a muted phone does not keep its last level.
+  fn level_at(&self, now_us: u64) -> f32 {
+    if self.last_mic_us != 0 && now_us.saturating_sub(self.last_mic_us) < LEVEL_US {
+      self.mic_level
+    } else {
+      0.0
+    }
+  }
 }
 
 pub struct LinkHub {
@@ -91,6 +106,31 @@ impl LinkHub {
   fn with_peer<R>(&self, id: &[u8; 8], f: impl FnOnce(&mut PeerLink) -> R) -> R {
     let mut guard = self.peers.lock().unwrap_or_else(|e| e.into_inner());
     f(guard.entry(*id).or_default())
+  }
+
+  /// The phone is streaming: it has pinged within the last few seconds.
+  pub fn connected(&self, id: &[u8; 8]) -> bool {
+    let now = self.now_us();
+    let guard = self.peers.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+      .get(id)
+      .is_some_and(|p| p.last_ping_us != 0 && now.saturating_sub(p.last_ping_us) < CONNECTED_US)
+  }
+
+  /// How loud the phone's microphone is right now, 0..1.
+  pub fn mic_level(&self, id: &[u8; 8]) -> f32 {
+    let now = self.now_us();
+    let guard = self.peers.lock().unwrap_or_else(|e| e.into_inner());
+    guard.get(id).map_or(0.0, |p| p.level_at(now))
+  }
+
+  /// Drops what was measured on a connection that has ended.
+  pub fn remove(&self, id: &[u8; 8]) {
+    self
+      .peers
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .remove(id);
   }
 
   /// A mic packet of `payload_bytes` s16le samples with sequence `seq` arrived at `now_us`.
@@ -201,12 +241,7 @@ impl LinkHub {
                     "pings": p.pings,
                     "pingAgeMs": if p.last_ping_us == 0 { Value::Null } else { json!(now.saturating_sub(p.last_ping_us) / 1000) },
                     "micAgeMs": if p.last_mic_us == 0 { Value::Null } else { json!(now.saturating_sub(p.last_mic_us) / 1000) },
-                    // Only while audio is arriving, so a muted phone does not keep its last level.
-                    "micLevel": if p.last_mic_us != 0 && now.saturating_sub(p.last_mic_us) < 500_000 {
-                        (f64::from(p.mic_level) * 1000.0).round() / 1000.0
-                    } else {
-                        0.0
-                    },
+                    "micLevel": (f64::from(p.level_at(now)) * 1000.0).round() / 1000.0,
                     "uplink": report_json(&uplink),
                     "uplinkReordered": p.uplink.reordered(),
                     "uplinkDuplicates": p.uplink.duplicates(),

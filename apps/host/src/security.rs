@@ -269,6 +269,30 @@ impl SecurityStore {
     self.pairings.get(id)
   }
 
+  /// Changes what a device may do or how loud it is, keeping volumes in range.
+  /// `false` when there is no device with this id.
+  pub fn change(&mut self, id: &str, change: impl FnOnce(&mut TrustedPeer)) -> bool {
+    let Some(peer) = self.peers.get_mut(id) else {
+      return false;
+    };
+    change(peer);
+    for gain in [&mut peer.mic_gain, &mut peer.speaker_gain] {
+      // Never silent: that is what the permissions are for.
+      *gain = if gain.is_finite() {
+        gain.clamp(0.1, 2.0)
+      } else {
+        1.0
+      };
+    }
+    self.save_or_warn();
+    true
+  }
+
+  /// Ends the current pairing window, if any.
+  pub fn close_pairing(&mut self) {
+    self.window = None;
+  }
+
   /// Stops trusting a device. `false` when there was none with this id.
   pub fn forget(&mut self, id: &str) -> bool {
     let Some(peer) = self.peers.remove(id) else {

@@ -30,6 +30,17 @@ impl Client {
     self.json("POST", path, &body).await
   }
 
+  /// A change, answered with no content.
+  pub async fn patch(&self, path: &str, body: &impl Serialize) -> Result<(), String> {
+    let body = serde_json::to_string(body).map_err(|e| e.to_string())?;
+    self.send("PATCH", path, &body).await.map(drop)
+  }
+
+  /// An action that takes nothing and is answered with no content.
+  pub async fn act(&self, path: &str) -> Result<(), String> {
+    self.send("POST", path, "").await.map(drop)
+  }
+
   /// A request answered with no content.
   pub async fn delete(&self, path: &str) -> Result<(), String> {
     self.send("DELETE", path, "").await.map(drop)

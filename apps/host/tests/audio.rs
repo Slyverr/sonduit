@@ -112,7 +112,7 @@ async fn strangers_get_no_answer_and_a_forgotten_phone_is_cut_off() {
   let (sock, session) = connect(&host);
   sock.send(&mic_frame(&session, 1, &[1, 0])).unwrap();
   host.heard().await;
-  host.forgotten.send(host.id.clone()).unwrap();
+  host.disconnect.send(host.id.clone()).unwrap();
   tokio::time::sleep(QUIET).await;
   sock.send(&mic_frame(&session, 2, &[2, 0])).unwrap();
   assert!(nothing_heard(&mut host).await);

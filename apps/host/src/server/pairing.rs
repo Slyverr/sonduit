@@ -26,6 +26,11 @@ pub(super) async fn start(
   })
 }
 
+pub(super) async fn stop(_: ThisComputer, State(context): State<Arc<Context>>) -> StatusCode {
+  context.store_mut().close_pairing();
+  StatusCode::NO_CONTENT
+}
+
 pub(super) async fn status(
   _: ThisComputer,
   State(context): State<Arc<Context>>,

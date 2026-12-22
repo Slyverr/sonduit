@@ -3,7 +3,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use sonduit::client::Client;
-use sonduit::server::api::{Devices, PairingStarted, PairingStatus};
+use sonduit::server::api::{DeviceStatus, Devices, PairingStarted, PairingStatus};
 
 pub async fn pair(client: Client) -> Result<(), String> {
   let started: PairingStarted = client.post("/api/pair/start", &()).await?;
@@ -41,8 +41,11 @@ pub async fn devices(client: Client) -> Result<(), String> {
     .duration_since(UNIX_EPOCH)
     .map_or(0, |d| d.as_secs());
   for device in list.devices {
-    let ago = now.saturating_sub(device.last_seen_unix);
-    println!("{}  {}  (seen {})", device.id, device.name, age(ago));
+    let seen = match device.status {
+      DeviceStatus::Connected => "connected".to_string(),
+      DeviceStatus::Offline => format!("seen {}", age(now.saturating_sub(device.last_seen_unix))),
+    };
+    println!("{}  {}  ({seen})", device.id, device.name);
   }
   Ok(())
 }

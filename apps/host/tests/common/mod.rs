@@ -23,7 +23,7 @@ pub struct Host {
   pub addr: SocketAddr,
   pub mic: mpsc::Receiver<Bytes>,
   pub speaker: broadcast::Sender<Bytes>,
-  pub forgotten: broadcast::Sender<String>,
+  pub disconnect: broadcast::Sender<String>,
   pub id: String,
   phone_secret: [u8; 32],
   host_public: [u8; 32],
@@ -43,7 +43,7 @@ pub async fn host() -> Host {
     addr: server.addr,
     mic: server.mic,
     speaker: server.speaker,
-    forgotten: server.forgotten,
+    disconnect: server.disconnect,
     id,
     phone_secret,
     host_public,
@@ -56,14 +56,14 @@ struct Server {
   addr: SocketAddr,
   mic: mpsc::Receiver<Bytes>,
   speaker: broadcast::Sender<Bytes>,
-  forgotten: broadcast::Sender<String>,
+  disconnect: broadcast::Sender<String>,
   task: JoinHandle<()>,
 }
 
 async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
   let (speaker, _) = broadcast::channel(32);
-  let (forgotten, forgotten_rx) = broadcast::channel(4);
+  let (disconnect, disconnect_rx) = broadcast::channel(4);
   let sock = udp::bind(port).await.unwrap();
   let addr = SocketAddr::from(([127, 0, 0, 1], sock.local_addr().unwrap().port()));
   let task = tokio::spawn(udp::serve(
@@ -73,7 +73,7 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
       stats: LinkHub::new(Default::default()),
       mic_tx,
       speaker_tx: speaker.clone(),
-      forgotten: forgotten_rx,
+      disconnect: disconnect_rx,
     },
   ));
   // The server subscribes to the speaker channel when it starts running.
@@ -84,7 +84,7 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
     addr,
     mic,
     speaker,
-    forgotten,
+    disconnect,
     task,
   }
 }
@@ -102,7 +102,7 @@ impl Host {
     let _ = (&mut self.server).await;
     let server = serve(self.addr.port(), Arc::clone(&self.security)).await;
     (self.mic, self.speaker) = (server.mic, server.speaker);
-    (self.forgotten, self.server) = (server.forgotten, server.task);
+    (self.disconnect, self.server) = (server.disconnect, server.task);
   }
 
   /// The next audio the virtual mic is given.

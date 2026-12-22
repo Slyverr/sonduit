@@ -4,6 +4,7 @@
 use std::fs;
 use std::io;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
@@ -17,6 +18,8 @@ pub struct App {
   switches: Arc<Switches>,
   /// `Some` while connected.
   stream: Mutex<Option<Stream>>,
+  /// The computer ended the last connection.
+  dismissed: AtomicBool,
 }
 
 impl App {
@@ -32,6 +35,8 @@ pub struct Status {
   running: bool,
   /// The computer is answering.
   linked: bool,
+  /// The computer disconnected this phone.
+  dismissed: bool,
   round_trip_ms: f32,
 }
 
@@ -72,6 +77,7 @@ pub fn connect(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
   let mut stream = state.stream();
   // The old one lets go of the devices before the new one opens them.
   stream.take();
+  state.dismissed.store(false, Ordering::Relaxed);
   *stream = Some(Stream::open(&host, &state.switches)?);
   Ok(())
 }
@@ -93,10 +99,16 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     // Android closed the devices, as when headphones are unplugged: open them again.
     connect(app, state.clone())?;
   }
-  let stats = state.stream().as_ref().map(Stream::stats);
+  let mut stats = state.stream().as_ref().map(Stream::stats);
+  if stats.is_some_and(|s| s.dismissed) {
+    state.stream().take();
+    state.dismissed.store(true, Ordering::Relaxed);
+    stats = None;
+  }
   Ok(Status {
     running: stats.is_some(),
     linked: stats.is_some_and(|s| s.connected),
+    dismissed: state.dismissed.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
   })
 }

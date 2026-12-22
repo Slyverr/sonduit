@@ -107,7 +107,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     .await?
   };
 
-  let (forgotten, forgotten_rx) = broadcast::channel(16);
+  let (disconnect, disconnect_rx) = broadcast::channel(16);
   let security = Arc::new(RwLock::new(security));
   let stats = LinkHub::new(Arc::clone(&bridge.mic_stats));
   tokio::spawn(udp::serve(
@@ -117,13 +117,13 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       stats: Arc::clone(&stats),
       mic_tx: bridge.mic_tx.clone(),
       speaker_tx: bridge.speaker_tx.clone(),
-      forgotten: forgotten_rx,
+      disconnect: disconnect_rx,
     },
   ));
   let context = Context {
     security,
     name: args.name.unwrap_or_else(hostname),
-    forgotten,
+    disconnect,
     stats,
   };
   info!("Listening on port {port} (audio on UDP {audio_port}). Pair a phone with `sonduit pair`.");

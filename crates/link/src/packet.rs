@@ -22,6 +22,8 @@ pub const SPEAKER_PCM_FEC: u8 = 0x05;
 pub const PRESENCE: u8 = 0x06;
 /// The host's answer to [`PRESENCE`] when someone asked for the phone to connect.
 pub const CONNECT_REQUEST: u8 = 0x12;
+/// The host ending a connection: the phone stops and does not connect again by itself.
+pub const DISCONNECT: u8 = 0x13;
 
 const HEADER: usize = 5;
 const FEC_HEADER: usize = 7;

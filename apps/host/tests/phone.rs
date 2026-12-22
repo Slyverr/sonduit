@@ -88,7 +88,7 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
     Context {
       security: Arc::clone(&security),
       name: "desk".to_string(),
-      forgotten: broadcast::channel(1).0,
+      disconnect: broadcast::channel(1).0,
       stats: LinkHub::new(Default::default()),
     },
     Vec::new(),
@@ -115,4 +115,24 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
   paired.save(&file).unwrap();
   assert_eq!(PairedHost::load(&file), Ok(Some(paired)));
   std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_computer_can_disconnect_a_phone_for_good() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+
+  host.disconnect.send(host.id.clone()).unwrap();
+  tokio::time::sleep(Duration::from_millis(300)).await;
+  assert!(client.stats().dismissed);
+  assert!(!client.stats().connected);
+
+  while host.mic.try_recv().is_ok() {}
+  // Longer than the silence after which a phone would otherwise connect again.
+  for _ in 0..25 {
+    microphone.write(&[2000; PACKET]);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+  }
+  assert!(host.mic.try_recv().is_err(), "a dismissed phone stays away");
 }
