@@ -16,13 +16,13 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Task | Command |
 |------|---------|
 | Run (host) | `cargo run -- serve` |
-| Run (phone) | `cargo tauri android dev`, in `apps/shell` inside `nix develop .#android` |
+| Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Package | `nix build` |
 | Test (host) | `cargo test --workspace` |
 | Lint (host) | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Format (host) | `cargo fmt --all` |
-| Lint (phone) | `cargo clippy --target aarch64-linux-android -- -D warnings`, as for Run (phone) |
+| Lint (phone) | `cargo clippy --target aarch64-linux-android -- -D warnings`, as for Build (phone), after `bun run build` in `apps/web` |
 | Format (phone) | `cargo fmt`, in `apps/shell` |
 
 ## Layout
