@@ -17,11 +17,14 @@ export function normalizeSmart(raw) {
   };
 }
 
-/** What the audio engine should do. The user's own switches and volumes are never overwritten. */
-export function effectiveAudio({ micEnabled, spkEnabled, micGain, spkGain }, smart) {
+/**
+ * What the audio engine should do. `blocked` is what the computer has switched off for this phone.
+ * The user's own switches and volumes are never overwritten.
+ */
+export function effectiveAudio({ micEnabled, spkEnabled, micGain, spkGain }, smart, blocked = {}) {
   return {
-    micEnabled: micEnabled && smart.mic === 'play',
-    spkEnabled: spkEnabled && smart.spk !== 'pause',
+    micEnabled: micEnabled && !blocked.mic && smart.mic === 'play',
+    spkEnabled: spkEnabled && !blocked.speaker && smart.spk !== 'pause',
     micGain,
     spkGain: smart.spk === 'duck' ? spkGain * DUCK_GAIN : spkGain,
   };

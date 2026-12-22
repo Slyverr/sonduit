@@ -2,14 +2,15 @@
   import { Switch } from 'bits-ui';
   import { cn } from '$lib/utils.js';
 
-  let { checked = $bindable(false), onCheckedChange, class: className = '' } = $props();
+  let { checked = $bindable(false), onCheckedChange, disabled = false, class: className = '' } = $props();
 </script>
 
 <Switch.Root
   bind:checked
   {onCheckedChange}
+  {disabled}
   class={cn(
-    'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors focus-visible:outline-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted',
+    'disabled:opacity-50 disabled:cursor-default peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors focus-visible:outline-none data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted',
     className
   )}
 >

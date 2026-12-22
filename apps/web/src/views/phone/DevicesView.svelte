@@ -46,7 +46,7 @@
                 title={$t('devices.forgetDesktop')}
                 aria-label={$t('devices.forgetNamed', { values: { name: computer.name } })}
                 class="text-muted-foreground hover:text-destructive"
-                onclick={() => link.forget(computer.id)}
+                onclick={() => (ui.forget = { name: computer.name, run: () => link.forget(computer.id) })}
               >
                 <Trash2 class="w-4 h-4" />
               </Button>

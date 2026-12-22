@@ -18,6 +18,8 @@ const DEFAULTS = {
   smartAudio: true,
   /** Offer to connect from a notification. */
   quickConnect: false,
+  /** Moving level bars on Live. They cost processor time and battery. */
+  meters: true,
 };
 
 /** Reads the saved choices; anything missing or of the wrong kind keeps its default. */

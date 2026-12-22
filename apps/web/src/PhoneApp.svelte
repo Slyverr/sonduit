@@ -38,11 +38,12 @@
   ];
   let activeTab = $state('main');
 
-  const overlayOpen = $derived(ui.support || ui.pairSheet);
+  const overlayOpen = $derived(ui.support || ui.pairSheet || ui.forget !== null);
 
   // Back closes a sheet or dialog first, then returns to the first tab, then leaves the app.
   const back = createBackStack(history, () => {
-    if (ui.support || ui.pairSheet) ui.support = ui.pairSheet = false;
+    if (ui.forget) ui.forget = null;
+    else if (ui.support || ui.pairSheet) ui.support = ui.pairSheet = false;
     else activeTab = 'main';
   });
   $effect(() => {
@@ -117,6 +118,9 @@
     {:else}
       <SettingsView>
         <Card class="card-list">
+          <SettingRow toggle title={$t('settings.meters')} desc={$t('settings.metersDesc')}>
+            <Switch bind:checked={link.prefs.meters} onCheckedChange={() => link.apply()} />
+          </SettingRow>
           <SettingRow toggle title={$t('settings.quickConnect')} desc={$t('settings.quickConnectDesc')}>
             <Switch bind:checked={link.prefs.quickConnect} onCheckedChange={() => link.apply()} />
           </SettingRow>
