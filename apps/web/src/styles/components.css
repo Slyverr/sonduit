@@ -145,4 +145,9 @@
   /* "from → to" line: the arrow is an icon so it sits on the text's optical centre and mirrors in RTL. */
   .route { @apply flex items-center gap-1 min-w-0; }
   .route-arrow { @apply w-3.5 h-3.5 shrink-0 opacity-70 rtl:rotate-180; }
+
+  /* ── Media dock ───────────────────────────────────────────── */
+  .dock-card {
+    @apply flex items-center gap-3 rounded-2xl border border-border bg-card p-2 shadow-sm;
+  }
 }

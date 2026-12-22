@@ -2,6 +2,7 @@
 //! speaker downlink. One task owns every connection, so nothing is locked between packets except
 //! the trust store, briefly.
 
+mod media;
 mod mic;
 pub mod reorder;
 mod speaker;
@@ -21,8 +22,10 @@ use tokio::net::UdpSocket;
 use tokio::sync::{broadcast, mpsc};
 use tracing::info;
 
+use self::media::{Media, Permissions};
 use self::mic::Mic;
 use self::speaker::{Listener, Speaker};
+use crate::media::MediaLink;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
 
@@ -30,6 +33,8 @@ use crate::stats::LinkHub;
 const UNCONFIRMED_TTL: Duration = Duration::from_secs(5);
 const IDLE_TTL: Duration = Duration::from_secs(10);
 const MAX_UNCONFIRMED_PER_PEER: usize = 4;
+/// How often phones are told what is playing, changed or not.
+const MEDIA_REFRESH: Duration = Duration::from_secs(1);
 
 /// What the audio server is wired to.
 pub struct Links {
@@ -41,6 +46,8 @@ pub struct Links {
   pub speaker_tx: broadcast::Sender<Bytes>,
   /// Ids of devices whose connections are to end.
   pub disconnect: broadcast::Receiver<String>,
+  /// The desktop's media players.
+  pub media: MediaLink,
 }
 
 /// Binds the audio port, tuned for voice.
@@ -77,6 +84,7 @@ struct Server {
   seen: HashMap<[u8; 8], Instant>,
   mic: Mic,
   speaker: Speaker,
+  media: Media,
   wire: Vec<u8>,
 }
 
@@ -92,9 +100,11 @@ pub async fn serve(sock: UdpSocket, links: Links) {
     seen: HashMap::new(),
     mic: Mic::new(links.mic_tx),
     speaker: Speaker::default(),
+    media: Media::new(links.media),
     wire: Vec::with_capacity(2048),
   };
   let mut prune = tokio::time::interval(Duration::from_secs(2));
+  let mut media_refresh = tokio::time::interval(MEDIA_REFRESH);
   let mut buf = [0u8; 4096];
   loop {
     tokio::select! {
@@ -109,6 +119,8 @@ pub async fn serve(sock: UdpSocket, links: Links) {
         Err(broadcast::error::RecvError::Closed) => break,
       },
       Ok(id) = disconnect.recv() => server.disconnect(&id).await,
+      () = server.media.changed() => server.send_media(None).await,
+      _ = media_refresh.tick() => server.send_media(None).await,
       _ = prune.tick() => server.connections.retain(|_, c| {
         c.touched.elapsed() < if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
       }),
@@ -224,12 +236,17 @@ impl Server {
           .connections
           .retain(|other, c| *other == sid || c.peer != peer || !c.audio);
         self.mic.restart(&peer);
+        self.send_media(Some(sid)).await;
       }
     }
     self.mark_seen(peer);
 
     if control {
-      if tag == FRAME_PING
+      if tag == packet::MEDIA_ACTION
+        && let Some(allowed) = self.permissions(&hex::encode(peer))
+      {
+        self.media.press(plain, allowed);
+      } else if tag == FRAME_PING
         && let Some(ping) = decode_ping(plain)
         && let Some(conn) = self.connections.get(&sid)
       {
@@ -256,6 +273,35 @@ impl Server {
       self
         .mic
         .receive(peer, audio, gain, &self.stats, received_us);
+    }
+  }
+
+  fn permissions(&self, id: &str) -> Option<Permissions> {
+    let store = self
+      .security
+      .read()
+      .expect("the trust store lock is never poisoned");
+    store.peer(id).map(|p| Permissions {
+      control: p.allow_media,
+      see: p.show_now_playing,
+    })
+  }
+
+  /// Tells every streaming phone, or only the one on connection `only`, what is playing.
+  async fn send_media(&mut self, only: Option<[u8; 8]>) {
+    let listening: Vec<_> = self
+      .connections
+      .iter()
+      .filter(|(sid, c)| c.audio && only.is_none_or(|only| only == **sid))
+      .filter_map(|(sid, c)| Some((*sid, c.addr, self.permissions(&c.id)?)))
+      .collect();
+    for (sid, addr, allowed) in listening {
+      if let Some(conn) = self.connections.get(&sid) {
+        self
+          .media
+          .send(&self.sock, &conn.session, addr, allowed)
+          .await;
+      }
     }
   }
 

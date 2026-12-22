@@ -62,7 +62,11 @@
     "pairIdleBody": "احصل على رمز لإدخاله في هاتفك",
     "enterTitle": "أدخله في هاتفك",
     "enterHint": "اضغط + في الأجهزة ثم اكتب الرمز",
-    "pairedHint": "تم إقران {name}"
+    "pairedHint": "تم إقران {name}",
+    "allowMedia": "التحكم في الوسائط",
+    "allowMediaDesc": "أزراره تتحكم في مشغّلاتك",
+    "showPlaying": "إظهار ما يُشغَّل",
+    "showPlayingDesc": "العنوان والفنان والغلاف على الهاتف"
   },
   "desktop": {
     "hostActive": "المضيف يعمل",
@@ -93,5 +97,15 @@
   "background": {
     "connected": "متصل بـ {host}",
     "connecting": "جارٍ البحث عن {host}…"
+  },
+  "dock": {
+    "title": "وسائط الحاسوب",
+    "nothing": "لا يوجد تشغيل",
+    "previous": "السابق",
+    "next": "التالي",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "controls": "التحكم بالوسائط",
+    "off": "التحكم متوقف"
   }
 }

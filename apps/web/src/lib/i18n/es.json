@@ -62,7 +62,11 @@
     "pairIdleBody": "Obtén un PIN para escribirlo en el móvil",
     "enterTitle": "Escríbelo en el móvil",
     "enterHint": "Toca + en Dispositivos y escribe el PIN",
-    "pairedHint": "{name} está vinculado"
+    "pairedHint": "{name} está vinculado",
+    "allowMedia": "Controles multimedia",
+    "allowMediaDesc": "Sus botones manejan tus reproductores",
+    "showPlaying": "Mostrar lo que suena",
+    "showPlayingDesc": "Título, artista y carátula en el móvil"
   },
   "desktop": {
     "hostActive": "Anfitrión activo",
@@ -93,5 +97,15 @@
   "background": {
     "connected": "Conectado a {host}",
     "connecting": "Buscando {host}…"
+  },
+  "dock": {
+    "title": "Medios del equipo",
+    "nothing": "Nada en reproducción",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "controls": "Controles multimedia",
+    "off": "Controles apagados"
   }
 }

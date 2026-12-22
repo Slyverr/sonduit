@@ -62,7 +62,11 @@
     "pairIdleBody": "Get a PIN to enter on your phone",
     "enterTitle": "Enter on your phone",
     "enterHint": "Tap + in Devices, then type the PIN",
-    "pairedHint": "{name} is paired"
+    "pairedHint": "{name} is paired",
+    "allowMedia": "Media controls",
+    "allowMediaDesc": "Its buttons control your players",
+    "showPlaying": "Show what’s playing",
+    "showPlayingDesc": "Title, artist and cover on the phone"
   },
   "desktop": {
     "hostActive": "Host active",
@@ -93,5 +97,15 @@
   "background": {
     "connected": "Connected to {host}",
     "connecting": "Looking for {host}…"
+  },
+  "dock": {
+    "title": "Desktop media",
+    "nothing": "Nothing playing",
+    "previous": "Previous",
+    "next": "Next",
+    "play": "Play",
+    "pause": "Pause",
+    "controls": "Media controls",
+    "off": "Controls off"
   }
 }

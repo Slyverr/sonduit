@@ -46,6 +46,10 @@ pub struct Device {
   pub allow_mic: bool,
   /// Whether it gets the computer's sound.
   pub allow_speaker: bool,
+  /// Whether its media buttons work.
+  pub allow_media: bool,
+  /// Whether it is told what is playing.
+  pub show_now_playing: bool,
   pub mic_gain: f32,
   pub speaker_gain: f32,
   /// How loud its microphone is right now, 0..1.
@@ -66,6 +70,8 @@ pub enum DeviceStatus {
 pub struct DeviceChanges {
   pub allow_mic: Option<bool>,
   pub allow_speaker: Option<bool>,
+  pub allow_media: Option<bool>,
+  pub show_now_playing: Option<bool>,
   /// 0.1 to 2.0.
   pub mic_gain: Option<f32>,
   pub speaker_gain: Option<f32>,

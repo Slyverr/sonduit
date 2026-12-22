@@ -62,7 +62,11 @@
     "pairIdleBody": "Obtenez un code à saisir sur le téléphone",
     "enterTitle": "Sur votre téléphone",
     "enterHint": "Touchez + dans Appareils, puis le code",
-    "pairedHint": "{name} est associé"
+    "pairedHint": "{name} est associé",
+    "allowMedia": "Commandes multimédias",
+    "allowMediaDesc": "Ses boutons pilotent vos lecteurs",
+    "showPlaying": "Lecture en cours",
+    "showPlayingDesc": "Titre, artiste et pochette visibles"
   },
   "desktop": {
     "hostActive": "Hôte actif",
@@ -93,5 +97,15 @@
   "background": {
     "connected": "Connecté à {host}",
     "connecting": "Recherche de {host}…"
+  },
+  "dock": {
+    "title": "Média du bureau",
+    "nothing": "Aucune lecture",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "play": "Lecture",
+    "pause": "Pause",
+    "controls": "Commandes média",
+    "off": "Commandes coupées"
   }
 }

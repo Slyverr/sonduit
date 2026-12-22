@@ -5,6 +5,7 @@ use std::sync::{Arc, RwLock};
 use clap::{Args, Parser, Subcommand};
 use sonduit::audio::{AudioBridge, AudioConfig};
 use sonduit::client::Client;
+use sonduit::media;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
@@ -118,6 +119,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       mic_tx: bridge.mic_tx.clone(),
       speaker_tx: bridge.speaker_tx.clone(),
       disconnect: disconnect_rx,
+      media: media::watch(Arc::clone(&stats)),
     },
   ));
   let context = Context {

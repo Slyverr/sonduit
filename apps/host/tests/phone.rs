@@ -10,7 +10,9 @@ use common::{Host, host};
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
-use sonduit_client::{Client, Microphone, PairedHost, Speaker};
+use sonduit_client::{
+  Client, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, Speaker,
+};
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
@@ -135,4 +137,53 @@ async fn the_computer_can_disconnect_a_phone_for_good() {
     tokio::time::sleep(Duration::from_millis(100)).await;
   }
   assert!(host.mic.try_recv().is_err(), "a dismissed phone stays away");
+}
+
+/// Waits for the phone to be told something that satisfies `wanted`.
+async fn told(client: &Client, wanted: impl Fn(&MediaState) -> bool) -> MediaState {
+  let started = Instant::now();
+  loop {
+    if let Some(media) = client.media()
+      && wanted(&media)
+    {
+      return media;
+    }
+    assert!(started.elapsed() < PATIENCE, "got {:?}", client.media());
+    tokio::time::sleep(Duration::from_millis(50)).await;
+  }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_sees_and_controls_the_players_only_as_far_as_it_may() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+
+  let song = NowPlaying {
+    playing: true,
+    title: "Song".to_string(),
+    ..NowPlaying::default()
+  };
+  host.playing.send(Some(song.clone())).unwrap();
+  let media = told(&client, |m| m.track.is_some()).await;
+  assert_eq!((media.track, media.can_control), (Some(song), true));
+
+  client.press(MediaAction::Next);
+  assert_eq!(
+    tokio::time::timeout(PATIENCE, host.pressed.recv()).await,
+    Ok(Some(MediaAction::Next))
+  );
+
+  host.allow(|device| {
+    device.allow_media = false;
+    device.show_now_playing = false;
+  });
+  let media = told(&client, |m| !m.can_see).await;
+  assert_eq!((media.track, media.can_control), (None, false));
+  client.press(MediaAction::PlayPause);
+  tokio::time::sleep(Duration::from_millis(300)).await;
+  assert!(
+    host.pressed.try_recv().is_err(),
+    "a button it may not press"
+  );
 }

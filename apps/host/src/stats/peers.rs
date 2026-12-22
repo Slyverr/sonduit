@@ -117,6 +117,15 @@ impl LinkHub {
       .is_some_and(|p| p.last_ping_us != 0 && now.saturating_sub(p.last_ping_us) < CONNECTED_US)
   }
 
+  /// Some phone is streaming.
+  pub fn any_connected(&self) -> bool {
+    let now = self.now_us();
+    let guard = self.peers.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+      .values()
+      .any(|p| p.last_ping_us != 0 && now.saturating_sub(p.last_ping_us) < CONNECTED_US)
+  }
+
   /// How loud the phone's microphone is right now, 0..1.
   pub fn mic_level(&self, id: &[u8; 8]) -> f32 {
     let now = self.now_us();

@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
-use sonduit_client::PairedHost;
+use sonduit_client::{MediaAction, MediaState, PairedHost};
 use tauri::{AppHandle, Manager, State};
 
 use super::controls::Controls;
@@ -42,6 +42,8 @@ pub struct Status {
   /// How loud each direction has been since the last status, 0 to 1.
   microphone_level: f32,
   speaker_level: f32,
+  /// What the computer says is playing.
+  media: Option<MediaState>,
 }
 
 fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -127,5 +129,14 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
     microphone_level,
     speaker_level,
+    media: state.stream().as_ref().and_then(Stream::media),
   })
+}
+
+/// Presses a media button on the computer.
+#[tauri::command(async)]
+pub fn media(state: State<'_, App>, action: MediaAction) {
+  if let Some(stream) = state.stream().as_ref() {
+    stream.press(action);
+  }
 }

@@ -1084,6 +1084,7 @@ dependencies = [
  "chacha20poly1305",
  "hex",
  "serde",
+ "serde_json",
  "sha2",
  "x25519-dalek",
 ]

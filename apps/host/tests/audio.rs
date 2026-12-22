@@ -65,12 +65,19 @@ async fn audio_crosses_both_ways_and_a_replay_is_ignored() {
     .speaker
     .send(Bytes::from_static(&[9, 0, 9, 0]))
     .unwrap();
-  let mut buf = [0u8; 256];
-  let len = sock.recv(&mut buf).unwrap();
-  let frame = session
-    .open_in_place(&mut buf[..len])
-    .expect("speaker audio opens");
-  let audio = parse_audio(frame.plain).expect("an audio packet");
+  let mut buf = [0u8; 2048];
+  let frame = loop {
+    let len = sock.recv(&mut buf).unwrap();
+    let frame = session
+      .open_in_place(&mut buf[..len])
+      .expect("the host's frames open");
+    // What is playing travels beside the audio.
+    if !frame.control {
+      break (frame.plain.to_vec(), frame.seq);
+    }
+  };
+  let mut plain = frame.0;
+  let audio = parse_audio(&mut plain).expect("an audio packet");
   assert_eq!(
     (audio.direction, &*audio.pcm),
     (Direction::Speaker, &[9u8, 0, 9, 0][..])

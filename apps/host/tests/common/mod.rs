@@ -8,12 +8,14 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use bytes::Bytes;
-use sonduit::security::SecurityStore;
+use sonduit::media::MediaLink;
+use sonduit::security::{SecurityStore, TrustedPeer};
 use sonduit::stats::LinkHub;
 use sonduit::udp;
 use sonduit_link::keys;
+use sonduit_link::media::{MediaAction, NowPlaying};
 use sonduit_link::session::Pairing;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
@@ -25,9 +27,13 @@ pub struct Host {
   pub speaker: broadcast::Sender<Bytes>,
   pub disconnect: broadcast::Sender<String>,
   pub id: String,
+  /// What the host's media players are doing.
+  pub playing: watch::Sender<Option<NowPlaying>>,
+  /// Media buttons the host was asked to press.
+  pub pressed: mpsc::Receiver<MediaAction>,
+  security: Arc<RwLock<SecurityStore>>,
   phone_secret: [u8; 32],
   host_public: [u8; 32],
-  security: Arc<RwLock<SecurityStore>>,
   server: JoinHandle<()>,
 }
 
@@ -44,6 +50,8 @@ pub async fn host() -> Host {
     mic: server.mic,
     speaker: server.speaker,
     disconnect: server.disconnect,
+    playing: server.playing,
+    pressed: server.pressed,
     id,
     phone_secret,
     host_public,
@@ -57,6 +65,8 @@ struct Server {
   mic: mpsc::Receiver<Bytes>,
   speaker: broadcast::Sender<Bytes>,
   disconnect: broadcast::Sender<String>,
+  playing: watch::Sender<Option<NowPlaying>>,
+  pressed: mpsc::Receiver<MediaAction>,
   task: JoinHandle<()>,
 }
 
@@ -64,6 +74,8 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
+  let (playing, now) = watch::channel(None);
+  let (actions, pressed) = mpsc::channel(8);
   let sock = udp::bind(port).await.unwrap();
   let addr = SocketAddr::from(([127, 0, 0, 1], sock.local_addr().unwrap().port()));
   let task = tokio::spawn(udp::serve(
@@ -74,6 +86,7 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
       mic_tx,
       speaker_tx: speaker.clone(),
       disconnect: disconnect_rx,
+      media: MediaLink { now, actions },
     },
   ));
   // The server subscribes to the speaker channel when it starts running.
@@ -85,6 +98,8 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
     mic,
     speaker,
     disconnect,
+    playing,
+    pressed,
     task,
   }
 }
@@ -103,6 +118,12 @@ impl Host {
     let server = serve(self.addr.port(), Arc::clone(&self.security)).await;
     (self.mic, self.speaker) = (server.mic, server.speaker);
     (self.disconnect, self.server) = (server.disconnect, server.task);
+    (self.playing, self.pressed) = (server.playing, server.pressed);
+  }
+
+  /// Changes what a device may do.
+  pub fn allow(&self, change: impl FnOnce(&mut TrustedPeer)) {
+    assert!(self.security.write().unwrap().change(&self.id, change));
   }
 
   /// The next audio the virtual mic is given.

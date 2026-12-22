@@ -7,12 +7,14 @@
   import BottomNav from '$lib/components/layout/BottomNav.svelte';
   import Page from '$lib/components/layout/Page.svelte';
   import Fab from '$lib/components/ui/Fab.svelte';
+  import MediaDock from '$lib/components/MediaDock.svelte';
   import LiveView from './views/phone/LiveView.svelte';
   import DevicesView from './views/phone/DevicesView.svelte';
   import SettingsView from './views/SettingsView.svelte';
   import PairSheet from './modals/PairSheet.svelte';
   import { createBackStack } from '$lib/back.js';
   import { link } from '$lib/phone/link.svelte.js';
+  import { showsMedia } from '$lib/phone/view.js';
   import { hideLink, showLink } from '$lib/native.js';
   import { ui } from '$lib/ui.svelte.js';
 
@@ -78,6 +80,9 @@
   {/snippet}
 
   {#snippet footer()}
+    {#if showsMedia(link.state, link.status.media)}
+      <MediaDock media={link.status.media} onAction={(action) => link.pressMedia(action)} />
+    {/if}
     <BottomNav
       {tabs}
       active={activeTab}
