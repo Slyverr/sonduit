@@ -48,8 +48,8 @@ when the unreleased changes are worth shipping together.
 Only maintainers bump versions, tag and push.
 
 1. Check that CI passes on the branch being released, and try what changed.
-2. In one commit, `chore(release): prepare vX.Y.Z`: set the version in `apps/host/Cargo.toml` and
-   `apps/web/package.json`, refresh `Cargo.lock`, and move
+2. In one commit, `chore(release): prepare vX.Y.Z`: set the version in `Cargo.toml` (`[workspace.package]`)
+   and `apps/web/package.json`, refresh `Cargo.lock`, and move
    the `[Unreleased]` entries under `[X.Y.Z] - YYYY-MM-DD`, leaving `[Unreleased]` empty.
 3. Tag that commit `vX.Y.Z` and push the tag.
 
