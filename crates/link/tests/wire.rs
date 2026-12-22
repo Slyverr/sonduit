@@ -1,4 +1,4 @@
-use sonduit_link::wire::*;
+use sonduit_link::protocol::wire::*;
 
 fn report() -> LinkReport {
   LinkReport {

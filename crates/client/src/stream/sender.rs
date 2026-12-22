@@ -5,10 +5,10 @@ use std::thread;
 use std::time::Duration;
 
 use sonduit_dsp::ring::Consumer;
-use sonduit_link::packet::{Direction, encode_audio};
+use sonduit_link::protocol::packet::{Direction, encode_audio};
 
-use crate::priority;
-use crate::shared::Shared;
+use crate::stream::priority;
+use crate::stream::shared::Shared;
 
 /// The largest packet any profile asks for, so the previous one still fits in beside it.
 const MOST: usize = 320;

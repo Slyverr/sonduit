@@ -1,4 +1,4 @@
-use sonduit_link::budget::*;
+use sonduit_link::quality::budget::*;
 
 #[test]
 fn speaker_budget_sums_its_legs() {

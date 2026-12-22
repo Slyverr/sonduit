@@ -14,12 +14,12 @@ use axum::http::request::Parts;
 use axum::middleware;
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, patch, post};
-use sonduit_link::cover::COVER_PATH;
-use sonduit_link::pairing::PAIR_PATH;
+use sonduit_link::crypto::cover::COVER_PATH;
+use sonduit_link::protocol::pairing::PAIR_PATH;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
-use crate::covers::Covers;
+use crate::media::covers::Covers;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
 

@@ -1,16 +1,18 @@
 //! The desktop's media players, through `playerctl`: what is playing, and pressing its buttons.
 
+pub mod covers;
+
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
-use sonduit_link::media::{MediaAction, NowPlaying};
+use sonduit_link::protocol::media::{MediaAction, NowPlaying};
 use tokio::io::{AsyncBufReadExt, BufReader, Lines};
 use tokio::process::{ChildStdout, Command};
 use tokio::sync::{mpsc, watch};
 use tracing::warn;
 
-use crate::covers::Covers;
+use self::covers::Covers;
 use crate::stats::LinkHub;
 
 /// How often the players are asked while a phone is connected, besides whenever one reports a

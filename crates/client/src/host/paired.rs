@@ -7,13 +7,14 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use sonduit_link::cover::{COVER_PATH, CoverRef};
-use sonduit_link::keys;
-use sonduit_link::packet::AUDIO_PORT_OFFSET;
-use sonduit_link::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
-use sonduit_link::session::Pairing;
+use sonduit_link::crypto::cover::{COVER_PATH, CoverRef};
+use sonduit_link::crypto::keys;
+use sonduit_link::crypto::session::Pairing;
+use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
+use sonduit_link::protocol::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
 
-use crate::{Client, Microphone, Speaker, http, presence};
+use super::{http, presence};
+use crate::{Client, Microphone, Speaker};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairedHost {

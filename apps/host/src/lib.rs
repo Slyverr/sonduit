@@ -2,8 +2,7 @@
 
 pub mod addresses;
 pub mod audio;
-pub mod client;
-pub mod covers;
+pub mod cli;
 pub mod media;
 pub mod security;
 pub mod server;

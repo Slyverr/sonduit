@@ -2,8 +2,8 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use sonduit::client::Client;
-use sonduit::server::api::{DeviceStatus, Devices, PairingStarted, PairingStatus};
+use super::Client;
+use crate::server::api::{DeviceStatus, Devices, PairingStarted, PairingStatus};
 
 pub async fn pair(client: Client) -> Result<(), String> {
   let started: PairingStarted = client.post("/api/pair/start", &()).await?;

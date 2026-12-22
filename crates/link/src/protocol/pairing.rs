@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The host's HTTP port unless told otherwise; audio uses [`crate::packet::AUDIO_PORT_OFFSET`] above it.
+/// The host's HTTP port unless told otherwise; audio uses [`crate::protocol::packet::AUDIO_PORT_OFFSET`] above it.
 pub const DEFAULT_PORT: u16 = 8765;
 /// Where a phone sends its [`PairRequest`].
 pub const PAIR_PATH: &str = "/api/pair/complete";

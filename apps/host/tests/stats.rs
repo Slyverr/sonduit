@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use sonduit::stats::{CaptureTracker, LinkHub, MicStats};
-use sonduit_link::wire::{FRAME_PONG, LinkReport, Ping, decode_pong};
+use sonduit_link::protocol::wire::{FRAME_PONG, LinkReport, Ping, decode_pong};
 
 const ID: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 

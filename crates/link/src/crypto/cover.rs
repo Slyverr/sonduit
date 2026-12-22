@@ -4,7 +4,7 @@
 use chacha20poly1305::aead::{Aead, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 
-use crate::keys;
+use crate::crypto::keys;
 
 /// Where the host serves a sealed cover, followed by its token.
 pub const COVER_PATH: &str = "/api/cover/";

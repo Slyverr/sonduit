@@ -4,7 +4,7 @@ use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
-use sonduit_link::cover::MAX_COVER;
+use sonduit_link::crypto::cover::MAX_COVER;
 
 /// How long the host may take to answer.
 const TIMEOUT: Duration = Duration::from_secs(5);

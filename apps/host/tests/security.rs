@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use sonduit::security::{PairError, SecurityStore};
-use sonduit_link::keys;
+use sonduit_link::crypto::keys;
 
 const TTL: Duration = Duration::from_secs(60);
 

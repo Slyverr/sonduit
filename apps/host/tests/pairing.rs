@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, RwLock};
 
-use sonduit::client::Client;
+use sonduit::cli::Client;
 use sonduit::security::SecurityStore;
 use sonduit::server::api::{
   DeviceChanges, DeviceStatus, Devices, Health, PairRequest, Paired, PairingStarted, PairingStatus,
@@ -42,7 +42,7 @@ async fn a_phone_pairs_with_the_pin_and_can_be_forgotten() {
   let request = |pin: &str| PairRequest {
     name: "Phone".to_string(),
     pin: pin.to_string(),
-    public_key: hex::encode(sonduit_link::keys::generate().1),
+    public_key: hex::encode(sonduit_link::crypto::keys::generate().1),
   };
   let refused = client
     .post::<Paired>("/api/pair/complete", &request(""))

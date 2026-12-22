@@ -1,4 +1,4 @@
-use sonduit_link::seq::{Arrival, SeqTracker};
+use sonduit_link::quality::seq::{Arrival, SeqTracker};
 
 const FRAME: u32 = 5_333;
 

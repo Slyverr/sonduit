@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
-use sonduit_link::cover::{CoverRef, MAX_COVER};
+use sonduit_link::crypto::cover::{CoverRef, MAX_COVER};
 
 struct Cover {
   /// The file and when it was written: players reuse names.

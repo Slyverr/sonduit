@@ -1,7 +1,7 @@
 //! How latency is traded against steadiness, and where the milliseconds of a link go.
 
-use sonduit_link::budget::{Budget, mic_budget, speaker_budget};
-use sonduit_link::packet::SAMPLE_RATE;
+use sonduit_link::protocol::packet::SAMPLE_RATE;
+use sonduit_link::quality::budget::{Budget, mic_budget, speaker_budget};
 use sonduit_tune::max_cap_for;
 
 use crate::Stats;

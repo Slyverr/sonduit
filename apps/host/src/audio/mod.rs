@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
-use sonduit_link::packet::SAMPLE_RATE;
+use sonduit_link::protocol::packet::SAMPLE_RATE;
 use tokio::sync::{broadcast, mpsc};
 use tracing::info;
 

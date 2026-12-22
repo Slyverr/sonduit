@@ -6,9 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use sonduit_link::gap::GapTracker;
-use sonduit_link::seq::SeqTracker;
-use sonduit_link::wire::{LinkReport, Ping, Pong, encode_pong};
+use sonduit_link::protocol::wire::{LinkReport, Ping, Pong, encode_pong};
+use sonduit_link::quality::gap::GapTracker;
+use sonduit_link::quality::seq::SeqTracker;
 
 use super::MicStats;
 
@@ -233,7 +233,7 @@ impl LinkHub {
 
   /// Record a ping received at `t1_us` and build the plaintext of the pong.
   pub fn on_ping(&self, id: &[u8; 8], ping: &Ping, t1_us: u64) -> Vec<u8> {
-    let mut out = Vec::with_capacity(sonduit_link::wire::PONG_LEN);
+    let mut out = Vec::with_capacity(sonduit_link::protocol::wire::PONG_LEN);
     let mut pong = Pong {
       seq: ping.seq,
       t0_us: ping.t0_us,

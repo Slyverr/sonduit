@@ -1,7 +1,7 @@
 use std::fs;
 
-use sonduit::covers::Covers;
-use sonduit_link::cover::CoverRef;
+use sonduit::media::covers::Covers;
+use sonduit_link::crypto::cover::CoverRef;
 
 #[tokio::test]
 async fn a_local_picture_is_offered_sealed_and_nothing_else_is() {

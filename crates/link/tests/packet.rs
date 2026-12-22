@@ -1,4 +1,4 @@
-use sonduit_link::packet::{Direction, MAX_LEN, encode_audio, parse_audio};
+use sonduit_link::protocol::packet::{Direction, MAX_LEN, encode_audio, parse_audio};
 
 #[test]
 fn audio_round_trips_with_and_without_the_previous_packet() {

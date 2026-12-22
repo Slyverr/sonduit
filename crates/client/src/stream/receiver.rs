@@ -7,17 +7,17 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use sonduit_dsp::ring::Producer;
-use sonduit_link::fec::FecPolicy;
-use sonduit_link::media::decode_state;
-use sonduit_link::packet::{self, Direction, parse_audio};
-use sonduit_link::session::{FRAME_ACCEPT, Hello, Pairing, ReplayWindow};
+use sonduit_link::crypto::session::{FRAME_ACCEPT, Hello, Pairing, ReplayWindow};
+use sonduit_link::protocol::media::decode_state;
+use sonduit_link::protocol::packet::{self, Direction, parse_audio};
+use sonduit_link::protocol::wire::PING_INTERVAL_MS;
+use sonduit_link::quality::fec::FecPolicy;
 use sonduit_link::socket;
-use sonduit_link::wire::PING_INTERVAL_MS;
 use sonduit_tune::AutoTuner;
 
-use crate::monitor::Monitor;
-use crate::priority;
-use crate::shared::{Connection, Shared, Stats};
+use crate::stream::monitor::Monitor;
+use crate::stream::priority;
+use crate::stream::shared::{Connection, Shared, Stats};
 
 /// Without a packet from the host for this long, the phone connects again.
 const HOST_SILENCE: Duration = Duration::from_millis(1500);

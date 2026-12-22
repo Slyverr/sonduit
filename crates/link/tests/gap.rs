@@ -1,4 +1,4 @@
-use sonduit_link::gap::{GapTracker, STALL_US};
+use sonduit_link::quality::gap::{GapTracker, STALL_US};
 
 #[test]
 fn reports_the_longest_gap_and_counts_stalls() {
