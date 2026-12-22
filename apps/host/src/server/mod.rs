@@ -66,6 +66,7 @@ pub async fn serve(
       "/api/devices/{id}",
       patch(devices::change).delete(devices::forget),
     )
+    .route("/api/devices/{id}/connect", post(devices::connect))
     .route("/api/devices/{id}/disconnect", post(devices::disconnect))
     .route("/api/pair/stop", post(pairing::stop))
     .layer(middleware::from_fn_with_state(

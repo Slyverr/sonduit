@@ -20,6 +20,8 @@ pub(super) async fn list(_: ThisComputer, State(context): State<Arc<Context>>) -
         name: p.name.clone(),
         status: if link.is_some_and(|id| context.stats.connected(&id)) {
           DeviceStatus::Connected
+        } else if context.stats.online(&p.id) {
+          DeviceStatus::Online
         } else {
           DeviceStatus::Offline
         },
@@ -55,6 +57,19 @@ pub(super) async fn change(
   if !found {
     return unknown();
   }
+  StatusCode::NO_CONTENT.into_response()
+}
+
+/// Asks the device's app, if open, to connect; its user decides.
+pub(super) async fn connect(
+  _: ThisComputer,
+  State(context): State<Arc<Context>>,
+  Path(id): Path<String>,
+) -> Response {
+  if context.store().peer(&id).is_none() {
+    return unknown();
+  }
+  context.stats.request_connect(&id);
   StatusCode::NO_CONTENT.into_response()
 }
 

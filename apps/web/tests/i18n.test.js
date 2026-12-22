@@ -77,7 +77,7 @@ describe('use', () => {
     [...new Glob('**/*.{svelte,js}').scanSync({ cwd: SRC })].map((f) => Bun.file(join(SRC, f)).text())
   ).then((texts) => texts.join('\n'));
   // Built at run time by statusKey().
-  const STATES = ['connected', 'connecting', 'disconnected', 'offline'].map((s) => 'common.' + s);
+  const STATES = ['connected', 'connecting', 'disconnected', 'offline', 'online'].map((s) => 'common.' + s);
 
   test('every string is used somewhere', async () => {
     const source = await code;

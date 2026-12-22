@@ -139,6 +139,15 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   })
 }
 
+/// Tells the computer the app is open; true when it asks for a connection.
+#[tauri::command(async)]
+pub fn announce(app: AppHandle) -> Result<bool, String> {
+  match paired_host(&app)? {
+    Some(host) => host.announce(),
+    None => Ok(false),
+  }
+}
+
 /// Presses a media button on the computer.
 #[tauri::command(async)]
 pub fn media(state: State<'_, App>, action: MediaAction) {

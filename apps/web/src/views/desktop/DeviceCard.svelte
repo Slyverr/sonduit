@@ -34,6 +34,11 @@
       </div>
     </div>
     <div class="flex items-center gap-1 shrink-0">
+      {#if device.status === 'online'}
+        <Button size="sm" variant="secondary" disabled={host.asked[device.id]} onclick={() => host.connect(device.id)}>
+          {host.asked[device.id] ? $t('devices.asked') : $t('common.connect')}
+        </Button>
+      {/if}
       {#if connected}
         <Button variant="ghost" size="icon" title={$t('common.disconnect')} aria-label={$t('common.disconnect')} onclick={() => host.disconnect(device.id)}>
           <Unplug class="w-4 h-4" />

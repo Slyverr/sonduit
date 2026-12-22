@@ -102,6 +102,10 @@
       </Button>
     </Card>
 
+    {#if link.asked}
+      <Notice tone="info" icon={Info}>{$t('live.askedHint')}</Notice>
+    {/if}
+
     {#if link.status.dismissed}
       <Notice tone="info" icon={Info}>{$t('live.dismissedHint')}</Notice>
     {/if}

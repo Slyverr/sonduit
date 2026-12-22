@@ -242,7 +242,18 @@ impl Server {
     self.mark_seen(peer);
 
     if control {
-      if tag == packet::MEDIA_ACTION
+      if tag == packet::PRESENCE {
+        let id = hex::encode(peer);
+        self.stats.on_presence(&id);
+        if self.stats.take_connect_request(&id)
+          && let Some(conn) = self.connections.get(&sid)
+        {
+          conn
+            .session
+            .seal_ctrl(&[packet::CONNECT_REQUEST], &mut self.wire);
+          let _ = self.sock.send_to(&self.wire, from).await;
+        }
+      } else if tag == packet::MEDIA_ACTION
         && let Some(allowed) = self.permissions(&hex::encode(peer))
       {
         self.media.press(plain, allowed);
