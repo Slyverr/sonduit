@@ -1,8 +1,9 @@
 [package]
 name = "sonduit"
-version = "0.1.0"
-edition = "2024"
-license = "GPL-3.0-or-later"
 description = "Use your phone as a microphone and speaker for your Linux desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
 
 [dependencies]

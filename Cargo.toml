@@ -2,6 +2,13 @@
 members = ["apps/host"]
 resolver = "3"
 
+# One version, edition and license for every crate.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
 [profile.release]
 opt-level = 3
 lto = "fat"
