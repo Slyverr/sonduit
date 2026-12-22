@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { DUCK_GAIN, SMART_IDLE, effectiveAudio, normalizeSmart, smartNotices } from '../src/lib/audio-policy.js';
+import {
+  DUCK_GAIN,
+  SMART_IDLE,
+  confirmSilence,
+  effectiveAudio,
+  normalizeSmart,
+  smartNotices,
+} from '../src/lib/audio-policy.js';
 
 const user = { micEnabled: true, spkEnabled: true, micGain: 1.5, spkGain: 1 };
 const smart = (changes) => ({ ...SMART_IDLE, ...changes });
@@ -28,6 +35,15 @@ test('a report from the phone falls back to playing when it makes no sense', () 
   expect(normalizeSmart({ spk: 'explode', mic: 7 })).toEqual(SMART_IDLE);
   const report = { spk: 'duck', spkWhy: 'duck', mic: 'pause', micWhy: 'blocked' };
   expect(normalizeSmart(report)).toEqual(report);
+});
+
+test("another app's silenced recording is not taken for ours", () => {
+  const silenced = smart({ mic: 'pause', micWhy: 'recording' });
+  expect(confirmSilence(silenced, true)).toEqual(silenced);
+  expect(confirmSilence(silenced, false)).toEqual(SMART_IDLE);
+  // A call holds the microphone back whatever the capture hears.
+  const call = smart({ mic: 'pause', micWhy: 'call' });
+  expect(confirmSilence(call, false)).toEqual(call);
 });
 
 describe('smartNotices', () => {

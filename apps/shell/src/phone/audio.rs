@@ -84,6 +84,7 @@ impl Devices {
         controls: Arc::clone(&controls),
         lost: Arc::clone(&lost),
         callbacks: 0,
+        silence: 0,
       })
       .open_stream()
       .map_err(|e| format!("cannot open the microphone (is it allowed?): {e}"))?;
@@ -140,6 +141,8 @@ struct Capture {
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
   callbacks: u32,
+  /// How many samples in a row have been exactly zero.
+  silence: u32,
 }
 
 /// A device's delay in microseconds, when Android can tell.
@@ -169,6 +172,18 @@ impl AudioInputCallback for Capture {
         .store(delay, Ordering::Relaxed);
     }
     self.callbacks = self.callbacks.wrapping_add(1);
+    // Read before the switch below, so a paused microphone still notices being given sound again.
+    // A second of exact zeros is not a quiet room: a real microphone always has some noise.
+    self.silence = if frames.iter().all(|&sample| sample == 0) {
+      self.silence.saturating_add(frames.len() as u32)
+    } else {
+      0
+    };
+    let silent = self.silence >= RATE.unsigned_abs();
+    self
+      .controls
+      .microphone_silent
+      .store(silent, Ordering::Relaxed);
     let channel = &self.controls.microphone;
     if channel.on() {
       let mut block = [0; BLOCK];

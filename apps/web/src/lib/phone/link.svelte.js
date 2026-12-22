@@ -1,5 +1,11 @@
 // The paired computer and the link to it.
-import { SMART_IDLE, effectiveAudio, normalizeSmart, smartNotices } from '../audio-policy.js';
+import {
+  SMART_IDLE,
+  confirmSilence,
+  effectiveAudio,
+  normalizeSmart,
+  smartNotices,
+} from '../audio-policy.js';
 import { watchAudio } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
@@ -14,6 +20,7 @@ const IDLE = {
   devicesRefused: false,
   roundTripMs: 0,
   microphoneLevel: 0,
+  microphoneSilent: false,
   speakerLevel: 0,
   media: null,
   link: null,
@@ -45,6 +52,8 @@ class PhoneLink {
   #connectingSince = 0;
   /** What else the phone is doing with audio, as smart audio last heard. */
   smart = $state(SMART_IDLE);
+  /** `smart` as far as our own capture bears it out. */
+  #held = $derived(confirmSilence(this.smart, this.status.microphoneSilent));
   /** A message about something that just happened, shown for a while. */
   flash = $state('');
   /** Why audio is paused or lowered, as message keys. */
@@ -56,7 +65,7 @@ class PhoneLink {
         ? ['live.noAnswerHint']
         : []),
     ...(this.flash ? [this.flash] : []),
-    ...(this.state === 'connected' ? smartNotices(this.smart, this.#allowedSwitches()) : []),
+    ...(this.state === 'connected' ? smartNotices(this.#held, this.#allowedSwitches()) : []),
   ]);
   #flashTimer;
 
@@ -95,7 +104,7 @@ class PhoneLink {
   apply() {
     savePrefs(localStorage, this.prefs);
     const blocked = { mic: this.micBlocked, speaker: this.speakerBlocked };
-    const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.smart, blocked);
+    const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.#held, blocked);
     return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
   }
 
@@ -206,11 +215,16 @@ class PhoneLink {
   async #refresh() {
     await this.#run(async () => {
       const status = await shell.status();
-      const blocked = `${this.micBlocked} ${this.speakerBlocked}`;
+      const before = this.#holds();
       this.status = { ...status, media: withCover(status.media) };
-      if (blocked !== `${this.micBlocked} ${this.speakerBlocked}`) this.apply();
+      if (before !== this.#holds()) this.apply();
       this.#watchForAnswer();
     });
+  }
+
+  /** What the status says is holding a channel back, to notice it changing. */
+  #holds() {
+    return `${this.micBlocked} ${this.speakerBlocked} ${this.#held.mic}`;
   }
 
   #watchForAnswer() {

@@ -199,13 +199,13 @@ class SmartAudio(
   private fun readRecording(configs: List<AudioRecordingConfiguration>) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
     // Our capture is one of these two, with echo cancellation on or off. Android does not say whose a
-    // recording is, so ours is silenced for sure only when every one that could be it is: another
-    // app's silenced recording is not our business.
+    // recording is, so this may be another app's: the app believes it only while its own capture
+    // gives nothing but zeros.
     val mayBeOurs = configs.filter {
       it.clientAudioSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION ||
         it.clientAudioSource == MediaRecorder.AudioSource.MIC
     }
-    micSilenced = mayBeOurs.isNotEmpty() && mayBeOurs.all { it.isClientSilenced }
+    micSilenced = mayBeOurs.any { it.isClientSilenced }
     micAlone = configs.size <= 1
   }
 

@@ -18,6 +18,15 @@ export function normalizeSmart(raw) {
 }
 
 /**
+ * Android does not say whose a silenced recording is. It gives a silenced one nothing but zeros, so
+ * the phone's word about silence counts only while our own capture is silent.
+ */
+export function confirmSilence(smart, silent) {
+  if (silent || !['recording', 'blocked'].includes(smart.micWhy)) return smart;
+  return { ...smart, mic: 'play', micWhy: '' };
+}
+
+/**
  * What the audio engine should do. `blocked` is what the computer has switched off for this phone.
  * The user's own switches and volumes are never overwritten.
  */
