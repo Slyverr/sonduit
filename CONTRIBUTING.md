@@ -16,18 +16,20 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Task | Command |
 |------|---------|
 | Run (host) | `cargo run -- serve` |
-| Run (UI) | `cd apps/web && bun install && bun run dev` |
+| Run (phone) | `cargo tauri android dev`, in `apps/shell` inside `nix develop .#android` |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Package | `nix build` |
 | Test (host) | `cargo test --workspace` |
 | Lint (host) | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Format (host) | `cargo fmt --all` |
+| Lint (phone) | `cargo clippy --target aarch64-linux-android -- -D warnings`, as for Run (phone) |
+| Format (phone) | `cargo fmt`, in `apps/shell` |
 
 ## Layout
 
 | Path | Contains |
 |------|----------|
-| `apps/` | Things you run: `host/` (binary `sonduit`), `web/` (Svelte 5 UI) |
+| `apps/` | Things you run: `host/` (binary `sonduit`), `shell/` (the Android app, built with Tauri), `web/` (its Svelte 5 screen) |
 | `crates/` | Libraries: `link/` (protocol and encryption), `client/` (the phone's side of it), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
 | `nix/`, `flake.nix` | Dev shell and package |
 

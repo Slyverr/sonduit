@@ -4,18 +4,36 @@ Use your phone as a microphone and speaker for your Linux desktop.
 
 ## Getting started
 
-Sonduit runs on Linux with PipeWire. Building it takes a recent [Rust](https://rustup.rs) toolchain,
-[bun](https://bun.sh), `pkg-config`, libclang and PipeWire's development headers. If you use
-[Nix](https://nixos.org) with flakes, `nix develop` provides all of them.
+Sonduit runs on Linux with PipeWire, with an Android phone on the same network. There are no
+prebuilt downloads yet: you build both parts from source.
+
+### On the computer
+
+Building takes a recent [Rust](https://rustup.rs) toolchain, `pkg-config`, libclang and PipeWire's
+development headers. If you use [Nix](https://nixos.org) with flakes, `nix develop` provides them.
 
 ```sh
-cargo run -- serve                                 # host
-cargo run -- pair                                  # pair a phone (in another terminal)
-cd apps/web && bun install && bun run dev          # web UI
+cargo run --release -- serve          # keep it running
+cargo run --release -- pair           # in another terminal: shows a PIN and your address
 ```
 
-Phones reach the computer on TCP port 8765 (pairing) and UDP port 8767 (audio), so allow both
+The phone reaches the computer on TCP port 8765 (pairing) and UDP port 8767 (audio), so allow both
 through your firewall.
+
+### On the phone
+
+The app is built with Nix and installed over USB, with USB debugging switched on:
+
+```sh
+nix develop .#android
+cd apps/shell
+cargo tauri android build --debug --apk --target aarch64
+adb install gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+```
+
+Open the app, enter the computer's address and the PIN, and connect. On the computer, choose
+"Sonduit Mic" as the microphone in the app you want to talk to. Keep the phone's app on screen:
+Android stops the microphone of apps in the background.
 
 ## Contributing
 

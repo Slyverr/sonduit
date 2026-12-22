@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sonduit",
+  "identifier": "dev.sonduit.app",
+  "build": {
+    "frontendDist": "../web/dist",
+    "beforeBuildCommand": {
+      "script": "bun install --frozen-lockfile && bun run build",
+      "cwd": "../web"
+    }
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Sonduit" }],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/icon.png"]
+  }
+}
