@@ -51,6 +51,11 @@ pub struct MediaState {
   pub can_control: bool,
   pub can_see: bool,
   pub track: Option<NowPlaying>,
+  /// The computer has switched this phone's microphone or speaker off.
+  #[serde(default)]
+  pub mic_blocked: bool,
+  #[serde(default)]
+  pub speaker_blocked: bool,
 }
 
 pub fn encode_state(state: &MediaState, out: &mut Vec<u8>) {

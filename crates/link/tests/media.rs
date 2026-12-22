@@ -3,6 +3,14 @@ use sonduit_link::media::{
 };
 
 #[test]
+fn a_computer_that_says_nothing_of_blocking_blocks_nothing() {
+  let mut frame = vec![sonduit_link::packet::MEDIA_STATE];
+  frame.extend_from_slice(br#"{"canControl":true,"canSee":true,"track":null}"#);
+  let state = decode_state(&frame).unwrap();
+  assert!(!state.mic_blocked && !state.speaker_blocked);
+}
+
+#[test]
 fn state_and_buttons_round_trip_and_are_not_mistaken_for_each_other() {
   let state = MediaState {
     can_control: true,
@@ -12,6 +20,7 @@ fn state_and_buttons_round_trip_and_are_not_mistaken_for_each_other() {
       title: "Song".to_string(),
       ..NowPlaying::default()
     }),
+    ..MediaState::default()
   };
   let mut frame = Vec::new();
   encode_state(&state, &mut frame);
@@ -43,6 +52,7 @@ fn the_longest_track_fits_one_datagram() {
       can_control: true,
       can_see: true,
       track: Some(track),
+      ..MediaState::default()
     },
     &mut frame,
   );

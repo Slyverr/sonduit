@@ -223,6 +223,35 @@ async fn a_phone_sees_and_controls_the_players_only_as_far_as_it_may() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_phone_is_told_what_the_computer_blocks() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+  told(&client, |m| !m.mic_blocked && !m.speaker_blocked).await;
+
+  host.allow(|device| device.allow_mic = false);
+  told(&client, |m| m.mic_blocked && !m.speaker_blocked).await;
+  host.allow(|device| device.allow_speaker = false);
+  told(&client, |m| m.mic_blocked && m.speaker_blocked).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_that_forgets_the_computer_leaves_its_list() {
+  let host = host().await;
+  let paired = host.paired();
+  assert!(host.trusts_phone());
+
+  tokio::task::spawn_blocking(move || paired.unpair())
+    .await
+    .unwrap();
+  let started = Instant::now();
+  while host.trusts_phone() {
+    assert!(started.elapsed() < PATIENCE, "still listed");
+    tokio::time::sleep(Duration::from_millis(20)).await;
+  }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_computer_can_ask_an_open_app_to_connect() {
   let security = Arc::new(RwLock::new(SecurityStore::in_memory()));
   let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

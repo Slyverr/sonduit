@@ -110,6 +110,22 @@ impl Host {
     Pairing::for_phone(self.phone_secret, self.host_public).unwrap()
   }
 
+  /// The pairing as the phone's app stores it. Phones find audio two ports above the address.
+  pub fn paired(&self) -> sonduit_client::PairedHost {
+    serde_json::from_value(serde_json::json!({
+      "name": "desk",
+      "address": format!("127.0.0.1:{}", self.addr.port() - 2),
+      "host_key": hex::encode(self.host_public),
+      "secret_key": hex::encode(self.phone_secret),
+    }))
+    .unwrap()
+  }
+
+  /// Whether the phone is still on the host's list.
+  pub fn trusts_phone(&self) -> bool {
+    self.security.read().unwrap().peer(&self.id).is_some()
+  }
+
   /// The server goes away and comes back on the same port, as after a reboot.
   pub async fn restart(&mut self) {
     self.server.abort();

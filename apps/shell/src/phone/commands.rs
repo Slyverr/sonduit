@@ -127,11 +127,12 @@ pub fn select(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), S
 
 #[tauri::command(async)]
 pub fn forget(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), String> {
-  if paired_hosts(&app)?
-    .selected()
-    .is_some_and(|host| host.id() == id)
-  {
+  let hosts = paired_hosts(&app)?;
+  if hosts.selected().is_some_and(|host| host.id() == id) {
     state.stream().take();
+  }
+  if let Some(host) = hosts.all().iter().find(|host| host.id() == id) {
+    host.unpair();
   }
   change_hosts(&app, |hosts| hosts.forget(&id))
 }

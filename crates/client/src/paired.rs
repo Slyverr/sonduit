@@ -70,6 +70,14 @@ impl PairedHost {
     Ok(presence::announce(server, &pairing).unwrap_or(false))
   }
 
+  /// Asks the computer to forget this phone too, when it can be reached. Takes up to a second.
+  pub fn unpair(&self) {
+    if let Ok((server, pairing)) = self.audio() {
+      // Best effort: the pairing is dropped here whether or not the computer hears of it.
+      let _ = presence::unpair(server, &pairing);
+    }
+  }
+
   /// The image behind a track's art, when that is a file on the computer (`cover:…`). `None` for
   /// art of another kind, and when the computer has moved on to another cover.
   pub fn cover(&self, art: &str) -> Result<Option<Vec<u8>>, String> {

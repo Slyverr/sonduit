@@ -20,6 +20,8 @@ pub const MIC_PCM_FEC: u8 = 0x04;
 pub const SPEAKER_PCM_FEC: u8 = 0x05;
 /// A paired phone that is not streaming, telling the host it is around.
 pub const PRESENCE: u8 = 0x06;
+/// A paired phone asking the host to forget it.
+pub const UNPAIR: u8 = 0x07;
 /// The host's answer to [`PRESENCE`] when someone asked for the phone to connect.
 pub const CONNECT_REQUEST: u8 = 0x12;
 /// The host ending a connection: the phone stops and does not connect again by itself.
