@@ -75,4 +75,5 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: App
-        run: nix develop .#android -c sh -ec 'cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
+        # The app embeds the built screen, so even linting it needs that first.
+        run: nix develop .#android -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
