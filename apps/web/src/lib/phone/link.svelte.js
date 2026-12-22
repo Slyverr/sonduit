@@ -4,7 +4,7 @@ import { watchAudio } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
 import { loadPrefs, savePrefs } from './prefs.js';
-import { connectionState } from './view.js';
+import { connectionState, selectedName } from './view.js';
 
 const IDLE = {
   running: false,
@@ -18,8 +18,10 @@ const IDLE = {
 };
 
 class PhoneLink {
-  /** The computer's name; null when not paired, undefined until known. */
-  host = $state();
+  /** The paired computers and the selected one's id, undefined until known. */
+  computers = $state();
+  /** The selected computer's name; null when not paired, undefined until known. */
+  host = $derived(selectedName(this.computers));
   status = $state(IDLE);
   prefs = $state(loadPrefs(localStorage));
   error = $state('');
@@ -40,9 +42,7 @@ class PhoneLink {
 
   /** Returns the function that stops watching the link. */
   start() {
-    this.#run(async () => {
-      this.host = await shell.paired();
-    });
+    this.#run(() => this.#reload());
     this.apply();
     this.tune();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
@@ -127,25 +127,50 @@ class PhoneLink {
     await this.#run(() => shell.media(action));
   }
 
-  async forget() {
+  /** Selects another computer, which ends any link. */
+  async select(id) {
+    this.error = '';
+    this.asked = false;
+    await this.#run(async () => {
+      await shell.select(id);
+      this.status = IDLE;
+      await this.#reload();
+    });
+  }
+
+  async connectTo(id) {
+    if (id !== this.computers?.selected) await this.select(id);
+    await this.connect();
+  }
+
+  async forget(id) {
     this.error = '';
     await this.#run(async () => {
-      await shell.forget();
-      this.host = null;
-      this.status = IDLE;
+      if (id === this.computers?.selected) this.status = IDLE;
+      await shell.forget(id);
+      await this.#reload();
     });
   }
 
   /** Throws the shell's message when pairing fails, for the form to show. */
   async pair(address, pin, name, key) {
-    this.host = await shell.pair(address, pin, name, key);
+    await shell.pair(address, pin, name, key);
     this.error = '';
+    this.status = IDLE;
+    await this.#reload();
+  }
+
+  async #reload() {
+    this.computers = await shell.computers();
   }
 
   async #announce() {
     if (!this.host || this.status.running || document.visibilityState !== 'visible') return;
-    // Kept until acted on: the computer says it only once.
-    if (await shell.announce().catch(() => false)) this.asked = true;
+    const asking = await shell.announce().catch(() => null);
+    if (!asking || this.status.running) return;
+    // The one asking is selected, so that Connect is for it. Kept until acted on: it asks once.
+    if (asking !== this.computers?.selected) await this.select(asking);
+    this.asked = true;
   }
 
   async #refresh() {

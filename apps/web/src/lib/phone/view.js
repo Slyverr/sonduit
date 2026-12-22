@@ -6,6 +6,12 @@ export function connectionState(status, opening) {
   return status.running ? 'connected' : 'disconnected';
 }
 
+/** The selected computer's name; null when none is paired, undefined until the list is known. */
+export function selectedName(computers) {
+  if (!computers) return undefined;
+  return computers.all.find((computer) => computer.id === computers.selected)?.name ?? null;
+}
+
 /** Whether there is anything to show of the computer's players. */
 export function showsMedia(state, media) {
   return state === 'connected' && Boolean(media && (media.canSee || media.canControl));

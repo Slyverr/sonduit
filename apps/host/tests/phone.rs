@@ -13,7 +13,7 @@ use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
 use sonduit::udp;
 use sonduit_client::{
-  Client, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, Speaker,
+  Client, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, PairedHosts, Speaker,
 };
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, watch};
@@ -130,10 +130,12 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
   assert!(security.read().unwrap().peers().any(|p| p.name == "Pixel"));
 
   let folder = std::env::temp_dir().join(format!("sonduit-pairing-{}", std::process::id()));
-  let file = folder.join("host.json");
-  assert_eq!(PairedHost::load(&file), Ok(None));
-  paired.save(&file).unwrap();
-  assert_eq!(PairedHost::load(&file), Ok(Some(paired)));
+  let file = folder.join("hosts.json");
+  assert_eq!(PairedHosts::load(&file), Ok(PairedHosts::default()));
+  let mut hosts = PairedHosts::default();
+  hosts.add(paired);
+  hosts.save(&file).unwrap();
+  assert_eq!(PairedHosts::load(&file), Ok(hosts));
   std::fs::remove_dir_all(folder).unwrap();
 }
 

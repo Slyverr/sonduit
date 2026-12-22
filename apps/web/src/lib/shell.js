@@ -2,9 +2,10 @@
 import { invoke } from './tauri.js';
 
 export const platform = () => invoke('platform');
-export const paired = () => invoke('paired');
+export const computers = () => invoke('computers');
 export const pair = (address, pin, name, key) => invoke('pair', { address, pin, name, key });
-export const forget = () => invoke('forget');
+export const select = (id) => invoke('select', { id });
+export const forget = (id) => invoke('forget', { id });
 export const connect = () => invoke('connect');
 export const disconnect = () => invoke('disconnect');
 export const status = () => invoke('status');

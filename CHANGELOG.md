@@ -30,5 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   exclusive audio, and shows where the delay comes from.
 - Smart audio: the phone pauses or lowers Sonduit for calls and other apps' audio, says why, and
   turns its speaker off when headphones are unplugged. It can be switched off.
+- The phone can pair with several computers and connect to the one you pick; a computer that asks
+  is picked for you.
 - The app has Live, Devices, Audio and Settings screens with level meters, a volume for each direction, a
   sideways layout, light and dark themes, and English, French, Spanish and Arabic.

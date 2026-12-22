@@ -11,8 +11,9 @@ pub fn run() {
     .manage(commands::App::default())
     .invoke_handler(tauri::generate_handler![
       crate::platform,
-      commands::paired,
+      commands::computers,
       commands::pair,
+      commands::select,
       commands::forget,
       commands::connect,
       commands::disconnect,
