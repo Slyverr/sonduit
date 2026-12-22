@@ -91,6 +91,8 @@ pub struct Status {
   /// How loud each direction has been since the last status, 0 to 1.
   microphone_level: f32,
   speaker_level: f32,
+  /// The microphone is giving nothing but zeros.
+  microphone_silent: bool,
   /// What the computer says is playing.
   media: Option<MediaState>,
   /// The connection figures, while the computer is answering.
@@ -238,6 +240,7 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
     microphone_level,
     speaker_level,
+    microphone_silent: stats.is_some() && state.controls.microphone_silent.load(Ordering::Relaxed),
     media: state.stream().as_ref().and_then(Stream::media),
     link: stats
       .filter(|s| s.connected)

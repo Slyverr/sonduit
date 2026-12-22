@@ -64,6 +64,8 @@ impl Channel {
 pub struct Controls {
   pub microphone: Channel,
   pub speaker: Channel,
+  /// The microphone has given nothing but zeros for a while, as a silenced recording does.
+  pub microphone_silent: AtomicBool,
   /// What the devices add, as Android last reported it, in microseconds.
   pub microphone_delay: AtomicU32,
   pub speaker_delay: AtomicU32,
