@@ -57,9 +57,16 @@
   $effect(() => {
     if (link.state === 'disconnected') return hideLink();
     const values = { values: { host: link.host } };
-    const text =
+    const state =
       link.state === 'connected' ? $t('background.connected', values) : $t('background.connecting', values);
+    const text = link.notices.length ? $t(link.notices[0]) : state;
     showLink($t('app.name'), text, $t('common.disconnect'));
+  });
+
+  const smartAudio = $derived(link.status.running && link.prefs.smartAudio);
+  $effect(() => {
+    const on = smartAudio;
+    untrack(() => link.watchSmartAudio(on));
   });
 </script>
 
@@ -68,6 +75,8 @@
   onpopstate={back.popped}
   onsonduit:disconnect={() => link.disconnect()}
   onsonduit:pairlink={openPairLink}
+  onsonduit:smartaudio={(event) => link.heard(event.detail)}
+  onsonduit:audioevent={(event) => link.audioEvent(event.detail)}
 />
 
 <AppShell resetKey={activeTab} rail>

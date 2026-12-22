@@ -18,6 +18,7 @@ describe('prefs', () => {
       profile: 'auto',
       echoCancel: true,
       exclusive: false,
+      smartAudio: true,
     };
     for (const saved of [null, 'not json', 'null', '{"micEnabled":"no","micGain":null}']) {
       expect(loadPrefs(storage(saved))).toEqual(defaults);
@@ -40,6 +41,7 @@ describe('prefs', () => {
       profile: 'stable',
       echoCancel: false,
       exclusive: true,
+      smartAudio: false,
     };
     savePrefs(store, prefs);
     expect(loadPrefs(store)).toEqual(prefs);

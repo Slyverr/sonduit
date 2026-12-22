@@ -45,6 +45,12 @@ class MainActivity : TauriActivity() {
       runOnUiThread { SonduitService.stop(this@MainActivity) }
     }
 
+    /** Reports what else the phone is doing with audio while `on`. */
+    @JavascriptInterface
+    fun watchAudio(on: Boolean) {
+      runOnUiThread { if (on) smartAudio().start() else smart?.stop() }
+    }
+
     /** The pairing link the app was opened with, once. */
     @JavascriptInterface
     fun takePairLink(): String = pairLink.also { pairLink = "" }
@@ -54,6 +60,12 @@ class MainActivity : TauriActivity() {
       runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
     }
   }
+
+  private fun smartAudio() = smart ?: SmartAudio(
+    applicationContext,
+    onDecision = { dispatch("sonduit:smartaudio", it) },
+    onEvent = { dispatch("sonduit:audioevent", "'$it'") },
+  ).also { smart = it }
 
   /** Keeps a `sonduit://pair` link for the web screen to take. */
   private fun receive(intent: Intent?): Boolean {
@@ -91,12 +103,16 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
-    if (isFinishing) SonduitService.stop(this)
+    if (isFinishing) {
+      smart?.stop()
+      SonduitService.stop(this)
+    }
     super.onDestroy()
   }
 
   companion object {
     private var web: WeakReference<WebView>? = null
+    private var smart: SmartAudio? = null
 
     @Volatile
     private var pairLink = ""
@@ -104,9 +120,11 @@ class MainActivity : TauriActivity() {
     /** The notification's button: the web screen disconnects, as if tapped there. */
     fun disconnect() = dispatch("sonduit:disconnect")
 
-    private fun dispatch(event: String) {
+    /** Raises `event` on the web screen; `detail` is JavaScript. */
+    private fun dispatch(event: String, detail: String = "null") {
       val view = web?.get() ?: return
-      view.post { view.evaluateJavascript("window.dispatchEvent(new Event('$event'))", null) }
+      val script = "window.dispatchEvent(new CustomEvent('$event', { detail: $detail }))"
+      view.post { view.evaluateJavascript(script, null) }
     }
   }
 }

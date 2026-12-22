@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'bun:test';
+import { DUCK_GAIN, SMART_IDLE, effectiveAudio, normalizeSmart, smartNotices } from '../src/lib/audio-policy.js';
+
+const user = { micEnabled: true, spkEnabled: true, micGain: 1.5, spkGain: 1 };
+const smart = (changes) => ({ ...SMART_IDLE, ...changes });
+
+describe('effectiveAudio', () => {
+  test('each direction yields on its own', () => {
+    expect(effectiveAudio(user, SMART_IDLE)).toEqual(user);
+    expect(effectiveAudio(user, smart({ spk: 'pause' }))).toEqual({ ...user, spkEnabled: false });
+    expect(effectiveAudio(user, smart({ mic: 'pause' }))).toEqual({ ...user, micEnabled: false });
+    expect(effectiveAudio(user, smart({ spk: 'duck' }))).toEqual({ ...user, spkGain: DUCK_GAIN });
+  });
+
+  test('never turns on what the user turned off', () => {
+    const off = { ...user, micEnabled: false, spkEnabled: false };
+    expect(effectiveAudio(off, SMART_IDLE)).toEqual(off);
+  });
+});
+
+test('a report from the phone falls back to playing when it makes no sense', () => {
+  expect(normalizeSmart(null)).toEqual(SMART_IDLE);
+  expect(normalizeSmart({ spk: 'explode', mic: 7 })).toEqual(SMART_IDLE);
+  const report = { spk: 'duck', spkWhy: 'duck', mic: 'pause', micWhy: 'blocked' };
+  expect(normalizeSmart(report)).toEqual(report);
+});
+
+describe('smartNotices', () => {
+  const on = { micEnabled: true, spkEnabled: true };
+
+  test('explains what is held back', () => {
+    expect(smartNotices(SMART_IDLE, on)).toEqual([]);
+    const busy = smart({ spk: 'pause', spkWhy: 'media', mic: 'pause', micWhy: 'recording' });
+    expect(smartNotices(busy, on)).toEqual(['smart.spkMedia', 'smart.micRecording']);
+    expect(smartNotices(smart({ spk: 'duck' }), on)).toEqual(['smart.spkDuck']);
+    expect(smartNotices(smart({ mic: 'pause', micWhy: 'blocked' }), on)).toEqual(['smart.micBlocked']);
+  });
+
+  test('a call holding both back is one line', () => {
+    const call = smart({ spk: 'pause', spkWhy: 'call', mic: 'pause', micWhy: 'call' });
+    expect(smartNotices(call, on)).toEqual(['smart.call']);
+  });
+
+  test('says nothing about channels the user switched off', () => {
+    const busy = smart({ spk: 'pause', spkWhy: 'media', mic: 'pause', micWhy: 'recording' });
+    expect(smartNotices(busy, { micEnabled: false, spkEnabled: true })).toEqual(['smart.spkMedia']);
+    expect(smartNotices(busy, { micEnabled: false, spkEnabled: false })).toEqual([]);
+  });
+});

@@ -21,12 +21,13 @@ const maps = Object.fromEntries(LOCALES.map((l) => [l, new Map(flat(data[l]))]))
 const BUDGETS = [
   [/^nav\./, 12, 'tab label'],
   [/^live\.phone$/, 12, 'route endpoint'], // sits next to a host name in one line
+  [/^smart\./, 60, 'status notice'],
   [/(Body|Desc)$/, 110, 'dialog body'], // a short paragraph
   [/(Hint)$/, 48, 'hint'],
   [/./, 26, 'label'],
 ];
 // Row descriptions are held to the stricter 48 below.
-const ROW_DESC = /^(desktop|settings|devices|live|app)\..*Desc$/;
+const ROW_DESC = /^(tuning|desktop|settings|devices|live|app)\..*Desc$/;
 
 function budgetFor(key) {
   if (ROW_DESC.test(key)) return [48, 'row description'];

@@ -1,4 +1,6 @@
 // The paired computer and the link to it.
+import { SMART_IDLE, effectiveAudio, normalizeSmart, smartNotices } from '../audio-policy.js';
+import { watchAudio } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
 import { loadPrefs, savePrefs } from './prefs.js';
@@ -25,6 +27,16 @@ class PhoneLink {
   /** The computer has asked this phone to connect. */
   asked = $state(false);
   state = $derived(connectionState(this.status, this.opening));
+  /** What else the phone is doing with audio, as smart audio last heard. */
+  smart = $state(SMART_IDLE);
+  /** A message about something that just happened, shown for a while. */
+  flash = $state('');
+  /** Why audio is paused or lowered, as message keys. */
+  notices = $derived([
+    ...(this.flash ? [this.flash] : []),
+    ...(this.state === 'connected' ? smartNotices(this.smart, this.prefs) : []),
+  ]);
+  #flashTimer;
 
   /** Returns the function that stops watching the link. */
   start() {
@@ -53,8 +65,40 @@ class PhoneLink {
   /** Saves the channel switches and volumes and hands them to the audio engine. */
   apply() {
     savePrefs(localStorage, this.prefs);
-    const { micEnabled, spkEnabled, micGain, spkGain } = this.prefs;
+    const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.smart);
     return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
+  }
+
+  /** Starts or stops making way for what else the phone is doing. */
+  watchSmartAudio(on) {
+    watchAudio(on);
+    if (!on) this.heard(SMART_IDLE);
+  }
+
+  /** A report from the phone. */
+  heard(report) {
+    const next = normalizeSmart(report);
+    if (Object.keys(next).every((key) => next[key] === this.smart[key])) return;
+    this.smart = next;
+    this.apply();
+  }
+
+  audioEvent(name) {
+    if (name === 'noisy') {
+      // Headphones came out: the computer's sound must not start blasting from the phone.
+      if (!this.prefs.spkEnabled) return;
+      this.prefs.spkEnabled = false;
+      this.apply();
+      this.#show('smart.noisy');
+    } else if (name === 'lowBattery') {
+      this.#show('smart.lowBattery');
+    }
+  }
+
+  #show(message) {
+    this.flash = message;
+    clearTimeout(this.#flashTimer);
+    this.#flashTimer = setTimeout(() => (this.flash = ''), 9000);
   }
 
   /** Saves the Audio screen's choices and hands them to the audio engine. */
