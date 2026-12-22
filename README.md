@@ -60,9 +60,16 @@ adb install gen/android/app/build/outputs/apk/universal/debug/app-universal-debu
 ```
 
 Open the app, enter the computer's address and the PIN (or scan the desktop app's code with the
-phone's camera), and connect. On the computer, choose
-"Sonduit Mic" as the microphone in the app you want to talk to. Keep the phone's app on screen:
-Android stops the microphone of apps in the background.
+phone's camera), and connect. On the computer, choose "Sonduit Mic" as the microphone in the app
+you want to talk to. A link stays up with the screen off or another app in front, behind a
+notification with a Disconnect button.
+
+- The Audio screen trades delay against steadiness, and switches how the phone makes way for calls
+  and other apps.
+- A phone can pair with several computers; each pairing is made the same way.
+- The media card shows what the computer is playing and can pause or skip it, as far as the desktop
+  app allows that phone.
+- Settings can keep a notification that connects with one tap.
 
 ## Contributing
 

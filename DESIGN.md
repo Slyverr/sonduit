@@ -146,7 +146,7 @@ built from tokens with `@apply`. Variants are **data attributes** (`data-tone`, 
 | Button | `Button` | 40px (`sm` 32px, `lg` 48px, `icon` 32px); `.btn-cta` 44px for a dialog's links; one primary per card at most |
 | Dialog / Sheet | `Dialog`, `Sheet` | `p-4 gap-3`/`gap-4`, portaled, close on Back |
 | FAB | `Fab` | 56px, bottom-right, `--fab-gap` from nav and edge |
-| Nav | `.nav-bar` | 3 tabs, label + icon pill, active = tinted pill |
+| Nav | `.nav-bar` | 4 tabs, label + icon pill, active = tinted pill |
 
 Do not add one-off colour or size classes in a view when a class above exists; add or extend
 the class instead. Views compose; they do not invent.
