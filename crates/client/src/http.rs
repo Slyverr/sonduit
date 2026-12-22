@@ -4,12 +4,16 @@ use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
+use sonduit_link::cover::MAX_COVER;
+
 /// How long the host may take to answer.
 const TIMEOUT: Duration = Duration::from_secs(5);
+/// The longest answer read: a cover with its headers.
+const MOST: u64 = MAX_COVER as u64 + 4096;
 
 pub struct Answer {
   pub status: u16,
-  pub body: String,
+  pub body: Vec<u8>,
 }
 
 /// `host` is what the `Host` header says; the server checks it.
@@ -37,18 +41,16 @@ fn request(
     body.len()
   );
   stream.write_all(request.as_bytes())?;
-  let mut answer = String::new();
-  stream.read_to_string(&mut answer)?;
+  let mut answer = Vec::new();
+  stream.take(MOST).read_to_end(&mut answer)?;
 
   let not_http = || io::Error::other("not an HTTP answer");
-  let (head, body) = answer.split_once("\r\n\r\n").ok_or_else(not_http)?;
-  let status = head
+  let end = answer.windows(4).position(|w| w == b"\r\n\r\n");
+  let body = answer.split_off(end.ok_or_else(not_http)? + 4);
+  let status = String::from_utf8_lossy(&answer)
     .split_whitespace()
     .nth(1)
     .and_then(|status| status.parse().ok())
     .ok_or_else(not_http)?;
-  Ok(Answer {
-    status,
-    body: body.to_string(),
-  })
+  Ok(Answer { status, body })
 }

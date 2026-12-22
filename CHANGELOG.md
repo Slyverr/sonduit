@@ -19,8 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Paired phones send their microphone to the computer and play its sound, over an encrypted
   connection.
 - NixOS and Home Manager modules run the host as a service from login.
-- The phone shows what the computer is playing and can play, pause and skip it; the desktop app
-  turns each off per device.
+- The phone shows what the computer is playing, with its cover, and can play, pause and skip it;
+  the desktop app turns each off per device.
 - Pair by scanning the desktop app's code with the phone's camera; the app fills in the details and
   pairs when you tap Pair.
 - The desktop app can ask a phone with the app open to connect; you confirm on the phone.

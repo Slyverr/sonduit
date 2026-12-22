@@ -16,6 +16,7 @@
 //! - [`socket`]: voice priority for the audio socket.
 
 pub mod budget;
+pub mod cover;
 pub mod fec;
 pub mod gap;
 pub mod keys;

@@ -21,7 +21,7 @@ sha2.workspace = true
 sonduit-dsp = { path = "../../crates/dsp" }
 sonduit-link = { path = "../../crates/link" }
 subtle = "2"
-tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 x25519-dalek.workspace = true

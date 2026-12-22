@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use common::{Host, host};
+use sonduit::covers::Covers;
 use sonduit::media::MediaLink;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
@@ -85,6 +86,7 @@ async fn connects_again_after_the_host_restarts() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_pairs_over_http_and_is_remembered() {
   let security = Arc::new(RwLock::new(SecurityStore::in_memory()));
+  let covers = Arc::new(Covers::default());
   let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
   let address = listener.local_addr().unwrap().to_string();
   tokio::spawn(server::serve(
@@ -94,6 +96,7 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
       name: "desk".to_string(),
       disconnect: broadcast::channel(1).0,
       stats: LinkHub::new(Default::default()),
+      covers: Arc::clone(&covers),
     },
     Vec::new(),
     std::future::pending(),
@@ -128,6 +131,17 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
   let paired = pair(pin).await.unwrap().unwrap();
   assert_eq!(paired.name, "desk");
   assert!(security.read().unwrap().peers().any(|p| p.name == "Pixel"));
+
+  // The paired phone fetches a local cover over the same server.
+  let picture = std::env::temp_dir().join(format!("sonduit-cover-{}.png", std::process::id()));
+  std::fs::write(&picture, b"\x89PNG and the rest").unwrap();
+  let art = covers
+    .publish(format!("file://{}", picture.display()))
+    .await;
+  let phone = paired.clone();
+  let fetched = tokio::task::spawn_blocking(move || phone.cover(&art)).await;
+  assert_eq!(fetched.unwrap(), Ok(Some(b"\x89PNG and the rest".to_vec())));
+  std::fs::remove_file(picture).unwrap();
 
   let folder = std::env::temp_dir().join(format!("sonduit-pairing-{}", std::process::id()));
   let file = folder.join("hosts.json");
@@ -237,6 +251,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
       name: "desk".to_string(),
       disconnect: broadcast::channel(1).0,
       stats: Arc::clone(&stats),
+      covers: Arc::default(),
     },
     Vec::new(),
     std::future::pending(),

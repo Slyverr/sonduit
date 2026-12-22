@@ -21,6 +21,7 @@ async fn host() -> (Client, broadcast::Receiver<String>) {
     name: "desk".to_string(),
     disconnect,
     stats: LinkHub::new(Default::default()),
+    covers: Arc::default(),
   };
   tokio::spawn(server::serve(
     listener,

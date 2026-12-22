@@ -7,6 +7,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use sonduit_link::cover::{COVER_PATH, CoverRef};
 use sonduit_link::keys;
 use sonduit_link::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
@@ -67,6 +68,23 @@ impl PairedHost {
   pub fn announce(&self) -> Result<bool, String> {
     let (server, pairing) = self.audio()?;
     Ok(presence::announce(server, &pairing).unwrap_or(false))
+  }
+
+  /// The image behind a track's art, when that is a file on the computer (`cover:…`). `None` for
+  /// art of another kind, and when the computer has moved on to another cover.
+  pub fn cover(&self, art: &str) -> Result<Option<Vec<u8>>, String> {
+    let Some(reference) = CoverRef::from_art(art) else {
+      return Ok(None);
+    };
+    let path = format!("{COVER_PATH}{}", reference.token);
+    let server = resolve(&self.address)?;
+    let answer = http::get(server, &host_header(&self.address), &path)
+      .map_err(|e| format!("cannot fetch the cover: {e}"))?;
+    Ok(
+      (answer.status == 200)
+        .then(|| reference.open(&answer.body))
+        .flatten(),
+    )
   }
 
   /// Where the host's audio server is, and the keys to talk to it.
@@ -196,6 +214,15 @@ fn resolve(address: &str) -> Result<SocketAddr, String> {
     .ok_or_else(|| format!("\"{address}\" is not an address"))
 }
 
+/// The host checks this header, and only takes addresses and local names.
+fn host_header(address: &str) -> String {
+  if address.parse::<IpAddr>().is_ok_and(|ip| ip.is_ipv6()) {
+    format!("[{address}]")
+  } else {
+    address.to_string()
+  }
+}
+
 /// One JSON request, which is all pairing needs.
 fn post<T: serde::de::DeserializeOwned>(
   server: SocketAddr,
@@ -204,19 +231,13 @@ fn post<T: serde::de::DeserializeOwned>(
   body: &impl Serialize,
 ) -> Result<T, String> {
   let body = serde_json::to_string(body).map_err(|e| e.to_string())?;
-  // The host checks this header, and only takes addresses and local names.
-  let host = if host.parse::<IpAddr>().is_ok_and(|ip| ip.is_ipv6()) {
-    format!("[{host}]")
-  } else {
-    host.to_string()
-  };
-  let answer = http::post(server, &host, path, &body)
+  let answer = http::post(server, &host_header(host), path, &body)
     .map_err(|e| format!("cannot reach the computer at {server}: {e}"))?;
   if answer.status != 200 {
-    return Err(match serde_json::from_str::<ApiError>(&answer.body) {
+    return Err(match serde_json::from_slice::<ApiError>(&answer.body) {
       Ok(refused) => refused.error,
       Err(_) => "the computer refused to pair".to_string(),
     });
   }
-  serde_json::from_str(&answer.body).map_err(|_| "that address is not a Sonduit host".to_string())
+  serde_json::from_slice(&answer.body).map_err(|_| "that address is not a Sonduit host".to_string())
 }

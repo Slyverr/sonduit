@@ -5,6 +5,7 @@ use std::sync::{Arc, RwLock};
 use clap::{Args, Parser, Subcommand};
 use sonduit::audio::{AudioBridge, AudioConfig};
 use sonduit::client::Client;
+use sonduit::covers::Covers;
 use sonduit::media;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
@@ -111,6 +112,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
   let (disconnect, disconnect_rx) = broadcast::channel(16);
   let security = Arc::new(RwLock::new(security));
   let stats = LinkHub::new(Arc::clone(&bridge.mic_stats));
+  let covers = Arc::new(Covers::default());
   tokio::spawn(udp::serve(
     audio_socket,
     udp::Links {
@@ -119,7 +121,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       mic_tx: bridge.mic_tx.clone(),
       speaker_tx: bridge.speaker_tx.clone(),
       disconnect: disconnect_rx,
-      media: media::watch(Arc::clone(&stats)),
+      media: media::watch(Arc::clone(&stats), Arc::clone(&covers)),
     },
   ));
   let context = Context {
@@ -127,6 +129,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     name: args.name.unwrap_or_else(hostname),
     disconnect,
     stats,
+    covers,
   };
   info!("Listening on port {port} (audio on UDP {audio_port}). Pair a phone with `sonduit pair`.");
   let served = server::serve(listener, context, args.allow_hosts, wait_for_shutdown()).await;
