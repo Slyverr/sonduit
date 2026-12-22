@@ -50,6 +50,8 @@
         shellHook = ''
           export ANDROID_HOME="${androidSdk}/libexec/android-sdk"
           export NDK_HOME="$ANDROID_HOME/ndk/${ndkVersion}"
+          # Override what an installed Android Studio or a CI runner may have set.
+          export ANDROID_SDK_ROOT="$ANDROID_HOME" ANDROID_NDK_ROOT="$NDK_HOME" ANDROID_NDK_HOME="$NDK_HOME"
           export JAVA_HOME="${androidPkgs.jdk17}"
           # Gradle's downloaded aapt2 is a generic Linux binary, which does not run on NixOS.
           export GRADLE_OPTS="-Dorg.gradle.project.android.aapt2FromMavenOverride=$ANDROID_HOME/build-tools/${buildToolsVersion}/aapt2"
