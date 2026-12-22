@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
 use sonduit_client::{MediaAction, MediaState, PairedHost, PairedHosts, Profile};
+use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State};
 
 use super::audio::Options;
@@ -231,6 +232,17 @@ pub fn set_tuning(
 pub fn announce(app: AppHandle) -> Result<Option<String>, String> {
   let hosts = paired_hosts(&app)?;
   Ok(hosts.announce().map(|host| host.id().to_string()))
+}
+
+/// The image behind a track's `cover:` art, empty when the computer no longer has it.
+#[tauri::command(async)]
+pub fn cover(app: AppHandle, art: String) -> Result<Response, String> {
+  let hosts = paired_hosts(&app)?;
+  let image = match hosts.selected() {
+    Some(host) => host.cover(&art)?,
+    None => None,
+  };
+  Ok(Response::new(image.unwrap_or_default()))
 }
 
 /// Presses a media button on the computer.

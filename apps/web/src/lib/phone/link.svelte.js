@@ -3,6 +3,7 @@ import { SMART_IDLE, effectiveAudio, normalizeSmart, smartNotices } from '../aud
 import { watchAudio } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
+import { coverCache } from './covers.js';
 import { loadPrefs, savePrefs } from './prefs.js';
 import { connectionState, selectedName } from './view.js';
 
@@ -16,6 +17,8 @@ const IDLE = {
   media: null,
   link: null,
 };
+
+const withCover = coverCache(shell.cover);
 
 class PhoneLink {
   /** The paired computers and the selected one's id, undefined until known. */
@@ -175,7 +178,8 @@ class PhoneLink {
 
   async #refresh() {
     await this.#run(async () => {
-      this.status = await shell.status();
+      const status = await shell.status();
+      this.status = { ...status, media: withCover(status.media) };
     });
   }
 

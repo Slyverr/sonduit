@@ -8,16 +8,18 @@ mod pairing;
 use std::net::SocketAddr;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use axum::extract::{ConnectInfo, FromRequestParts, State};
+use axum::extract::{ConnectInfo, FromRequestParts, Path as UrlPath, State};
 use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::middleware;
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, patch, post};
+use sonduit_link::cover::COVER_PATH;
 use sonduit_link::pairing::PAIR_PATH;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
+use crate::covers::Covers;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
 
@@ -30,6 +32,8 @@ pub struct Context {
   pub disconnect: broadcast::Sender<String>,
   /// Live figures of the audio links.
   pub stats: Arc<LinkHub>,
+  /// The current track's cover, sealed for phones.
+  pub covers: Arc<Covers>,
 }
 
 impl Context {
@@ -69,6 +73,7 @@ pub async fn serve(
     .route("/api/devices/{id}/connect", post(devices::connect))
     .route("/api/devices/{id}/disconnect", post(devices::disconnect))
     .route("/api/pair/stop", post(pairing::stop))
+    .route(&format!("{COVER_PATH}{{token}}"), get(cover))
     .layer(middleware::from_fn_with_state(
       Arc::new(allow_hosts),
       guard::check,
@@ -88,6 +93,14 @@ async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
     device_id: context.store().device_id(),
     version: env!("CARGO_PKG_VERSION").to_string(),
   })
+}
+
+/// Sealed, and only the phones that were shown the track hold the key.
+async fn cover(State(context): State<Arc<Context>>, UrlPath(token): UrlPath<String>) -> Response {
+  match context.covers.sealed(&token) {
+    Some(sealed) => sealed.to_vec().into_response(),
+    None => StatusCode::NOT_FOUND.into_response(),
+  }
 }
 
 /// Latency, jitter and loss of each phone's link, and the state of the mic path.

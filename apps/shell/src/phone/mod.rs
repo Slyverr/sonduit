@@ -21,6 +21,7 @@ pub fn run() {
       commands::set_tuning,
       commands::status,
       commands::media,
+      commands::cover,
       commands::announce,
     ])
     .run(tauri::generate_context!())

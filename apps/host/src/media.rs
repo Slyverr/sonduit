@@ -8,6 +8,7 @@ use tokio::process::Command;
 use tokio::sync::{mpsc, watch};
 use tracing::warn;
 
+use crate::covers::Covers;
 use crate::stats::LinkHub;
 
 /// How often the players are asked while a phone is connected.
@@ -24,7 +25,7 @@ pub struct MediaLink {
 }
 
 /// Follows the players and presses their buttons until the returned link is dropped.
-pub fn watch(phones: Arc<LinkHub>) -> MediaLink {
+pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
   let (now, now_rx) = watch::channel(None);
   let (actions, mut pressed) = mpsc::channel(8);
   tokio::spawn(async move {
@@ -48,7 +49,13 @@ pub fn watch(phones: Arc<LinkHub>) -> MediaLink {
       if let Some((player, _)) = &found {
         shown.clone_from(player);
       }
-      let track = found.map(|(_, track)| track);
+      let track = match found {
+        Some((_, mut track)) => {
+          track.art = covers.publish(track.art).await;
+          Some(track)
+        }
+        None => None,
+      };
       now.send_if_modified(|old| {
         let changed = *old != track;
         *old = track;
@@ -107,12 +114,6 @@ pub fn choose(lines: &str) -> Option<(String, NowPlaying)> {
       "Playing" => true,
       "Paused" => false,
       _ => return None,
-    };
-    // Covers kept in local files cannot be reached from a phone.
-    let art = if art.starts_with("https://") || art.starts_with("http://") {
-      art
-    } else {
-      String::new()
     };
     let track = NowPlaying {
       playing,
