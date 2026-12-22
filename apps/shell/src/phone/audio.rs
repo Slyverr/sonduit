@@ -96,7 +96,9 @@ impl Devices {
       .set_channel_count::<Mono>()
       .set_sample_rate(RATE)
       .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
-      .set_usage(Usage::VoiceCommunication)
+      // Media, not call audio: it plays on the loudspeaker at full quality, without the processing
+      // meant for voices, and leaves Android's choice of microphone alone.
+      .set_usage(Usage::Media)
       .set_sharing_mode(options.sharing())
       .set_callback(Playback {
         speaker,
