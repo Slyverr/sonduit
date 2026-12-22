@@ -12,6 +12,7 @@ const IDLE = {
   microphoneLevel: 0,
   speakerLevel: 0,
   media: null,
+  link: null,
 };
 
 class PhoneLink {
@@ -31,6 +32,7 @@ class PhoneLink {
       this.host = await shell.paired();
     });
     this.apply();
+    this.tune();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
     // devices Android has taken away, so it keeps running, slowly, the rest of the time.
     const watching = poll(
@@ -53,6 +55,13 @@ class PhoneLink {
     savePrefs(localStorage, this.prefs);
     const { micEnabled, spkEnabled, micGain, spkGain } = this.prefs;
     return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
+  }
+
+  /** Saves the Audio screen's choices and hands them to the audio engine. */
+  tune() {
+    savePrefs(localStorage, this.prefs);
+    const { profile, echoCancel, exclusive } = this.prefs;
+    return this.#run(() => shell.setTuning(profile, echoCancel, exclusive));
   }
 
   async connect() {

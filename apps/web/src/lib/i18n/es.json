@@ -22,7 +22,8 @@
   "nav": {
     "live": "En vivo",
     "devices": "Dispositivos",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "audio": "Audio"
   },
   "live": {
     "pairTitle": "Vincula tu equipo",
@@ -112,5 +113,35 @@
     "pause": "Pausa",
     "controls": "Controles multimedia",
     "off": "Controles apagados"
+  },
+  "tuning": {
+    "title": "Latencia",
+    "live": "{live} / {target} ms",
+    "auto": "Auto",
+    "low": "Ultrabaja",
+    "stable": "Estable",
+    "adaptive": "adaptativa",
+    "ms": "{v} ms",
+    "aec": "Cancelación de eco",
+    "aecDesc": "Limpia el eco y el ruido del micro",
+    "exclusive": "Modo exclusivo AAudio",
+    "exclusiveDesc": "Latencia mínima, si se admite"
+  },
+  "diag": {
+    "title": "Conexión",
+    "rtt": "Ida y vuelta",
+    "loss": "Paquetes perdidos",
+    "jitter": "Jitter",
+    "underruns": "Cortes",
+    "speaker": "Escritorio a móvil",
+    "mic": "Móvil a escritorio",
+    "capture": "captura",
+    "network": "red",
+    "buffer": "búfer",
+    "device": "dispositivo",
+    "packetize": "codec",
+    "pipeline": "escritorio",
+    "ms": "{v} ms",
+    "pct": "{v} %"
   }
 }

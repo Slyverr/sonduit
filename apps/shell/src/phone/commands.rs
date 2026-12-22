@@ -8,11 +8,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
-use sonduit_client::{MediaAction, MediaState, PairedHost};
+use sonduit_client::{MediaAction, MediaState, PairedHost, Profile};
 use tauri::{AppHandle, Manager, State};
 
+use super::audio::Options;
 use super::controls::Controls;
-use super::stream::Stream;
+use super::link_view::{LinkView, link_view};
+use super::stream::{Stream, Tuning};
 
 #[derive(Default)]
 pub struct App {
@@ -21,9 +23,14 @@ pub struct App {
   stream: Mutex<Option<Stream>>,
   /// The computer ended the last connection.
   dismissed: AtomicBool,
+  tuning: Mutex<Tuning>,
 }
 
 impl App {
+  fn tuning(&self) -> Tuning {
+    *self.tuning.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
   fn stream(&self) -> MutexGuard<'_, Option<Stream>> {
     self.stream.lock().unwrap_or_else(PoisonError::into_inner)
   }
@@ -44,6 +51,8 @@ pub struct Status {
   speaker_level: f32,
   /// What the computer says is playing.
   media: Option<MediaState>,
+  /// The connection figures, while the computer is answering.
+  link: Option<LinkView>,
 }
 
 fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -90,7 +99,7 @@ pub fn connect(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
   // The old one lets go of the devices before the new one opens them.
   stream.take();
   state.dismissed.store(false, Ordering::Relaxed);
-  *stream = Some(Stream::open(&host, &state.controls)?);
+  *stream = Some(Stream::open(&host, &state.controls, state.tuning())?);
   Ok(())
 }
 
@@ -136,7 +145,41 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     microphone_level,
     speaker_level,
     media: state.stream().as_ref().and_then(Stream::media),
+    link: stats
+      .filter(|s| s.connected)
+      .map(|s| link_view(&s, state.tuning().profile, &state.controls)),
   })
+}
+
+/// The Audio screen's choices. Changing how the devices are opened reconnects a running link.
+#[tauri::command(async)]
+pub fn set_tuning(
+  app: AppHandle,
+  state: State<'_, App>,
+  profile: String,
+  echo_cancel: bool,
+  exclusive: bool,
+) -> Result<(), String> {
+  let tuning = Tuning {
+    profile: match profile.as_str() {
+      "low" => Profile::LowLatency,
+      "stable" => Profile::Stable,
+      _ => Profile::Auto,
+    },
+    devices: Options {
+      echo_cancel,
+      exclusive,
+    },
+  };
+  *state.tuning.lock().unwrap_or_else(PoisonError::into_inner) = tuning;
+  let reopen = state
+    .stream()
+    .as_mut()
+    .is_some_and(|stream| !stream.retune(tuning));
+  if reopen {
+    connect(app, state)?;
+  }
+  Ok(())
 }
 
 /// Tells the computer the app is open; true when it asks for a connection.

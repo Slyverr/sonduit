@@ -22,7 +22,8 @@
   "nav": {
     "live": "Direct",
     "devices": "Appareils",
-    "settings": "Réglages"
+    "settings": "Réglages",
+    "audio": "Audio"
   },
   "live": {
     "pairTitle": "Associez votre ordinateur",
@@ -112,5 +113,35 @@
     "pause": "Pause",
     "controls": "Commandes média",
     "off": "Commandes coupées"
+  },
+  "tuning": {
+    "title": "Latence",
+    "live": "{live} / {target} ms",
+    "auto": "Auto",
+    "low": "Ultra-basse",
+    "stable": "Stable",
+    "adaptive": "adaptative",
+    "ms": "{v} ms",
+    "aec": "Annulation d’écho",
+    "aecDesc": "Réduit l’écho et le bruit du micro",
+    "exclusive": "Mode exclusif AAudio",
+    "exclusiveDesc": "Latence minimale, si disponible"
+  },
+  "diag": {
+    "title": "Connexion",
+    "rtt": "Aller-retour",
+    "loss": "Paquets perdus",
+    "jitter": "Gigue",
+    "underruns": "Coupures",
+    "speaker": "Bureau vers tél.",
+    "mic": "Tél. vers bureau",
+    "capture": "capture",
+    "network": "réseau",
+    "buffer": "tampon",
+    "device": "appareil",
+    "packetize": "codage",
+    "pipeline": "bureau",
+    "ms": "{v} ms",
+    "pct": "{v} %"
   }
 }
