@@ -1,0 +1,71 @@
+<script>
+  import { t } from 'svelte-i18n';
+  import Button from '$lib/components/ui/Button.svelte';
+  import Sheet from '$lib/components/ui/Sheet.svelte';
+  import { link } from '$lib/phone/link.svelte.js';
+  import { ui } from '$lib/ui.svelte.js';
+
+  let address = $state('');
+  let pin = $state('');
+  let name = $state('Android Phone');
+  let busy = $state(false);
+  let error = $state('');
+
+  $effect(() => {
+    if (!ui.pairSheet) error = '';
+  });
+
+  async function submit(event) {
+    event.preventDefault();
+    busy = true;
+    error = '';
+    try {
+      await link.pair(address, pin, name);
+      ui.pairSheet = false;
+      pin = '';
+    } catch (e) {
+      error = String(e);
+    }
+    busy = false;
+  }
+</script>
+
+<Sheet bind:open={ui.pairSheet} title={$t('devices.pairSheetTitle')}>
+  <div class="t-sub leading-relaxed">{$t('devices.pairSheetHint')}</div>
+
+  <form class="flex flex-col gap-4" onsubmit={submit}>
+    <div class="flex flex-col gap-2">
+      <label for="address-input" class="t-label">{$t('devices.ipLabel')}</label>
+      <input id="address-input" bind:value={address} type="text" inputmode="url" autocapitalize="off" required placeholder="192.168.1.10" class="field" dir="ltr" />
+      <div class="t-caption">{$t('devices.ipHelpDesc')}</div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="name-input" class="t-label">{$t('devices.nameLabel')}</label>
+      <input id="name-input" bind:value={name} type="text" required class="field" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="pin-input" class="t-label">{$t('devices.pinLabel')}</label>
+      <div class="flex gap-2">
+        <input
+          id="pin-input"
+          bind:value={pin}
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          required
+          placeholder="000000"
+          class="field field-pin"
+          dir="ltr"
+        />
+        <Button size="lg" type="submit" disabled={busy}>{$t('common.pair')}</Button>
+      </div>
+    </div>
+  </form>
+
+  {#if error}
+    <div class="text-xs text-warning" role="alert">{error}</div>
+  {/if}
+</Sheet>

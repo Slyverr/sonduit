@@ -1,0 +1,91 @@
+{
+  "app": {
+    "name": "Sonduit",
+    "support": "Soutenir",
+    "live": "En direct"
+  },
+  "common": {
+    "connect": "Connecter",
+    "connecting": "Connexion…",
+    "disconnect": "Déconnecter",
+    "cancel": "Annuler",
+    "connected": "Connecté",
+    "offline": "Hors ligne",
+    "encrypted": "Chiffré",
+    "pair": "Associer",
+    "close": "Fermer",
+    "encTitle": "Chiffré de bout en bout",
+    "encBody": "Audio et commandes sont chiffrés entre ce téléphone et l’ordinateur. Personne sur le réseau ne peut écouter.",
+    "disconnected": "Non connecté"
+  },
+  "nav": {
+    "live": "Direct",
+    "devices": "Appareils",
+    "settings": "Réglages"
+  },
+  "live": {
+    "pairTitle": "Associez votre ordinateur",
+    "pairCta": "Associer un ordinateur",
+    "mic": "Microphone",
+    "speaker": "Haut-parleur",
+    "gain": "Gain",
+    "volume": "Volume",
+    "controls": "Réglages",
+    "hideControls": "Masquer les réglages",
+    "resetGain": "Réinitialiser à 1,0x",
+    "phone": "Téléphone",
+    "pairBody": "Lancez « sonduit pair » sur l’ordinateur, puis saisissez ici le code à 6 chiffres.",
+    "dismissedHint": "Déconnecté par l’ordinateur",
+    "ms": "{v} ms"
+  },
+  "devices": {
+    "noDesktops": "Aucun ordinateur associé",
+    "noDesktopsHint": "Touchez + et saisissez le code du PC.",
+    "forgetDesktop": "Oublier l’ordinateur",
+    "forgetNamed": "Oublier {name}",
+    "pairSheetTitle": "Associer un ordinateur",
+    "ipLabel": "Adresse IP de l’ordinateur",
+    "pinLabel": "Code à 6 chiffres",
+    "thisPc": "Ce PC",
+    "noPaired": "Aucun appareil associé",
+    "noPairedHint": "Associez un téléphone pour commencer.",
+    "forgetDevice": "Oublier l’appareil",
+    "pairIdleTitle": "Associer un tél.",
+    "pin": "Code",
+    "expiresIn": "Expire dans {s} s",
+    "cancelPairing": "Annuler l’association",
+    "address": "Adresse",
+    "pairedDesktop": "Ordinateur associé",
+    "pairSheetHint": "Lancez « sonduit pair » sur l’ordinateur.",
+    "ipHelpDesc": "Adresse réseau de l’ordinateur",
+    "nameLabel": "Nom de ce téléphone",
+    "pairIdleBody": "Obtenez un code à saisir sur le téléphone",
+    "enterTitle": "Sur votre téléphone",
+    "enterHint": "Touchez + dans Appareils, puis le code",
+    "pairedHint": "{name} est associé"
+  },
+  "desktop": {
+    "hostActive": "Hôte actif",
+    "hostOffline": "Hôte hors ligne",
+    "e2e": "Chiffré · 48 kHz",
+    "waiting": "En attente du service",
+    "copyAddr": "Copier l’adresse de l’hôte",
+    "startService": "Lancez le service :",
+    "nConnected": "{n} connecté(s)",
+    "nPairedOffline": "{n} hors ligne",
+    "nonePaired": "Aucun appareil associé",
+    "pairedDevices": "Appareils associés"
+  },
+  "settings": {
+    "appearance": "Apparence",
+    "dark": "Sombre",
+    "light": "Clair",
+    "language": "Langue"
+  },
+  "modals": {
+    "supportTitle": "Soutenir Sonduit",
+    "githubBtn": "Étoile sur GitHub",
+    "supportDesc": "Sonduit est gratuit. S’il vous est utile, pensez à soutenir son développement.",
+    "fundBtn": "Soutenir sur {name}"
+  }
+}

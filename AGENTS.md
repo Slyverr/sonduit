@@ -11,6 +11,7 @@ copy it elsewhere.
 | [README.md](README.md) | What the project is, how to start | First, for context |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, commands, rules, changes, commits | Before changing anything |
 | [docs/releasing.md](docs/releasing.md) | Changelog, versioning, releases | Before adding a changelog entry, bumping a version or releasing |
+| [DESIGN.md](DESIGN.md) | How the interface looks and behaves | Before changing anything on screen |
 
 Files that don't exist are skipped. Nested `AGENTS.md` files in subdirectories add to
 this one; the one nearest the files you change wins on conflict.

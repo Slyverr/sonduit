@@ -1,0 +1,235 @@
+/*
+ * App frame (safe zones): a fixed column of  [top region] / [scroll region] / [bottom nav].
+ * Only the middle scrolls, so content is clipped at the header and the nav instead of sliding
+ * under the Android status bar or navigation bar.
+ */
+.app-frame {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+}
+.app-top {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding: var(--page-top) var(--page-x) 0.5rem;
+  border-bottom: 1px solid transparent;
+  transition: border-color 150ms ease;
+}
+.app-top.is-scrolled {
+  border-bottom-color: var(--border);
+}
+.app-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--page-gap) var(--page-x);
+}
+/* Touch devices: no visible scrollbar (it would shift the cards sideways). */
+@media (pointer: coarse) {
+  .app-scroll {
+    scrollbar-width: none;
+  }
+  .app-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pages with a floating action button reserve room for it at the end of the scroll. */
+.has-fab {
+  padding-bottom: calc(var(--fab-size) + var(--fab-gap));
+}
+
+/* A column of cards inside a two-column page. */
+.stack-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+  min-width: 0;
+}
+
+/* Vertical stack with the standard section gap. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+/* Floating action button, anchored above the bottom nav. */
+.fab-anchor {
+  position: fixed;
+  display: flex;
+  justify-content: center;
+  inset-inline: 0;
+  bottom: calc(var(--nav-h) + var(--fab-gap));
+  z-index: 30;
+  pointer-events: none;
+}
+.fab-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: var(--page-x);
+}
+.fab {
+  pointer-events: auto;
+  width: var(--fab-size);
+  height: var(--fab-size);
+}
+
+/* The centred column. Parents (.app-top, .app-scroll, .nav-bar, .fab-anchor) centre it; it carries no margins. */
+.sonduit-shell {
+  width: 100%;
+  max-width: 480px;
+}
+.sonduit-shell.is-desktop {
+  max-width: none;
+}
+
+/* Shown only on a phone held sideways (below). */
+.rail-only {
+  display: none;
+}
+
+/*
+ * Phone held sideways: little height, plenty of width. The tabs become a side rail that also carries
+ * the logo and Support, the header row goes away and pages use two columns. `has-rail` = the phone.
+ */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) {
+  .app-frame.has-rail {
+    flex-direction: row;
+  }
+  .has-rail > .app-top {
+    display: none;
+  }
+  .has-rail > .nav-bar {
+    order: -1;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 0;
+    border-inline-end: 1px solid var(--border);
+    padding-block: var(--page-top) max(0.5rem, env(safe-area-inset-bottom));
+    padding-inline-start: max(0.5rem, env(safe-area-inset-left));
+  }
+  .has-rail .rail-only {
+    display: flex;
+  }
+  .has-rail .nav-bar .sonduit-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: auto;
+  }
+  .has-rail .nav-pill {
+    height: 1.5rem;
+  }
+  .has-rail > .app-scroll {
+    padding-block: var(--page-top) 0.5rem;
+    padding-inline-end: max(var(--page-x), env(safe-area-inset-right));
+  }
+  .has-rail > .app-scroll > .sonduit-shell {
+    max-width: 48rem;
+  }
+  .has-rail .stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  /* Lists and notices take the full width, after the cards. */
+  .has-rail .stack > :not(.card) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  /* Live: the channels are the right column. */
+  .has-rail .stack > .live-channels {
+    grid-row: span 2;
+  }
+  /* The rail is beside the page, not under it. */
+  .has-rail .fab-anchor {
+    bottom: calc(var(--fab-gap) + env(safe-area-inset-bottom));
+  }
+  .has-rail .fab-anchor .sonduit-shell {
+    max-width: none;
+  }
+}
+
+/*
+ * Desktop app in a wide window (tiled or maximised): a labelled sidebar replaces the header and the
+ * bottom tabs, and the content is a centred two-column page that does not stretch with the window.
+ */
+@media (min-width: 48rem) {
+  .app-frame.is-window {
+    flex-direction: row;
+  }
+  .is-window > .app-top {
+    display: none;
+  }
+  .is-window > .nav-bar {
+    order: -1;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 1rem;
+    width: 13rem;
+    border-top: 0;
+    border-inline-end: 1px solid var(--border);
+    padding: 1rem 0.75rem;
+  }
+  .is-window .rail-only {
+    display: flex;
+  }
+  .is-window .rail-brand {
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.75rem;
+  }
+  .is-window .rail-foot {
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .is-window .nav-bar .sonduit-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .is-window .nav-item {
+    flex-direction: row;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .is-window .nav-item:hover {
+    background: var(--secondary);
+  }
+  .is-window .nav-item[data-active="true"] {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+  .is-window .nav-pill {
+    height: auto;
+    padding: 0;
+    background: transparent;
+  }
+  .is-window > .app-scroll {
+    padding: 1.5rem;
+  }
+  .is-window > .app-scroll > .sonduit-shell {
+    max-width: 60rem;
+  }
+  .is-window .stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .is-window .stack > :only-child {
+    grid-column: 1 / -1;
+  }
+}

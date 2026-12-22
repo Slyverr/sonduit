@@ -11,10 +11,12 @@ use oboe::{
 };
 use sonduit_client::{Microphone, Speaker};
 
-use crate::stream::Switches;
+use crate::controls::Controls;
 
 /// The link's rate. Devices running at another are converted by the audio library.
 const RATE: i32 = 48_000;
+/// Microphone samples amplified at a time, on the stack: the recording itself cannot be changed.
+const BLOCK: usize = 480;
 
 /// Both devices, running until dropped.
 pub struct Devices {
@@ -27,7 +29,7 @@ impl Devices {
   pub fn open(
     microphone: Microphone,
     speaker: Speaker,
-    switches: Arc<Switches>,
+    controls: Arc<Controls>,
   ) -> Result<Self, String> {
     let lost = Arc::new(AtomicBool::new(false));
     let mut input = AudioStreamBuilder::default()
@@ -41,7 +43,7 @@ impl Devices {
       .set_input_preset(InputPreset::VoiceCommunication)
       .set_callback(Capture {
         microphone,
-        switches: Arc::clone(&switches),
+        controls: Arc::clone(&controls),
         lost: Arc::clone(&lost),
       })
       .open_stream()
@@ -56,7 +58,7 @@ impl Devices {
       .set_usage(Usage::VoiceCommunication)
       .set_callback(Playback {
         speaker,
-        switches,
+        controls,
         lost: Arc::clone(&lost),
       })
       .open_stream()
@@ -94,7 +96,7 @@ impl Drop for Devices {
 
 struct Capture {
   microphone: Microphone,
-  switches: Arc<Switches>,
+  controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
 }
 
@@ -110,8 +112,15 @@ impl AudioInputCallback for Capture {
     _: &mut dyn AudioInputStreamSafe,
     frames: &[i16],
   ) -> DataCallbackResult {
-    if self.switches.microphone.load(Ordering::Relaxed) {
-      self.microphone.write(frames);
+    let channel = &self.controls.microphone;
+    if channel.on() {
+      let mut block = [0; BLOCK];
+      for chunk in frames.chunks(BLOCK) {
+        let block = &mut block[..chunk.len()];
+        block.copy_from_slice(chunk);
+        channel.amplify(block);
+        self.microphone.write(block);
+      }
     }
     DataCallbackResult::Continue
   }
@@ -119,7 +128,7 @@ impl AudioInputCallback for Capture {
 
 struct Playback {
   speaker: Speaker,
-  switches: Arc<Switches>,
+  controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
 }
 
@@ -137,7 +146,9 @@ impl AudioOutputCallback for Playback {
   ) -> DataCallbackResult {
     // Read even when off, so switching on does not play old audio.
     self.speaker.read(frames);
-    if !self.switches.speaker.load(Ordering::Relaxed) {
+    if self.controls.speaker.on() {
+      self.controls.speaker.amplify(frames);
+    } else {
       frames.fill(0);
     }
     DataCallbackResult::Continue
