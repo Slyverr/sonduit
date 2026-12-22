@@ -41,7 +41,8 @@
     "ms": "{v} ms",
     "askedHint": "L’ordinateur demande à se connecter",
     "blocked": "Bloqué par l’ordinateur",
-    "noAnswerHint": "Sans réponse · vérifiez ou réassociez"
+    "noAnswerHint": "Sans réponse · vérifiez ou réassociez",
+    "devicesHint": "Audio du téléphone indisponible · nouvel essai"
   },
   "devices": {
     "noDesktops": "Aucun ordinateur associé",

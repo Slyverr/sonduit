@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager, State};
 use super::audio::Options;
 use super::controls::Controls;
 use super::link_view::{LinkView, link_view};
-use super::stream::{Stream, Tuning};
+use super::stream::{OpenError, Stream, Tuning};
 
 /// Between attempts at opening the devices again.
 const RETRY: Duration = Duration::from_secs(1);
@@ -26,6 +26,8 @@ pub struct App {
   stream: Mutex<Option<Stream>>,
   /// The user asked to be connected, which stands while the devices cannot be opened.
   wanted: AtomicBool,
+  /// Android refused the devices at the last attempt.
+  refused: AtomicBool,
   /// When opening them again was last tried.
   retried: Mutex<Option<Instant>>,
   /// The computer ended the last connection.
@@ -67,7 +69,10 @@ fn open(app: &AppHandle, state: &App, stream: &mut Option<Stream>) -> Result<(),
   // The old one lets go of the devices before the new one opens them.
   stream.take();
   state.dismissed.store(false, Ordering::Relaxed);
-  *stream = Some(Stream::open(host, &state.controls, state.tuning())?);
+  let opened = Stream::open(host, &state.controls, state.tuning());
+  let refused = matches!(opened, Err(OpenError::Devices(_)));
+  state.refused.store(refused, Ordering::Relaxed);
+  *stream = Some(opened?);
   Ok(())
 }
 
@@ -80,6 +85,8 @@ pub struct Status {
   linked: bool,
   /// The computer disconnected this phone.
   dismissed: bool,
+  /// Android is refusing the audio devices, which keep being asked for.
+  devices_refused: bool,
   round_trip_ms: f32,
   /// How loud each direction has been since the last status, 0 to 1.
   microphone_level: f32,
@@ -208,7 +215,7 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
       && stream.as_ref().is_none_or(Stream::lost)
       && state.retry_due()
     {
-      // A failure is shown by the link staying down, and tried again shortly.
+      // A failure shows as the link staying down, and is tried again shortly.
       let _ = open(&app, &state, &mut stream);
     }
   }
@@ -221,11 +228,13 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   // Read even when not running, so an old peak is never shown later.
   let microphone_level = state.controls.microphone.take_level();
   let speaker_level = state.controls.speaker.take_level();
+  let running = state.wanted.load(Ordering::Relaxed);
   let linked = stats.is_some_and(|s| s.connected);
   Ok(Status {
-    running: state.wanted.load(Ordering::Relaxed),
+    running,
     linked,
     dismissed: state.dismissed.load(Ordering::Relaxed),
+    devices_refused: running && state.refused.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
     microphone_level,
     speaker_level,
