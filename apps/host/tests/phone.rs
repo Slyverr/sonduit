@@ -2,11 +2,17 @@
 
 mod common;
 
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use common::{Host, host};
-use sonduit_client::{Client, Microphone, Speaker};
+use sonduit::security::SecurityStore;
+use sonduit::server::{self, Context};
+use sonduit::stats::LinkHub;
+use sonduit_client::{Client, Microphone, PairedHost, Speaker};
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
 
 /// Well past a reconnection: silence is noticed after 1.5 s.
 const PATIENCE: Duration = Duration::from_secs(8);
@@ -70,4 +76,43 @@ async fn connects_again_after_the_host_restarts() {
   host.restart().await;
   speak(&mut host, &mut microphone, 3000).await;
   listen(&host, &mut speaker, 4000).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_pairs_over_http_and_is_remembered() {
+  let security = Arc::new(RwLock::new(SecurityStore::in_memory()));
+  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let address = listener.local_addr().unwrap().to_string();
+  tokio::spawn(server::serve(
+    listener,
+    Context {
+      security: Arc::clone(&security),
+      name: "desk".to_string(),
+      forgotten: broadcast::channel(1).0,
+      stats: LinkHub::new(Default::default()),
+    },
+    Vec::new(),
+    std::future::pending(),
+  ));
+  let pin = security
+    .write()
+    .unwrap()
+    .open_pairing(Duration::from_secs(60));
+
+  let pair = |pin: String| {
+    let address = address.clone();
+    tokio::task::spawn_blocking(move || PairedHost::pair(&address, &pin, "Pixel"))
+  };
+  let refused = pair(String::new()).await.unwrap().unwrap_err();
+  assert_eq!(refused, "wrong PIN");
+  let paired = pair(pin).await.unwrap().unwrap();
+  assert_eq!(paired.name, "desk");
+  assert!(security.read().unwrap().peers().any(|p| p.name == "Pixel"));
+
+  let folder = std::env::temp_dir().join(format!("sonduit-pairing-{}", std::process::id()));
+  let file = folder.join("host.json");
+  assert_eq!(PairedHost::load(&file), Ok(None));
+  paired.save(&file).unwrap();
+  assert_eq!(PairedHost::load(&file), Ok(Some(paired)));
+  std::fs::remove_dir_all(folder).unwrap();
 }

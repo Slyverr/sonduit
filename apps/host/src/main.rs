@@ -10,6 +10,7 @@ use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
 use sonduit::udp;
 use sonduit_link::packet::AUDIO_PORT_OFFSET;
+use sonduit_link::pairing::DEFAULT_PORT;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tracing::info;
@@ -18,7 +19,7 @@ use tracing::info;
 #[command(name = "sonduit", version, about = env!("CARGO_PKG_DESCRIPTION"))]
 struct Cli {
   /// Port of the host, for pairing and control (audio uses this + 2)
-  #[arg(long, short, global = true, default_value_t = 8765, value_parser = clap::value_parser!(u16).range(1..=65533))]
+  #[arg(long, short, global = true, default_value_t = DEFAULT_PORT, value_parser = clap::value_parser!(u16).range(1..=65533))]
   port: u16,
   #[command(subcommand)]
   command: Command,

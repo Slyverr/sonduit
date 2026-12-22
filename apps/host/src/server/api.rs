@@ -1,6 +1,7 @@
 //! The JSON bodies of the HTTP API, shared by the server, the command line and the phone.
 
 use serde::{Deserialize, Serialize};
+pub use sonduit_link::pairing::{ApiError, PairRequest, Paired};
 
 /// `GET /api/health`
 #[derive(Debug, Serialize, Deserialize)]
@@ -29,27 +30,6 @@ pub struct PairingStatus {
   pub paired: Option<String>,
 }
 
-/// `POST /api/pair/complete`
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PairRequest {
-  pub name: String,
-  pub pin: String,
-  /// The device's hex X25519 public key.
-  pub public_key: String,
-}
-
-/// What a device keeps after pairing.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Paired {
-  pub device_id: String,
-  pub host_name: String,
-  /// The host's hex X25519 public key.
-  pub public_key: String,
-  pub token: String,
-}
-
 /// `GET /api/devices`, this computer only.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Devices {
@@ -62,10 +42,4 @@ pub struct Device {
   pub id: String,
   pub name: String,
   pub last_seen_unix: u64,
-}
-
-/// The body of every refusal.
-#[derive(Debug, Serialize, Deserialize)]
-pub struct ApiError {
-  pub error: String,
 }

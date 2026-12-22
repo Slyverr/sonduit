@@ -6,6 +6,7 @@
 //! when the host restarts or the network changes.
 
 mod monitor;
+mod paired;
 mod priority;
 mod receiver;
 mod sender;
@@ -23,6 +24,7 @@ use sonduit_link::packet::SAMPLE_RATE;
 use sonduit_link::session::Pairing;
 use sonduit_tune::max_cap_for;
 
+pub use self::paired::PairedHost;
 use self::shared::Shared;
 pub use self::shared::Stats;
 
