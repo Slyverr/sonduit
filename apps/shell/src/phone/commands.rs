@@ -15,6 +15,7 @@ use super::audio::Options;
 use super::controls::Controls;
 use super::link_view::{LinkView, link_view};
 use super::stream::{OpenError, Stream, Tuning};
+use super::testing;
 
 /// Between attempts at opening the devices again.
 const RETRY: Duration = Duration::from_secs(1);
@@ -209,6 +210,7 @@ pub fn set_audio(
 
 #[tauri::command(async)]
 pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
+  testing::report();
   {
     let mut stream = state.stream();
     // Android closed the devices, as when headphones are unplugged: open them again, and keep

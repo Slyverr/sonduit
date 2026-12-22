@@ -13,6 +13,7 @@ use oboe::{
 use sonduit_client::{Microphone, Speaker};
 
 use super::controls::Controls;
+use super::testing;
 
 /// How the devices are opened.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -172,6 +173,7 @@ impl AudioInputCallback for Capture {
         .store(delay, Ordering::Relaxed);
     }
     self.callbacks = self.callbacks.wrapping_add(1);
+    testing::captured(frames);
     // Read before the switch below, so a paused microphone still notices being given sound again.
     // A second of exact zeros is not a quiet room: a real microphone always has some noise.
     self.silence = if frames.iter().all(|&sample| sample == 0) {

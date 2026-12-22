@@ -6,6 +6,7 @@ use sonduit_client::{Client, MediaAction, MediaState, PairedHost, Profile, Stats
 
 use super::audio::{Devices, Options};
 use super::controls::Controls;
+use super::testing;
 
 /// The choices of the Audio screen.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -45,6 +46,9 @@ impl Stream {
   ) -> Result<Self, OpenError> {
     let (client, microphone, speaker) = host.connect().map_err(OpenError::Link)?;
     client.set_profile(tuning.profile);
+    if testing::devices_fail() {
+      return Err(OpenError::Devices("failed for testing".into()));
+    }
     let devices = Devices::open(microphone, speaker, Arc::clone(controls), tuning.devices)
       .map_err(OpenError::Devices)?;
     Ok(Self {
@@ -77,6 +81,6 @@ impl Stream {
 
   /// A device was taken away.
   pub fn lost(&self) -> bool {
-    self.devices.lost()
+    self.devices.lost() || testing::devices_fail()
   }
 }

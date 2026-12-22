@@ -5,6 +5,7 @@ mod commands;
 mod controls;
 mod link_view;
 mod stream;
+mod testing;
 
 pub fn run() {
   tauri::Builder::default()

@@ -12,31 +12,15 @@ version=$(sed -n 's/^version = "\(.*\)"$/\1/p' apps/shell/Cargo.toml | head -1)
 tools="$ANDROID_HOME/build-tools/36.0.0"
 apks=apps/shell/gen/android/app/build/outputs/apk
 
+. scripts/android-sign.sh
 if [ -n "${SONDUIT_KEYSTORE:-}" ]; then
   keystore=$SONDUIT_KEYSTORE
   alias=sonduit
   export SONDUIT_KEYSTORE_PASSWORD
 else
   echo "warning: signing with the Android debug key; do not publish these APKs" >&2
-  keystore=$HOME/.android/debug.keystore
-  alias=androiddebugkey
-  export SONDUIT_KEYSTORE_PASSWORD=android
-  if [ ! -f "$keystore" ]; then
-    mkdir -p "$(dirname "$keystore")"
-    keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
-      -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
-  fi
+  use_debug_key
 fi
-
-sign() { # <unsigned apk> <output>
-  local aligned
-  aligned=$(mktemp --suffix=.apk)
-  "$tools/zipalign" -f -p 4 "$1" "$aligned"
-  "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$alias" \
-    --ks-pass env:SONDUIT_KEYSTORE_PASSWORD --key-pass env:SONDUIT_KEYSTORE_PASSWORD \
-    --v4-signing-enabled false --out "$2" "$aligned"
-  rm -f "$aligned"
-}
 
 (cd apps/web && bun install --frozen-lockfile && bun run build)
 mkdir -p dist
