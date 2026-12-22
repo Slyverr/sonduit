@@ -6,12 +6,18 @@ use x25519_dalek::{PublicKey, StaticSecret};
 
 /// A new `(secret, public)` pair.
 pub fn generate() -> ([u8; 32], [u8; 32]) {
-  let mut secret = [0u8; 32];
-  OsRng.fill_bytes(&mut secret);
+  let secret: [u8; 32] = random();
   (
     secret,
     PublicKey::from(&StaticSecret::from(secret)).to_bytes(),
   )
+}
+
+/// Unpredictable bytes from the operating system, for keys, PINs and tokens.
+pub fn random<const N: usize>() -> [u8; N] {
+  let mut bytes = [0u8; N];
+  OsRng.fill_bytes(&mut bytes);
+  bytes
 }
 
 /// A key from its stored hex form.
