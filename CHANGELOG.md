@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 **On the computer** (`sonduit`)
@@ -32,3 +34,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 **Desktop app**
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
+
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Slyverr/sonduit/releases/tag/v0.1.0
