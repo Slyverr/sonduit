@@ -1,14 +1,12 @@
 //! What the web screen can ask for. All run off the main thread, since they touch the network,
 //! files or the audio devices.
 
-use std::fs;
-use std::io;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
-use sonduit_client::{MediaAction, MediaState, PairedHost, Profile};
+use sonduit_client::{MediaAction, MediaState, PairedHost, PairedHosts, Profile};
 use tauri::{AppHandle, Manager, State};
 
 use super::audio::Options;
@@ -57,49 +55,95 @@ pub struct Status {
 
 fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
   let folder = app.path().app_data_dir().map_err(|e| e.to_string())?;
-  Ok(folder.join("host.json"))
+  Ok(folder.join("hosts.json"))
 }
 
-fn paired_host(app: &AppHandle) -> Result<Option<PairedHost>, String> {
-  PairedHost::load(&pairing_file(app)?)
+fn paired_hosts(app: &AppHandle) -> Result<PairedHosts, String> {
+  PairedHosts::load(&pairing_file(app)?)
 }
 
-/// The paired computer's name.
+/// Reads the pairings, applies `change` and stores them.
+fn change_hosts(app: &AppHandle, change: impl FnOnce(&mut PairedHosts)) -> Result<(), String> {
+  let mut hosts = paired_hosts(app)?;
+  change(&mut hosts);
+  hosts.save(&pairing_file(app)?)
+}
+
+#[derive(Serialize)]
+pub struct Computer {
+  id: String,
+  name: String,
+}
+
+#[derive(Serialize)]
+pub struct Computers {
+  all: Vec<Computer>,
+  /// The id of the one to connect to.
+  selected: Option<String>,
+}
+
+/// The paired computers.
 #[tauri::command(async)]
-pub fn paired(app: AppHandle) -> Result<Option<String>, String> {
-  Ok(paired_host(&app)?.map(|host| host.name))
+pub fn computers(app: AppHandle) -> Result<Computers, String> {
+  let hosts = paired_hosts(&app)?;
+  Ok(Computers {
+    all: hosts
+      .all()
+      .iter()
+      .map(|host| Computer {
+        id: host.id().to_string(),
+        name: host.name.clone(),
+      })
+      .collect(),
+    selected: hosts.selected().map(|host| host.id().to_string()),
+  })
 }
 
 #[tauri::command(async)]
 pub fn pair(
   app: AppHandle,
+  state: State<'_, App>,
   address: String,
   pin: String,
   name: String,
   key: Option<String>,
-) -> Result<String, String> {
+) -> Result<(), String> {
   let host = PairedHost::pair(&address, &pin, &name, key.as_deref())?;
-  host.save(&pairing_file(&app)?)?;
-  Ok(host.name)
+  // The newly paired computer is selected, so a link to another one ends.
+  state.stream().take();
+  change_hosts(&app, |hosts| hosts.add(host))
+}
+
+/// Selects the computer to connect to, ending any link.
+#[tauri::command(async)]
+pub fn select(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), String> {
+  state.stream().take();
+  state.dismissed.store(false, Ordering::Relaxed);
+  change_hosts(&app, |hosts| {
+    hosts.select(&id);
+  })
 }
 
 #[tauri::command(async)]
-pub fn forget(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
-  state.stream().take();
-  match fs::remove_file(pairing_file(&app)?) {
-    Err(e) if e.kind() != io::ErrorKind::NotFound => Err(format!("cannot forget: {e}")),
-    _ => Ok(()),
+pub fn forget(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), String> {
+  if paired_hosts(&app)?
+    .selected()
+    .is_some_and(|host| host.id() == id)
+  {
+    state.stream().take();
   }
+  change_hosts(&app, |hosts| hosts.forget(&id))
 }
 
 #[tauri::command(async)]
 pub fn connect(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
-  let host = paired_host(&app)?.ok_or("pair with a computer first")?;
+  let hosts = paired_hosts(&app)?;
+  let host = hosts.selected().ok_or("pair with a computer first")?;
   let mut stream = state.stream();
   // The old one lets go of the devices before the new one opens them.
   stream.take();
   state.dismissed.store(false, Ordering::Relaxed);
-  *stream = Some(Stream::open(&host, &state.controls, state.tuning())?);
+  *stream = Some(Stream::open(host, &state.controls, state.tuning())?);
   Ok(())
 }
 
@@ -182,13 +226,11 @@ pub fn set_tuning(
   Ok(())
 }
 
-/// Tells the computer the app is open; true when it asks for a connection.
+/// Tells the paired computers the app is open. The id of one asking for a connection.
 #[tauri::command(async)]
-pub fn announce(app: AppHandle) -> Result<bool, String> {
-  match paired_host(&app)? {
-    Some(host) => host.announce(),
-    None => Ok(false),
-  }
+pub fn announce(app: AppHandle) -> Result<Option<String>, String> {
+  let hosts = paired_hosts(&app)?;
+  Ok(hosts.announce().map(|host| host.id().to_string()))
 }
 
 /// Presses a media button on the computer.

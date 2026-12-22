@@ -58,7 +58,6 @@
     "expiresIn": "Expire dans {s} s",
     "cancelPairing": "Annuler l’association",
     "address": "Adresse",
-    "pairedDesktop": "Ordinateur associé",
     "pairSheetHint": "Lancez « sonduit pair » sur l’ordinateur.",
     "ipHelpDesc": "Adresse réseau de l’ordinateur",
     "nameLabel": "Nom de ce téléphone",
@@ -71,8 +70,9 @@
     "showPlaying": "Lecture en cours",
     "showPlayingDesc": "Titre, artiste et pochette visibles",
     "codeAlt": "Code d’appairage",
-    "replaces": "Remplace {name}",
-    "asked": "Demandé"
+    "asked": "Demandé",
+    "pairedDesktops": "Ordinateurs associés",
+    "linkConfirmBody": "S’associer à cet ordinateur ? Continuez seulement si vous venez de scanner le code de votre propre PC."
   },
   "desktop": {
     "hostActive": "Hôte actif",

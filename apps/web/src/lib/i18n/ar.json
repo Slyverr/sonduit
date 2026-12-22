@@ -58,7 +58,6 @@
     "expiresIn": "ينتهي خلال {s} ث",
     "cancelPairing": "إلغاء الاقتران",
     "address": "العنوان",
-    "pairedDesktop": "الحاسوب المقترن",
     "pairSheetHint": "شغّل «sonduit pair» على حاسوبك.",
     "ipHelpDesc": "عنوان حاسوبك على الشبكة",
     "nameLabel": "اسم هذا الهاتف",
@@ -71,8 +70,9 @@
     "showPlaying": "إظهار ما يُشغَّل",
     "showPlayingDesc": "العنوان والفنان والغلاف على الهاتف",
     "codeAlt": "رمز الإقران",
-    "replaces": "يحل محل {name}",
-    "asked": "تم الطلب"
+    "asked": "تم الطلب",
+    "pairedDesktops": "الحواسيب المقترنة",
+    "linkConfirmBody": "الاقتران بهذا الحاسوب؟ تابع فقط إذا مسحت الرمز من حاسوبك للتو."
   },
   "desktop": {
     "hostActive": "المضيف يعمل",

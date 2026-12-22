@@ -30,7 +30,7 @@ use sonduit_link::packet::SAMPLE_RATE;
 use sonduit_link::session::Pairing;
 
 pub use self::latency::{DeviceDelay, Profile, paths};
-pub use self::paired::PairedHost;
+pub use self::paired::{PairedHost, PairedHosts};
 use self::shared::Shared;
 pub use self::shared::Stats;
 

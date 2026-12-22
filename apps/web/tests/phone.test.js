@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { loadPrefs, savePrefs } from '../src/lib/phone/prefs.js';
-import { connectionState, meter } from '../src/lib/phone/view.js';
+import { connectionState, meter, selectedName } from '../src/lib/phone/view.js';
 
 const storage = (value = null) => {
   let saved = value;
@@ -55,6 +55,16 @@ describe('connectionState', () => {
     expect(connectionState({ running: true, linked: false }, false)).toBe('connecting');
     expect(connectionState({ running: true, linked: true }, false)).toBe('connected');
   });
+});
+
+test('selectedName tells not yet known from nothing paired', () => {
+  const all = [
+    { id: 'a', name: 'desk' },
+    { id: 'b', name: 'laptop' },
+  ];
+  expect(selectedName(undefined)).toBeUndefined();
+  expect(selectedName({ all: [], selected: null })).toBeNull();
+  expect(selectedName({ all, selected: 'b' })).toBe('laptop');
 });
 
 describe('meter', () => {

@@ -42,8 +42,9 @@
 
 <Sheet bind:open={ui.pairSheet} title={$t('devices.pairSheetTitle')}>
   <div class="t-sub leading-relaxed">{$t('devices.pairSheetHint')}</div>
-  {#if link.host}
-    <Notice tone="info" icon={Info}>{$t('devices.replaces', { values: { name: link.host } })}</Notice>
+  {#if key}
+    <!-- The details came from a code or a link: pairing takes a knowing tap. -->
+    <Notice tone="info" icon={Info}>{$t('devices.linkConfirmBody')}</Notice>
   {/if}
 
   <form class="flex flex-col gap-4" onsubmit={submit}>

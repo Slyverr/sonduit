@@ -98,6 +98,7 @@
 
   {#snippet overlay()}
     <!-- Floating UI lives here, outside the transformed page wrapper (see AppShell). -->
+    <!-- With computers in the list the button sits under them, clear of the media dock. -->
     {#if activeTab === 'devices' && link.host === null}
       <Fab
         onclick={() => (ui.pairSheet = true)}

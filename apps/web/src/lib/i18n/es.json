@@ -58,7 +58,6 @@
     "expiresIn": "Caduca en {s} s",
     "cancelPairing": "Cancelar vinculación",
     "address": "Dirección",
-    "pairedDesktop": "Equipo vinculado",
     "pairSheetHint": "Ejecuta «sonduit pair» en el equipo.",
     "ipHelpDesc": "La dirección de red del equipo",
     "nameLabel": "Nombre de este móvil",
@@ -71,8 +70,9 @@
     "showPlaying": "Mostrar lo que suena",
     "showPlayingDesc": "Título, artista y carátula en el móvil",
     "codeAlt": "Código de emparejamiento",
-    "replaces": "Sustituye a {name}",
-    "asked": "Enviado"
+    "asked": "Enviado",
+    "pairedDesktops": "Equipos vinculados",
+    "linkConfirmBody": "¿Vincular con este equipo? Continúa solo si acabas de escanear el código de tu propio PC."
   },
   "desktop": {
     "hostActive": "Anfitrión activo",

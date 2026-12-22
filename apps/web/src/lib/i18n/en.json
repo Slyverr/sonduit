@@ -58,7 +58,6 @@
     "expiresIn": "Expires in {s}s",
     "cancelPairing": "Cancel pairing",
     "address": "Address",
-    "pairedDesktop": "Paired desktop",
     "pairSheetHint": "Run “sonduit pair” on your computer.",
     "ipHelpDesc": "Your computer’s network address",
     "nameLabel": "Name of this phone",
@@ -71,8 +70,9 @@
     "showPlaying": "Show what’s playing",
     "showPlayingDesc": "Title, artist and cover on the phone",
     "codeAlt": "Pairing code",
-    "replaces": "Replaces {name}",
-    "asked": "Asked"
+    "asked": "Asked",
+    "pairedDesktops": "Paired desktops",
+    "linkConfirmBody": "Pair with this desktop? Only continue if you just scanned the code on your own computer."
   },
   "desktop": {
     "hostActive": "Host active",

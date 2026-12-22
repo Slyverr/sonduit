@@ -1,4 +1,4 @@
-//! A host this phone is paired with: how it came to be, and what is kept between runs.
+//! The hosts this phone is paired with: how they came to be, and what is kept between runs.
 
 use std::fs;
 use std::io::{self, Write};
@@ -80,25 +80,91 @@ impl PairedHost {
     Ok((server, pairing))
   }
 
-  /// The pairing stored at `path`, `None` when there is none.
-  pub fn load(path: &Path) -> Result<Option<Self>, String> {
-    let text = match fs::read_to_string(path) {
-      Ok(text) => text,
-      Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-      Err(e) => return Err(format!("cannot read the pairing: {e}")),
-    };
-    serde_json::from_str(&text)
-      .map(Some)
-      .map_err(|e| format!("the stored pairing is damaged: {e}"))
+  /// The computer's public key, which tells it apart from the others.
+  pub fn id(&self) -> &str {
+    &self.host_key
+  }
+}
+
+/// The computers this phone is paired with, one of them chosen to connect to.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairedHosts {
+  hosts: Vec<PairedHost>,
+  /// The chosen one's id.
+  selected: String,
+}
+
+impl PairedHosts {
+  pub fn all(&self) -> &[PairedHost] {
+    &self.hosts
   }
 
-  /// Stores the pairing at `path`, readable by this app only.
+  /// The computer to connect to; `None` when nothing is paired.
+  pub fn selected(&self) -> Option<&PairedHost> {
+    self.hosts.iter().find(|host| host.id() == self.selected)
+  }
+
+  /// Keeps a new pairing and selects it. Pairing a computer again replaces what was kept of it.
+  pub fn add(&mut self, host: PairedHost) {
+    self.selected = host.host_key.clone();
+    match self.hosts.iter_mut().find(|kept| kept.id() == host.id()) {
+      Some(kept) => *kept = host,
+      None => self.hosts.push(host),
+    }
+  }
+
+  /// Selects the computer `id`; `false` when there is no such one.
+  pub fn select(&mut self, id: &str) -> bool {
+    let known = self.hosts.iter().any(|host| host.id() == id);
+    if known {
+      self.selected = id.to_string();
+    }
+    known
+  }
+
+  /// Drops the computer `id`. Forgetting the selected one selects another, if any is left.
+  pub fn forget(&mut self, id: &str) {
+    self.hosts.retain(|host| host.id() != id);
+    if self.selected().is_none() {
+      self.selected = self
+        .hosts
+        .first()
+        .map_or_else(String::new, |host| host.host_key.clone());
+    }
+  }
+
+  /// The computer asking the phone to connect, if one is. All are told the app is open, at once,
+  /// so this takes up to a second however many there are.
+  pub fn announce(&self) -> Option<&PairedHost> {
+    std::thread::scope(|scope| {
+      let asking: Vec<_> = self
+        .hosts
+        .iter()
+        .map(|host| (host, scope.spawn(|| host.announce())))
+        .collect();
+      asking
+        .into_iter()
+        .find_map(|(host, answer)| matches!(answer.join(), Ok(Ok(true))).then_some(host))
+    })
+  }
+
+  /// The pairings stored at `path`, none when there is no file.
+  pub fn load(path: &Path) -> Result<Self, String> {
+    let text = match fs::read_to_string(path) {
+      Ok(text) => text,
+      Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
+      Err(e) => return Err(format!("cannot read the pairings: {e}")),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("the stored pairings are damaged: {e}"))
+  }
+
+  /// Stores the pairings at `path`, readable by this app only.
   pub fn save(&self, path: &Path) -> Result<(), String> {
     let write = || -> io::Result<()> {
       if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
       }
-      // Written aside and renamed, so a crash leaves the old pairing or the new one.
+      // Written aside and renamed, so a crash leaves the old list or the new one.
       let partial = path.with_extension("partial");
       let mut file = fs::OpenOptions::new()
         .write(true)
@@ -110,7 +176,7 @@ impl PairedHost {
       file.sync_all()?;
       fs::rename(&partial, path)
     };
-    write().map_err(|e| format!("cannot store the pairing: {e}"))
+    write().map_err(|e| format!("cannot store the pairings: {e}"))
   }
 }
 
