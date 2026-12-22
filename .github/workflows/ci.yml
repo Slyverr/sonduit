@@ -62,3 +62,17 @@ jobs:
         run: nix develop -c sh -ec 'cd apps/web; bun install --frozen-lockfile; bun run build'
       - name: Package
         run: nix flake check && nix build --no-link
+
+  # The Android app, which the job above cannot build.
+  android:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: App
+        run: nix develop .#android -c sh -ec 'cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
