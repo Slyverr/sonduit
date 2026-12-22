@@ -1,0 +1,4 @@
+contact_links:
+  - name: Security report
+    url: https://github.com/Slyverr/sonduit/security/advisories/new
+    about: Report a security problem privately.
