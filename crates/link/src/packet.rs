@@ -27,6 +27,8 @@ const HEADER: usize = 5;
 const FEC_HEADER: usize = 7;
 /// Largest packet that still fits one Ethernet frame once sealed.
 pub const MAX_LEN: usize = 1360;
+/// The audio server listens on the pairing port plus this.
+pub const AUDIO_PORT_OFFSET: u16 = 2;
 /// Audio is 16-bit mono PCM at this rate, both ways.
 pub const SAMPLE_RATE: u32 = 48_000;
 

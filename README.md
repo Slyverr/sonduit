@@ -14,6 +14,9 @@ cargo run -- pair                                  # pair a phone (in another te
 cd apps/web && bun install && bun run dev          # web UI
 ```
 
+Phones reach the computer on TCP port 8765 (pairing) and UDP port 8767 (audio), so allow both
+through your firewall.
+
 ## Contributing
 
 Contributions of all sizes are welcome, from a bug report or an idea to a pull request. Start with

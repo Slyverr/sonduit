@@ -14,3 +14,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   up the computer's sound for the phone.
 - `sonduit pair` pairs a phone with a six-digit PIN; `sonduit devices` and `sonduit forget` manage
   the paired devices.
+- Paired phones send their microphone to the computer and play its sound, over an encrypted
+  connection.

@@ -18,6 +18,7 @@ use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
 use crate::security::SecurityStore;
+use crate::stats::LinkHub;
 
 /// What the request handlers share.
 pub struct Context {
@@ -26,6 +27,8 @@ pub struct Context {
   pub name: String,
   /// Told the id of a device that is no longer trusted.
   pub forgotten: broadcast::Sender<String>,
+  /// Live figures of the audio links.
+  pub stats: Arc<LinkHub>,
 }
 
 impl Context {
@@ -53,6 +56,7 @@ pub async fn serve(
 ) -> std::io::Result<()> {
   let app = axum::Router::new()
     .route("/api/health", get(health))
+    .route("/api/stats", get(stats))
     .route("/api/pair/start", post(pairing::start))
     .route("/api/pair/status", get(pairing::status))
     .route("/api/pair/complete", post(pairing::complete))
@@ -77,6 +81,16 @@ async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
     device_id: context.store().device_id(),
     version: env!("CARGO_PKG_VERSION").to_string(),
   })
+}
+
+/// Latency, jitter and loss of each phone's link, and the state of the mic path.
+async fn stats(_: ThisComputer, State(context): State<Arc<Context>>) -> Json<serde_json::Value> {
+  let store = context.store();
+  Json(
+    context
+      .stats
+      .snapshot_json(|id| store.peer(&hex::encode(id)).map(|p| p.name.clone())),
+  )
 }
 
 fn refuse(status: StatusCode, error: impl ToString) -> Response {

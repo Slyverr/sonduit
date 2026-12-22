@@ -7,6 +7,9 @@ use sonduit::audio::{AudioBridge, AudioConfig};
 use sonduit::client::Client;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
+use sonduit::stats::LinkHub;
+use sonduit::udp;
+use sonduit_link::packet::AUDIO_PORT_OFFSET;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tracing::info;
@@ -87,6 +90,10 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
   let listener = TcpListener::bind(("0.0.0.0", port))
     .await
     .map_err(|e| format!("cannot listen on port {port} (is Sonduit already running?): {e}"))?;
+  let audio_port = port + AUDIO_PORT_OFFSET;
+  let audio_socket = udp::bind(audio_port)
+    .await
+    .map_err(|e| format!("cannot listen on UDP port {audio_port}: {e}"))?;
   let security = SecurityStore::load(SecurityStore::default_path()?)?;
   let mut bridge = if args.no_audio {
     AudioBridge::silent()
@@ -99,13 +106,26 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     .await?
   };
 
-  let (forgotten, _) = broadcast::channel(16);
+  let (forgotten, forgotten_rx) = broadcast::channel(16);
+  let security = Arc::new(RwLock::new(security));
+  let stats = LinkHub::new(Arc::clone(&bridge.mic_stats));
+  tokio::spawn(udp::serve(
+    audio_socket,
+    udp::Links {
+      security: Arc::clone(&security),
+      stats: Arc::clone(&stats),
+      mic_tx: bridge.mic_tx.clone(),
+      speaker_tx: bridge.speaker_tx.clone(),
+      forgotten: forgotten_rx,
+    },
+  ));
   let context = Context {
-    security: Arc::new(RwLock::new(security)),
+    security,
     name: args.name.unwrap_or_else(hostname),
     forgotten,
+    stats,
   };
-  info!("Listening on port {port}. Pair a phone with `sonduit pair`.");
+  info!("Listening on port {port} (audio on UDP {audio_port}). Pair a phone with `sonduit pair`.");
   let served = server::serve(listener, context, args.allow_hosts, wait_for_shutdown()).await;
   info!("Shutting down");
   bridge.shutdown().await;
