@@ -9,12 +9,13 @@ rules are in [docs/releasing.md](docs/releasing.md).
 
 ## Setup
 
-You need Linux, a recent stable Rust toolchain (with rustfmt and clippy) and bun. With Nix and
-flakes, `nix develop` (or direnv) provides them; CI uses it, so it is the closest match.
+You need Linux with PipeWire, a recent stable Rust toolchain (with rustfmt and clippy), bun,
+`pkg-config`, libclang and PipeWire's development headers. With Nix and flakes, `nix develop` (or
+direnv) provides them; CI uses it, so it is the closest match.
 
 | Task | Command |
 |------|---------|
-| Run (host) | `cargo run` |
+| Run (host) | `cargo run -- serve` |
 | Run (UI) | `cd apps/web && bun install && bun run dev` |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Package | `nix build` |

@@ -27,6 +27,8 @@ const HEADER: usize = 5;
 const FEC_HEADER: usize = 7;
 /// Largest packet that still fits one Ethernet frame once sealed.
 pub const MAX_LEN: usize = 1360;
+/// Audio is 16-bit mono PCM at this rate, both ways.
+pub const SAMPLE_RATE: u32 = 48_000;
 
 /// Which way an audio packet travels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
