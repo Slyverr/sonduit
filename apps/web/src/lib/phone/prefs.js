@@ -10,6 +10,10 @@ const DEFAULTS = {
   micGain: 1,
   spkGain: 1,
   controlsOpen: false,
+  /** 'auto', 'low' or 'stable'. */
+  profile: 'auto',
+  echoCancel: true,
+  exclusive: false,
 };
 
 /** Reads the saved choices; anything missing or of the wrong kind keeps its default. */

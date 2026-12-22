@@ -10,6 +10,7 @@ export const disconnect = () => invoke('disconnect');
 export const status = () => invoke('status');
 export const media = (action) => invoke('media', { action });
 export const announce = () => invoke('announce');
+export const setTuning = (profile, echoCancel, exclusive) => invoke('set_tuning', { profile, echoCancel, exclusive });
 export const setAudio = (microphone, speaker, microphoneGain, speakerGain) =>
   invoke('set_audio', { microphone, speaker, microphoneGain, speakerGain });
 

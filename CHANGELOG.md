@@ -26,5 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The desktop app can ask a phone with the app open to connect; you confirm on the phone.
 - A desktop app with a tray icon: pair phones, see which are connected, and set what each one may
   do and how loud it is.
-- The app has Live, Devices and Settings screens with level meters, a volume for each direction, a
+- The phone's Audio screen picks lower delay or steadier playback, switches echo cancellation and
+  exclusive audio, and shows where the delay comes from.
+- The app has Live, Devices, Audio and Settings screens with level meters, a volume for each direction, a
   sideways layout, light and dark themes, and English, French, Spanish and Arabic.

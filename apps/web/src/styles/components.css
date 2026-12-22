@@ -87,6 +87,8 @@
     @apply min-h-8 px-1 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center gap-2 text-muted-foreground border border-transparent transition;
   }
   .seg-item:hover { @apply text-foreground; }
+  .seg-stack { @apply flex-col gap-0 p-1; }
+  .seg-sub { @apply text-[10px] font-mono opacity-80 font-normal; font-variant-numeric: tabular-nums; }
   .seg-item[data-active="true"] {
     @apply bg-card text-foreground border-border shadow-sm;
   }

@@ -1,13 +1,14 @@
 <script>
   import { onMount, untrack } from 'svelte';
   import { t } from 'svelte-i18n';
-  import { Radio, MonitorSmartphone, Settings, Plus } from 'lucide-svelte';
+  import { Radio, MonitorSmartphone, Settings, SlidersHorizontal, Plus } from 'lucide-svelte';
   import AppShell from '$lib/components/layout/AppShell.svelte';
   import AppHeader from '$lib/components/layout/AppHeader.svelte';
   import BottomNav from '$lib/components/layout/BottomNav.svelte';
   import Page from '$lib/components/layout/Page.svelte';
   import Fab from '$lib/components/ui/Fab.svelte';
   import MediaDock from '$lib/components/MediaDock.svelte';
+  import AudioView from './views/phone/AudioView.svelte';
   import LiveView from './views/phone/LiveView.svelte';
   import DevicesView from './views/phone/DevicesView.svelte';
   import SettingsView from './views/SettingsView.svelte';
@@ -22,6 +23,7 @@
   const tabs = [
     { id: 'main', label: 'nav.live', icon: Radio },
     { id: 'devices', label: 'nav.devices', icon: MonitorSmartphone },
+    { id: 'audio', label: 'nav.audio', icon: SlidersHorizontal },
     { id: 'settings', label: 'nav.settings', icon: Settings },
   ];
   let activeTab = $state('main');
@@ -78,6 +80,8 @@
       <LiveView onOpenDevices={() => (activeTab = 'devices')} />
     {:else if activeTab === 'devices'}
       <DevicesView />
+    {:else if activeTab === 'audio'}
+      <AudioView />
     {:else}
       <SettingsView />
     {/if}

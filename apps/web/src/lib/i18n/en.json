@@ -22,7 +22,8 @@
   "nav": {
     "live": "Live",
     "devices": "Devices",
-    "settings": "Settings"
+    "settings": "Settings",
+    "audio": "Audio"
   },
   "live": {
     "pairTitle": "Pair your desktop",
@@ -112,5 +113,35 @@
     "pause": "Pause",
     "controls": "Media controls",
     "off": "Controls off"
+  },
+  "tuning": {
+    "title": "Latency",
+    "live": "{live} / {target} ms",
+    "auto": "Auto",
+    "low": "Ultra-Low",
+    "stable": "Stable",
+    "adaptive": "adaptive",
+    "ms": "{v} ms",
+    "aec": "Echo cancellation",
+    "aecDesc": "Cleans up mic echo and noise",
+    "exclusive": "AAudio exclusive mode",
+    "exclusiveDesc": "Lowest latency, where supported"
+  },
+  "diag": {
+    "title": "Connection",
+    "rtt": "Round trip",
+    "loss": "Packet loss",
+    "jitter": "Jitter",
+    "underruns": "Underruns",
+    "speaker": "Desktop to phone",
+    "mic": "Phone to desktop",
+    "capture": "capture",
+    "network": "network",
+    "buffer": "buffer",
+    "device": "device",
+    "packetize": "encode",
+    "pipeline": "desktop",
+    "ms": "{v} ms",
+    "pct": "{v}%"
   }
 }

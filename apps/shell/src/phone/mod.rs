@@ -3,6 +3,7 @@
 mod audio;
 mod commands;
 mod controls;
+mod link_view;
 mod stream;
 
 pub fn run() {
@@ -16,6 +17,7 @@ pub fn run() {
       commands::connect,
       commands::disconnect,
       commands::set_audio,
+      commands::set_tuning,
       commands::status,
       commands::media,
       commands::announce,

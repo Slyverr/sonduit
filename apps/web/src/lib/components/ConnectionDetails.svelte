@@ -1,0 +1,71 @@
+<script>
+  // Measured link quality and where the delay of each direction goes. Reference data, not a
+  // setting: closed by default, after the settings it informs.
+  import { t } from 'svelte-i18n';
+  import { ChevronDown } from 'lucide-svelte';
+  import Card from '$lib/components/ui/Card.svelte';
+  import StatusDot from '$lib/components/ui/StatusDot.svelte';
+  import { linkTone } from '$lib/linktone.js';
+
+  let { link } = $props();
+  let open = $state(false);
+
+  const ms = (v) => $t('diag.ms', { values: { v } });
+  const stats = $derived([
+    { id: 'rtt', label: $t('diag.rtt'), value: ms(link.rttMs) },
+    { id: 'jitter', label: $t('diag.jitter'), value: ms(link.jitterMs) },
+    { id: 'loss', label: $t('diag.loss'), value: $t('diag.pct', { values: { v: link.lossPct } }) },
+    { id: 'underruns', label: $t('diag.underruns'), value: String(link.underruns) },
+  ]);
+  const paths = $derived([
+    { id: 'speaker', label: $t('diag.speaker'), total: link.speakerMs, legs: link.speakerLegs },
+    { id: 'mic', label: $t('diag.mic'), total: link.micMs, legs: link.micLegs },
+  ]);
+  const legName = $derived({
+    capture: $t('diag.capture'),
+    network: $t('diag.network'),
+    buffer: $t('diag.buffer'),
+    device: $t('diag.device'),
+    packetize: $t('diag.packetize'),
+    pipeline: $t('diag.pipeline'),
+  });
+</script>
+
+<Card>
+  <button class="row row-press" aria-expanded={open} onclick={() => (open = !open)}>
+    <div class="row-main">
+      <StatusDot tone={linkTone(link)} />
+      <span class="text-sm font-medium truncate">{$t('diag.title')}</span>
+    </div>
+    <div class="row-main shrink-0">
+      <span class="t-mono t-sub">{ms(link.rttMs)}</span>
+      <ChevronDown class="w-4 h-4 text-muted-foreground transition-transform duration-200 {open ? 'rotate-180' : ''}" />
+    </div>
+  </button>
+
+  {#if open}
+    <div class="flex flex-col gap-4 p-4 border-t border-border">
+      <div class="grid grid-cols-2 gap-4">
+        {#each stats as stat (stat.id)}
+          <div class="text-stack">
+            <span class="t-caption">{stat.label}</span>
+            <span class="t-mono text-sm">{stat.value}</span>
+          </div>
+        {/each}
+      </div>
+      {#each paths as path (path.id)}
+        <div class="text-stack">
+          <div class="flex items-center justify-between gap-3">
+            <span class="t-caption">{path.label}</span>
+            <span class="t-mono text-sm">{ms(path.total)}</span>
+          </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1">
+            {#each path.legs.filter((leg) => leg.ms > 0) as leg (leg.name)}
+              <span class="t-caption t-mono">{legName[leg.name]} {leg.ms}</span>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    </div>
+  {/if}
+</Card>

@@ -7,11 +7,44 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use oboe::{
   AudioInputCallback, AudioInputStreamSafe, AudioOutputCallback, AudioOutputStreamSafe,
   AudioStream, AudioStreamAsync, AudioStreamBuilder, AudioStreamSafe, DataCallbackResult, Error,
-  Input, InputPreset, Mono, Output, PerformanceMode, SampleRateConversionQuality, Usage,
+  Input, InputPreset, Mono, Output, PerformanceMode, SampleRateConversionQuality, SharingMode,
+  Usage,
 };
 use sonduit_client::{Microphone, Speaker};
 
 use super::controls::Controls;
+
+/// How the devices are opened.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Options {
+  /// The platform's echo canceller and noise suppressor, so the speaker is not sent back.
+  pub echo_cancel: bool,
+  /// Ask for the devices to ourselves: less delay, where the phone supports it.
+  pub exclusive: bool,
+}
+
+impl Default for Options {
+  fn default() -> Self {
+    Self {
+      echo_cancel: true,
+      exclusive: false,
+    }
+  }
+}
+
+impl Options {
+  /// Shared devices are what Android falls back to by itself when it cannot give them to one app.
+  fn sharing(self) -> SharingMode {
+    if self.exclusive {
+      SharingMode::Exclusive
+    } else {
+      SharingMode::Shared
+    }
+  }
+}
+
+/// Callbacks between two looks at a device's delay.
+const PROBE_EVERY: u32 = 64;
 
 /// The link's rate. Devices running at another are converted by the audio library.
 const RATE: i32 = 48_000;
@@ -30,6 +63,7 @@ impl Devices {
     microphone: Microphone,
     speaker: Speaker,
     controls: Arc<Controls>,
+    options: Options,
   ) -> Result<Self, String> {
     let lost = Arc::new(AtomicBool::new(false));
     let mut input = AudioStreamBuilder::default()
@@ -39,12 +73,17 @@ impl Devices {
       .set_channel_count::<Mono>()
       .set_sample_rate(RATE)
       .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
-      // The platform's echo canceller, so the speaker is not sent back to the computer.
-      .set_input_preset(InputPreset::VoiceCommunication)
+      .set_input_preset(if options.echo_cancel {
+        InputPreset::VoiceCommunication
+      } else {
+        InputPreset::Generic
+      })
+      .set_sharing_mode(options.sharing())
       .set_callback(Capture {
         microphone,
         controls: Arc::clone(&controls),
         lost: Arc::clone(&lost),
+        callbacks: 0,
       })
       .open_stream()
       .map_err(|e| format!("cannot open the microphone (is it allowed?): {e}"))?;
@@ -56,10 +95,12 @@ impl Devices {
       .set_sample_rate(RATE)
       .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
       .set_usage(Usage::VoiceCommunication)
+      .set_sharing_mode(options.sharing())
       .set_callback(Playback {
         speaker,
         controls,
         lost: Arc::clone(&lost),
+        callbacks: 0,
       })
       .open_stream()
       .map_err(|e| format!("cannot open the speaker: {e}"))?;
@@ -98,6 +139,13 @@ struct Capture {
   microphone: Microphone,
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
+  callbacks: u32,
+}
+
+/// A device's delay in microseconds, when Android can tell.
+fn delay_us<S: AudioStreamSafe + ?Sized>(stream: &mut S) -> Option<u32> {
+  let ms = stream.calculate_latency_millis().ok()?;
+  Some((ms.max(0.0) * 1000.0) as u32)
 }
 
 impl AudioInputCallback for Capture {
@@ -109,9 +157,18 @@ impl AudioInputCallback for Capture {
 
   fn on_audio_ready(
     &mut self,
-    _: &mut dyn AudioInputStreamSafe,
+    stream: &mut dyn AudioInputStreamSafe,
     frames: &[i16],
   ) -> DataCallbackResult {
+    if self.callbacks.is_multiple_of(PROBE_EVERY)
+      && let Some(delay) = delay_us(stream)
+    {
+      self
+        .controls
+        .microphone_delay
+        .store(delay, Ordering::Relaxed);
+    }
+    self.callbacks = self.callbacks.wrapping_add(1);
     let channel = &self.controls.microphone;
     if channel.on() {
       let mut block = [0; BLOCK];
@@ -130,6 +187,7 @@ struct Playback {
   speaker: Speaker,
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
+  callbacks: u32,
 }
 
 impl AudioOutputCallback for Playback {
@@ -141,9 +199,16 @@ impl AudioOutputCallback for Playback {
 
   fn on_audio_ready(
     &mut self,
-    _: &mut dyn AudioOutputStreamSafe,
+    stream: &mut dyn AudioOutputStreamSafe,
     frames: &mut [i16],
   ) -> DataCallbackResult {
+    if self.callbacks.is_multiple_of(PROBE_EVERY)
+      && let Some(delay) = delay_us(stream)
+    {
+      self.speaker.set_device_delay(delay);
+      self.controls.speaker_delay.store(delay, Ordering::Relaxed);
+    }
+    self.callbacks = self.callbacks.wrapping_add(1);
     // Read even when off, so switching on does not play old audio.
     self.speaker.read(frames);
     if self.controls.speaker.on() {

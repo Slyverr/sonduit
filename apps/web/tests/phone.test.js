@@ -9,7 +9,16 @@ const storage = (value = null) => {
 
 describe('prefs', () => {
   test('defaults when nothing or nonsense is saved', () => {
-    const defaults = { micEnabled: true, spkEnabled: true, micGain: 1, spkGain: 1, controlsOpen: false };
+    const defaults = {
+      micEnabled: true,
+      spkEnabled: true,
+      micGain: 1,
+      spkGain: 1,
+      controlsOpen: false,
+      profile: 'auto',
+      echoCancel: true,
+      exclusive: false,
+    };
     for (const saved of [null, 'not json', 'null', '{"micEnabled":"no","micGain":null}']) {
       expect(loadPrefs(storage(saved))).toEqual(defaults);
     }
@@ -22,7 +31,16 @@ describe('prefs', () => {
 
   test('reads back what it saved', () => {
     const store = storage();
-    const prefs = { micEnabled: false, spkEnabled: true, micGain: 1.4, spkGain: 0.5, controlsOpen: true };
+    const prefs = {
+      micEnabled: false,
+      spkEnabled: true,
+      micGain: 1.4,
+      spkGain: 0.5,
+      controlsOpen: true,
+      profile: 'stable',
+      echoCancel: false,
+      exclusive: true,
+    };
     savePrefs(store, prefs);
     expect(loadPrefs(store)).toEqual(prefs);
   });
