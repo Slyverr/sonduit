@@ -10,21 +10,22 @@ use sonduit_link::packet::{Direction, encode_audio};
 use crate::priority;
 use crate::shared::Shared;
 
-/// The most audio in one packet (5 ms), so the previous packet fits in beside it.
-const PACKET: usize = 240;
+/// The largest packet any profile asks for, so the previous one still fits in beside it.
+const MOST: usize = 320;
 /// The longest sleep, should a wake-up be missed.
 const IDLE: Duration = Duration::from_millis(4);
 
 pub(crate) fn run(mut queue: Consumer, shared: &Shared) {
   priority::raise();
-  let mut samples = [0; PACKET];
+  let mut samples = [0; MOST];
   let (mut pcm, mut previous) = (Vec::new(), Vec::new());
   let (mut plain, mut wire) = (Vec::new(), Vec::new());
   // Never restarts, so no number is used twice with the same keys.
   let mut seq = 1_u32;
 
   while shared.running.load(Ordering::Acquire) {
-    let count = queue.pop(&mut samples);
+    let packet = shared.profile().packet().min(MOST);
+    let count = queue.pop(&mut samples[..packet]);
     if count == 0 {
       // A swap, so audio queued just before it is seen by the check after it.
       shared.sender_parked.swap(true, Ordering::SeqCst);
