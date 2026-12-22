@@ -47,7 +47,9 @@ when the unreleased changes are worth shipping together.
 
 Only maintainers bump versions, tag and push.
 
-1. Check that CI passes on the branch being released, and try what changed.
+1. Check that CI passes on the branch being released, and try what changed. To check that the
+   release itself builds, run the Release workflow by hand (`gh workflow run release.yml`): it
+   publishes nothing.
 2. In one commit, `chore(release): prepare vX.Y.Z`: set the version in `Cargo.toml` (`[workspace.package]`),
    `apps/shell/Cargo.toml` and `apps/web/package.json`, refresh both `Cargo.lock` files, and move
    the `[Unreleased]` entries under `[X.Y.Z] - YYYY-MM-DD`, leaving `[Unreleased]` empty.
