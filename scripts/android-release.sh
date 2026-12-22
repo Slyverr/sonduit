@@ -45,4 +45,11 @@ sign "$apks/arm64/release/app-arm64-release-unsigned.apk" "dist/sonduit-v$versio
 sign "$apks/arm/release/app-arm-release-unsigned.apk" "dist/sonduit-v$version-armv7.apk"
 (cd apps/shell && cargo tauri android build --apk --target aarch64 armv7)
 sign "$apks/universal/release/app-universal-release-unsigned.apk" "dist/sonduit-v$version.apk"
+# Phones and app stores tell releases apart by the version inside the APK, not by its name.
+for apk in dist/sonduit-v"$version"*.apk; do
+  if [[ $("$tools/aapt2" dump badging "$apk") != *"versionName='$version'"* ]]; then
+    echo "error: $apk does not say it is version $version" >&2
+    exit 1
+  fi
+done
 ls -l dist/sonduit-v"$version"*.apk
