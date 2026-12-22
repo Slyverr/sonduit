@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  # Other branches are checked through their pull request, so a commit is not built twice.
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Skips the build when a change cannot affect what gets built. A job skipped this way still
+  # counts as passed for branch protection; a `paths` filter on the workflow would not.
+  changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        if: github.event_name != 'workflow_dispatch'
+        continue-on-error: true
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!.editorconfig'
+              - '!.gitattributes'
+              - '!.gitignore'
+              - '!.envrc'
+              - '!.github/ISSUE_TEMPLATE/**'
+              - '!.github/FUNDING.yml'
+
+  checks:
+    needs: changes
+    # Anything but a clear "no code changed" runs the checks.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Host
+        run: nix develop -c sh -ec 'cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace'
+      - name: UI
+        run: nix develop -c sh -ec 'cd apps/web; bun install --frozen-lockfile; bun run build'
+      - name: Package
+        run: nix flake check && nix build --no-link

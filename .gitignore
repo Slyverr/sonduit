@@ -1,0 +1,13 @@
+# build output and dependencies
+target/
+node_modules/
+/apps/web/dist/
+
+# signing keys are never committed
+*.jks
+*.keystore
+
+# Nix and direnv
+.direnv/
+/result
+/result-*
