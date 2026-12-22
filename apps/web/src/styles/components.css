@@ -1,0 +1,148 @@
+/*
+ * Sonduit design system — component classes.
+ *
+ * Markup carries semantic names (`.card`, `.row`, `.tile`, `.seg`, ...); the look lives here,
+ * built from the theme tokens in app.css via @apply. Variants are data attributes
+ * (`data-tone`, `data-active`, `data-on`) so Svelte only toggles state, never class strings.
+ * Layer `components` sits below utilities, so a one-off utility on an element still wins.
+ * Spacing rules (see DESIGN.md at the repository root): no margins; the parent owns layout through gap + padding; one scale
+ * (0,1,2,3,4,6). Boxes get equal padding on all sides; controls get a fixed height + horizontal padding.
+ */
+@layer components {
+  /* ── Surfaces ─────────────────────────────────────────────── */
+  .card {
+    @apply rounded-2xl bg-card text-card-foreground border border-border overflow-hidden;
+  }
+  .card-pad {
+    @apply p-4 flex flex-col gap-4;
+  }
+  .card-list {
+    @apply divide-y divide-border;
+  }
+  .notice {
+    @apply rounded-xl border p-3 text-xs leading-relaxed bg-warning/10 border-warning/30 text-warning;
+  }
+  .notice[data-tone="danger"] {
+    @apply bg-destructive/10 border-destructive/25 text-destructive;
+  }
+  .notice[data-tone="info"] {
+    @apply bg-primary/10 border-primary/25 text-primary;
+  }
+
+  /* ── Type ─────────────────────────────────────────────────── */
+  .t-title { @apply text-sm font-semibold; }
+  .t-heading { @apply text-base font-semibold tracking-tight; }
+  .t-sub { @apply text-xs text-muted-foreground; }
+  .t-caption { @apply text-[11px] text-muted-foreground; }
+  .t-section { @apply text-xs font-semibold text-muted-foreground; }
+  .t-label { @apply text-xs font-medium text-muted-foreground; }
+  .t-mono { @apply font-mono whitespace-nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ── Rows (settings, lists) ───────────────────────────────── */
+  .row {
+    @apply flex items-center justify-between gap-3 p-4;
+  }
+  .row-main {
+    @apply flex items-center gap-3 min-w-0;
+  }
+  /* Title over a one-line description: the parent sets the rhythm, children carry no margins. */
+  .text-stack {
+    @apply flex flex-col gap-1 min-w-0;
+  }
+  /* Empty state card: title + hint. */
+  .empty {
+    @apply p-4 flex flex-col items-center gap-1 text-center;
+  }
+  .row-press {
+    @apply w-full text-left cursor-pointer transition hover:bg-secondary/60 active:bg-secondary;
+  }
+
+  /* ── Icon tile & status dot ───────────────────────────────── */
+  .tile {
+    @apply w-9 h-9 rounded-xl shrink-0 flex items-center justify-center transition-colors duration-200 bg-secondary text-muted-foreground;
+  }
+  .tile[data-size="lg"] { @apply w-10 h-10; }
+  .tile[data-tone="success"] { @apply bg-success/12 text-success; }
+  .tile[data-tone="primary"] { @apply bg-primary/12 text-primary; }
+  .tile[data-tone="warning"] { @apply bg-warning/12 text-warning; }
+  .tile[data-ring="true"][data-tone="success"] { @apply border border-success/30; }
+
+  .dot {
+    @apply w-1.5 h-1.5 rounded-full shrink-0 bg-muted-foreground/50;
+  }
+  .dot[data-size="lg"] { @apply w-2.5 h-2.5; }
+  .dot[data-tone="success"] { @apply bg-success; }
+  .dot[data-tone="primary"] { @apply bg-primary; }
+  .dot[data-tone="warning"] { @apply bg-warning; }
+
+  .t-status { @apply inline-flex items-center gap-1; }
+  .t-status[data-tone="success"] { @apply text-success font-medium; }
+  .t-status[data-tone="primary"] { @apply text-primary font-medium; }
+
+  /* ── Segmented control ────────────────────────────────────── */
+  .seg {
+    @apply grid gap-1 p-1 rounded-xl bg-secondary border border-border;
+  }
+  .seg-item {
+    @apply min-h-8 px-1 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center gap-2 text-muted-foreground border border-transparent transition;
+  }
+  .seg-item:hover { @apply text-foreground; }
+  .seg-item[data-active="true"] {
+    @apply bg-card text-foreground border-border shadow-sm;
+  }
+
+  /* ── Choice chip (languages) ─────────────────── */
+  .chip {
+    @apply h-8 px-3 rounded-lg border text-xs font-medium cursor-pointer transition bg-secondary border-border text-muted-foreground;
+  }
+  .chip:hover { @apply text-foreground; }
+  .chip[data-on="true"] { @apply border-primary/40 bg-primary/12 text-primary font-semibold; }
+  .chip[data-size="lg"] { @apply h-10 px-3 rounded-xl; }
+
+  /* ── Inputs ───────────────────────────────────────────────── */
+  .field {
+    @apply w-full h-10 px-3 rounded-xl bg-secondary border border-border text-sm font-mono focus:outline-none focus:border-primary;
+  }
+  .field-pin {
+    @apply flex-1 h-12 text-lg font-semibold tracking-[0.25em] text-center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Link styled as the primary button (modals) ───────────── */
+  .btn-cta[data-variant="outline"] { @apply bg-transparent text-foreground border border-border hover:bg-secondary/60 hover:opacity-100; }
+  .btn-cta {
+    @apply w-full h-11 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:opacity-90 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer;
+  }
+
+  /* ── Header pill ──────────────────────────────────────────── */
+  .pill {
+    @apply inline-flex items-center gap-1 h-6 px-3 rounded-full text-[11px] font-semibold whitespace-nowrap bg-primary/12 text-primary;
+  }
+  button.pill { @apply cursor-pointer transition active:scale-95 hover:bg-primary/20; }
+  .pill[data-tone="success"] { @apply bg-success/12 text-success; }
+  .pill[data-tone="danger"] { @apply bg-destructive/12 text-destructive; }
+  button.pill[data-tone="danger"] { @apply hover:bg-destructive/20; }
+
+  /* ── Navigation ───────────────────────────────────────────── */
+  .nav-bar {
+    @apply shrink-0 flex justify-center bg-card border-t border-border p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))];
+  }
+  .nav-item {
+    @apply p-1 rounded-xl flex flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground transition cursor-pointer;
+  }
+  .nav-item[data-active="true"] { @apply text-primary; }
+  .nav-pill { @apply relative h-8 px-4 flex items-center justify-center rounded-full transition; }
+  .nav-item[data-active="true"] .nav-pill { @apply bg-primary/14; }
+  /* A small dot on the icon's top-right corner, no outline. */
+  .nav-icon { @apply relative inline-flex; }
+  .nav-badge { @apply absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-success; }
+
+  /* ── Channel card expander: a full-width footer button, so the whole strip is the tap target ── */
+  .handle {
+    @apply h-10 w-full flex items-center justify-center gap-1 border-t border-border text-[11px] font-medium text-muted-foreground cursor-pointer transition hover:text-foreground hover:bg-secondary/60;
+  }
+
+  /* "from → to" line: the arrow is an icon so it sits on the text's optical centre and mirrors in RTL. */
+  .route { @apply flex items-center gap-1 min-w-0; }
+  .route-arrow { @apply w-3.5 h-3.5 shrink-0 opacity-70 rtl:rotate-180; }
+}

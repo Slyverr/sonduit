@@ -18,6 +18,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Run (host) | `cargo run -- serve` |
 | Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
+| Test (screens) | `cd apps/web && bun test tests/` |
 | Package | `nix build` |
 | Test (host) | `cargo test --workspace` |
 | Lint (host) | `cargo clippy --workspace --all-targets -- -D warnings` |
@@ -29,7 +30,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 
 | Path | Contains |
 |------|----------|
-| `apps/` | Things you run: `host/` (binary `sonduit`), `shell/` (the Android app, built with Tauri), `web/` (its Svelte 5 screen) |
+| `apps/` | Things you run: `host/` (binary `sonduit`), `shell/` (the Android app, built with Tauri), `web/` (its Svelte 5 screens, following [DESIGN.md](DESIGN.md)) |
 | `crates/` | Libraries: `link/` (protocol and encryption), `client/` (the phone's side of it), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
 | `nix/`, `flake.nix` | Dev shell and package |
 

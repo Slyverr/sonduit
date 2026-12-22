@@ -2,6 +2,7 @@
 
 mod audio;
 mod commands;
+mod controls;
 mod stream;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -9,6 +10,7 @@ pub fn run() {
   tauri::Builder::default()
     .manage(commands::App::default())
     .invoke_handler(tauri::generate_handler![
+      commands::platform,
       commands::paired,
       commands::pair,
       commands::forget,

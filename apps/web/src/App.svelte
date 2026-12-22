@@ -1,31 +1,25 @@
 <script>
   import { onMount } from 'svelte';
-  import PairForm from './PairForm.svelte';
-  import Link from './Link.svelte';
-  import * as shell from './shell.js';
+  import PhoneApp from './PhoneApp.svelte';
+  import DesktopApp from './DesktopApp.svelte';
+  import SupportModal from './modals/SupportModal.svelte';
+  import { setupI18n } from '$lib/i18n/index.js';
+  import { initTheme } from '$lib/theme.svelte.js';
+  import * as shell from '$lib/shell.js';
 
-  // undefined while loading, null when not paired, otherwise the computer's name.
-  let host = $state();
-  let error = $state('');
+  setupI18n();
+  initTheme();
+
+  let platform = $state('');
 
   onMount(async () => {
-    try {
-      host = await shell.paired();
-    } catch (e) {
-      host = null;
-      error = String(e);
-    }
+    platform = await shell.platform();
   });
 </script>
 
-<main>
-  <h1>Sonduit</h1>
-  {#if error}
-    <p class="error" role="alert">{error}</p>
-  {/if}
-  {#if host === null}
-    <PairForm onpaired={(name) => ((host = name), (error = ''))} />
-  {:else if host}
-    <Link {host} onforgot={() => (host = null)} />
-  {/if}
-</main>
+{#if platform === 'android'}
+  <PhoneApp />
+{:else if platform === 'desktop'}
+  <DesktopApp />
+{/if}
+<SupportModal />
