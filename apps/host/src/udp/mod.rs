@@ -253,6 +253,8 @@ impl Server {
             .seal_ctrl(&[packet::CONNECT_REQUEST], &mut self.wire);
           let _ = self.sock.send_to(&self.wire, from).await;
         }
+      } else if tag == packet::UNPAIR {
+        self.unpair(peer);
       } else if tag == packet::MEDIA_ACTION
         && let Some(allowed) = self.permissions(&hex::encode(peer))
       {
@@ -295,6 +297,8 @@ impl Server {
     store.peer(id).map(|p| Permissions {
       control: p.allow_media,
       see: p.show_now_playing,
+      mic: p.allow_mic,
+      speaker: p.allow_speaker,
     })
   }
 
@@ -313,6 +317,21 @@ impl Server {
           .send(&self.sock, &conn.session, addr, allowed)
           .await;
       }
+    }
+  }
+
+  /// Forgets a phone that asked to be, along with its connections.
+  fn unpair(&mut self, peer: [u8; 8]) {
+    let id = hex::encode(peer);
+    let forgotten = self
+      .security
+      .write()
+      .expect("the trust store lock is never poisoned")
+      .forget(&id);
+    if forgotten {
+      info!("Device {id} removed itself");
+      self.connections.retain(|_, c| c.peer != peer);
+      self.stats.remove(&peer);
     }
   }
 

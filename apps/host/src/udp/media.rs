@@ -19,6 +19,8 @@ pub(super) struct Media {
 pub(super) struct Permissions {
   pub control: bool,
   pub see: bool,
+  pub mic: bool,
+  pub speaker: bool,
 }
 
 impl Media {
@@ -54,6 +56,8 @@ impl Media {
       can_control: allowed.control,
       can_see: allowed.see,
       track,
+      mic_blocked: !allowed.mic,
+      speaker_blocked: !allowed.speaker,
     };
     encode_state(&state, &mut self.plain);
     session.seal_ctrl(&self.plain, &mut self.wire);

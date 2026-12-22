@@ -1,9 +1,10 @@
-//! Telling a paired computer the app is open, and hearing whether it wants a connection.
+//! What a phone tells a paired computer without streaming: that the app is open (and whether the
+//! computer wants a connection), or that it should be forgotten.
 
 use std::net::{SocketAddr, UdpSocket};
 use std::time::Duration;
 
-use sonduit_link::packet::{CONNECT_REQUEST, PRESENCE};
+use sonduit_link::packet::{CONNECT_REQUEST, PRESENCE, UNPAIR};
 use sonduit_link::session::{Pairing, Session};
 
 use crate::receiver;
@@ -32,6 +33,21 @@ pub(crate) fn announce(server: SocketAddr, pairing: &Pairing) -> std::io::Result
       .open_in_place(&mut reply[..len])
       .is_some_and(|frame| frame.control && frame.plain == [CONNECT_REQUEST]),
   )
+}
+
+/// Asks the computer to forget this phone. Nothing answers, so it is sent a few times; a computer
+/// that cannot be reached keeps the phone in its list.
+pub(crate) fn unpair(server: SocketAddr, pairing: &Pairing) -> std::io::Result<()> {
+  let socket = receiver::open(server)?;
+  let Some(session) = handshake(&socket, pairing)? else {
+    return Ok(());
+  };
+  let mut frame = Vec::new();
+  session.seal_ctrl(&[UNPAIR], &mut frame);
+  for _ in 0..3 {
+    socket.send(&frame)?;
+  }
+  Ok(())
 }
 
 fn handshake(socket: &UdpSocket, pairing: &Pairing) -> std::io::Result<Option<Session>> {
