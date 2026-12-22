@@ -74,6 +74,14 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # Maven Central limits how often a runner may ask, so what was fetched is kept.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/shell/gen/android/**/*.gradle*', 'apps/shell/gen/android/**/gradle-wrapper.properties', 'apps/shell/Cargo.lock') }}
+          restore-keys: gradle-
       - name: App
         # The app embeds the built screen, so even linting it needs that first.
         run: nix develop .#android -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
