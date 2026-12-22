@@ -92,7 +92,9 @@
     "light": "Clair",
     "language": "Langue",
     "onTop": "Toujours au premier plan",
-    "onTopDesc": "La fenêtre reste au-dessus des autres"
+    "onTopDesc": "La fenêtre reste au-dessus des autres",
+    "quickConnect": "Notification de connexion",
+    "quickConnectDesc": "Un bouton Connecter dans les notifications"
   },
   "modals": {
     "supportTitle": "Soutenir Sonduit",
@@ -102,7 +104,8 @@
   },
   "background": {
     "connected": "Connecté à {host}",
-    "connecting": "Recherche de {host}…"
+    "connecting": "Recherche de {host}…",
+    "quick": "Se connecter à {host}"
   },
   "dock": {
     "title": "Média du bureau",

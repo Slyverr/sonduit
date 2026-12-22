@@ -19,6 +19,7 @@ describe('prefs', () => {
       echoCancel: true,
       exclusive: false,
       smartAudio: true,
+      quickConnect: false,
     };
     for (const saved of [null, 'not json', 'null', '{"micEnabled":"no","micGain":null}']) {
       expect(loadPrefs(storage(saved))).toEqual(defaults);
@@ -42,6 +43,7 @@ describe('prefs', () => {
       echoCancel: false,
       exclusive: true,
       smartAudio: false,
+      quickConnect: true,
     };
     savePrefs(store, prefs);
     expect(loadPrefs(store)).toEqual(prefs);

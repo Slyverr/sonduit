@@ -12,7 +12,8 @@
   import { APP_VERSION } from '$lib/config.js';
   import logo from '../assets/sonduit-logo.svg';
 
-  let { desktop = false } = $props();
+  /** `children`: the settings only one of the two apps has. */
+  let { desktop = false, children } = $props();
 
   let onTop = $state(false);
   onMount(async () => {
@@ -57,6 +58,8 @@
       </SettingRow>
     </Card>
   {/if}
+
+  {@render children?.()}
 
   <Card class="card-list">
     <div class="row-main p-4">

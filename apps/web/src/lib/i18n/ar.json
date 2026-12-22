@@ -92,7 +92,9 @@
     "light": "فاتح",
     "language": "اللغة",
     "onTop": "إبقاء في المقدمة",
-    "onTopDesc": "تبقى النافذة فوق النوافذ الأخرى"
+    "onTopDesc": "تبقى النافذة فوق النوافذ الأخرى",
+    "quickConnect": "إشعار الاتصال السريع",
+    "quickConnectDesc": "زر اتصال دائم في شريط الإشعارات"
   },
   "modals": {
     "supportTitle": "ادعم Sonduit",
@@ -102,7 +104,8 @@
   },
   "background": {
     "connected": "متصل بـ {host}",
-    "connecting": "جارٍ البحث عن {host}…"
+    "connecting": "جارٍ البحث عن {host}…",
+    "quick": "الاتصال بـ {host}"
   },
   "dock": {
     "title": "وسائط الحاسوب",

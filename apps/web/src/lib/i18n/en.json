@@ -92,7 +92,9 @@
     "light": "Light",
     "language": "Language",
     "onTop": "Keep on top",
-    "onTopDesc": "The window stays above other windows"
+    "onTopDesc": "The window stays above other windows",
+    "quickConnect": "Quick-connect notification",
+    "quickConnectDesc": "Keep a Connect button in the notification shade"
   },
   "modals": {
     "supportTitle": "Support Sonduit",
@@ -102,7 +104,8 @@
   },
   "background": {
     "connected": "Connected to {host}",
-    "connecting": "Looking for {host}…"
+    "connecting": "Looking for {host}…",
+    "quick": "Connect to {host}"
   },
   "dock": {
     "title": "Desktop media",
