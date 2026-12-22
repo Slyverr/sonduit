@@ -17,7 +17,7 @@ use chacha20poly1305::{ChaCha20Poly1305, Nonce, Tag};
 use sha2::{Digest, Sha256};
 use x25519_dalek::{PublicKey, StaticSecret};
 
-use crate::keys;
+use crate::crypto::keys;
 
 pub const FRAME_HELLO: u8 = 0xE2;
 pub const FRAME_ACCEPT: u8 = 0xE3;

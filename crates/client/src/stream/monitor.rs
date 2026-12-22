@@ -2,10 +2,10 @@
 
 use std::time::Instant;
 
-use sonduit_link::packet::SAMPLE_RATE;
-use sonduit_link::rtt::RttEstimator;
-use sonduit_link::seq::SeqTracker;
-use sonduit_link::wire::{LinkReport, Ping, decode_pong, encode_ping};
+use sonduit_link::protocol::packet::SAMPLE_RATE;
+use sonduit_link::protocol::wire::{LinkReport, Ping, decode_pong, encode_ping};
+use sonduit_link::quality::rtt::RttEstimator;
+use sonduit_link::quality::seq::SeqTracker;
 
 pub(crate) struct Monitor {
   epoch: Instant,

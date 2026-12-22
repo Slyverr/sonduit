@@ -2,8 +2,8 @@
 
 use std::net::SocketAddr;
 
-use sonduit_link::packet::{Direction, encode_audio};
-use sonduit_link::session::Session;
+use sonduit_link::crypto::session::Session;
+use sonduit_link::protocol::packet::{Direction, encode_audio};
 use tokio::net::UdpSocket;
 
 use crate::audio::pcm;

@@ -4,10 +4,10 @@
 use std::net::{SocketAddr, UdpSocket};
 use std::time::Duration;
 
-use sonduit_link::packet::{CONNECT_REQUEST, PRESENCE, UNPAIR};
-use sonduit_link::session::{Pairing, Session};
+use sonduit_link::crypto::session::{Pairing, Session};
+use sonduit_link::protocol::packet::{CONNECT_REQUEST, PRESENCE, UNPAIR};
 
-use crate::receiver;
+use crate::stream::receiver;
 
 /// Waits for the answer to each `HELLO`, which is resent when lost.
 const HANDSHAKE: [u64; 3] = [100, 200, 400];

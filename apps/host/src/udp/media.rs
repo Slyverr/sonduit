@@ -2,8 +2,8 @@
 
 use std::net::SocketAddr;
 
-use sonduit_link::media::{MediaState, NowPlaying, decode_action, encode_state};
-use sonduit_link::session::Session;
+use sonduit_link::crypto::session::Session;
+use sonduit_link::protocol::media::{MediaState, NowPlaying, decode_action, encode_state};
 use tokio::net::UdpSocket;
 
 use crate::media::MediaLink;

@@ -1,7 +1,7 @@
 //! The phone's latency profiles and the figures it shows.
 
 use sonduit_client::{DeviceDelay, Profile, Stats, paths};
-use sonduit_link::wire::LinkReport;
+use sonduit_link::protocol::wire::LinkReport;
 
 #[test]
 fn profiles_trade_delay_for_steadiness() {

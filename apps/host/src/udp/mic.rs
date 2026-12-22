@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use sonduit_link::packet::AudioPacket;
+use sonduit_link::protocol::packet::AudioPacket;
 use tokio::sync::mpsc;
 
 use super::reorder::ReorderQueue;

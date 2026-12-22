@@ -35,12 +35,15 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Path | Contains |
 |------|----------|
 | `apps/` | Things you run: `host/` (binary `sonduit`), `shell/` (the desktop and Android app, built with Tauri), `web/` (its Svelte 5 screens, following [DESIGN.md](DESIGN.md)) |
-| `crates/` | Libraries: `link/` (protocol and encryption), `client/` (the phone's side of it), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
+| `crates/` | Libraries: `link/` (`crypto/`, `protocol/`, link `quality/`), `client/` (the phone's side: the running `stream/`, the paired `host/`s), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
 | `nix/`, `flake.nix` | Dev shell and package |
 
 ## Rules
 
 - Follow existing patterns; the formatter and linter have the final word.
+- Group source files by what they are about. When a folder collects unrelated concerns, give each its
+  own subfolder, named after it; don't make a folder for a single file, and split a file that has come
+  to cover more than one thing.
 - One concern per change, without unrelated refactors.
 - Add tests for new behavior, in `tests/` folders, never inline in `src/`.
 - Discuss first: new dependencies, changes to the protocol or file formats, CI and build

@@ -1,10 +1,10 @@
-use sonduit_link::media::{
+use sonduit_link::protocol::media::{
   MediaAction, MediaState, NowPlaying, decode_action, decode_state, encode_action, encode_state,
 };
 
 #[test]
 fn a_computer_that_says_nothing_of_blocking_blocks_nothing() {
-  let mut frame = vec![sonduit_link::packet::MEDIA_STATE];
+  let mut frame = vec![sonduit_link::protocol::packet::MEDIA_STATE];
   frame.extend_from_slice(br#"{"canControl":true,"canSee":true,"track":null}"#);
   let state = decode_state(&frame).unwrap();
   assert!(!state.mic_blocked && !state.speaker_blocked);
@@ -57,7 +57,7 @@ fn the_longest_track_fits_one_datagram() {
     &mut frame,
   );
   assert!(
-    frame.len() <= sonduit_link::packet::MAX_LEN,
+    frame.len() <= sonduit_link::protocol::packet::MAX_LEN,
     "{}",
     frame.len()
   );

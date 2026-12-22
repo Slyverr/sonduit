@@ -1,4 +1,4 @@
-use sonduit_link::fec::{FecPolicy, QUIET_US};
+use sonduit_link::quality::fec::{FecPolicy, QUIET_US};
 
 const S: u64 = 1_000_000;
 

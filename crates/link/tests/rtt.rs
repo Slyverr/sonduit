@@ -1,4 +1,4 @@
-use sonduit_link::rtt::RttEstimator;
+use sonduit_link::quality::rtt::RttEstimator;
 
 #[test]
 fn host_processing_time_is_removed() {

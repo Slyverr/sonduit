@@ -1,4 +1,4 @@
-use sonduit_link::session::{ACCEPT_LEN, HELLO_LEN, Pairing, ReplayWindow, Session};
+use sonduit_link::crypto::session::{ACCEPT_LEN, HELLO_LEN, Pairing, ReplayWindow, Session};
 use x25519_dalek::{PublicKey, StaticSecret};
 
 fn pairing(phone: u8, host: u8) -> (Pairing, Pairing) {

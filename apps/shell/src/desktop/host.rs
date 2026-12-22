@@ -3,7 +3,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 
 use sonduit_client::http;
-use sonduit_link::pairing::DEFAULT_PORT;
+use sonduit_link::protocol::pairing::DEFAULT_PORT;
 
 /// The host's port: the usual one, unless `SONDUIT_PORT` says otherwise.
 fn port() -> u16 {

@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use common::{Host, host};
-use sonduit::covers::Covers;
 use sonduit::media::MediaLink;
+use sonduit::media::covers::Covers;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
@@ -116,7 +116,7 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
   // A scanned code names the key; another computer at that address is refused.
   let elsewhere = address.clone();
   let impostor = pin.clone();
-  let key = hex::encode(sonduit_link::keys::generate().1);
+  let key = hex::encode(sonduit_link::crypto::keys::generate().1);
   let refused = tokio::task::spawn_blocking(move || {
     PairedHost::pair(&elsewhere, &impostor, "Pixel", Some(&key))
   })

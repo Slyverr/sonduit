@@ -2,6 +2,7 @@
 //! speaker downlink. One task owns every connection, so nothing is locked between packets except
 //! the trust store, briefly.
 
+mod handshake;
 mod media;
 mod mic;
 pub mod reorder;
@@ -13,11 +14,11 @@ use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use sonduit_link::packet::{self, Direction, parse_audio};
-use sonduit_link::session::{
-  ACCEPT_LEN, FRAME_AUDIO, FRAME_CTRL, FRAME_HELLO, HELLO_LEN, ReplayWindow, Session, frame_sid,
+use sonduit_link::crypto::session::{
+  ACCEPT_LEN, FRAME_AUDIO, FRAME_CTRL, FRAME_HELLO, ReplayWindow, Session, frame_sid,
 };
-use sonduit_link::wire::{FRAME_PING, decode_ping};
+use sonduit_link::protocol::packet::{self, Direction, parse_audio};
+use sonduit_link::protocol::wire::{FRAME_PING, decode_ping};
 use tokio::net::UdpSocket;
 use tokio::sync::{broadcast, mpsc};
 use tracing::info;
@@ -32,7 +33,6 @@ use crate::stats::LinkHub;
 /// A handshake whose keys were never used is forgotten after this.
 const UNCONFIRMED_TTL: Duration = Duration::from_secs(5);
 const IDLE_TTL: Duration = Duration::from_secs(10);
-const MAX_UNCONFIRMED_PER_PEER: usize = 4;
 /// How often phones are told what is playing, changed or not.
 const MEDIA_REFRESH: Duration = Duration::from_secs(1);
 
@@ -136,63 +136,6 @@ impl Server {
       // Anything else, unencrypted packets included, is dropped.
       _ => {}
     }
-  }
-
-  async fn handshake(&mut self, frame: &[u8], from: SocketAddr) {
-    if frame.len() != HELLO_LEN {
-      return;
-    }
-    let (Ok(peer), Ok(hello)) = (
-      <[u8; 8]>::try_from(&frame[1..9]),
-      <[u8; 32]>::try_from(&frame[9..41]),
-    ) else {
-      return;
-    };
-    if let Some(known) = self
-      .connections
-      .values()
-      .find(|c| c.peer == peer && c.hello == hello)
-    {
-      let _ = self.sock.send_to(&known.accept, from).await;
-      return;
-    }
-    let answer = self
-      .security
-      .read()
-      .expect("the trust store lock is never poisoned")
-      .pairing(&peer)
-      .and_then(|pairing| pairing.accept(frame));
-    let Some((accept, session)) = answer else {
-      return;
-    };
-
-    let waiting = self
-      .connections
-      .iter()
-      .filter(|(_, c)| c.peer == peer && !c.confirmed);
-    if waiting.clone().count() >= MAX_UNCONFIRMED_PER_PEER
-      && let Some(oldest) = waiting.min_by_key(|(_, c)| c.touched).map(|(sid, _)| *sid)
-    {
-      self.connections.remove(&oldest);
-    }
-    let _ = self.sock.send_to(&accept, from).await;
-    self.connections.insert(
-      session.sid,
-      Connection {
-        peer,
-        id: hex::encode(peer),
-        session,
-        addr: from,
-        hello,
-        accept,
-        audio_window: ReplayWindow::default(),
-        control_window: ReplayWindow::default(),
-        confirmed: false,
-        audio: false,
-        redundant: false,
-        touched: Instant::now(),
-      },
-    );
   }
 
   async fn data(&mut self, frame: &mut [u8], from: SocketAddr) {

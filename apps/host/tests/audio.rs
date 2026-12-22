@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use common::{Host, SOON, host};
-use sonduit_link::keys;
-use sonduit_link::packet::{Direction, encode_audio, parse_audio};
-use sonduit_link::session::{Pairing, Session};
+use sonduit_link::crypto::keys;
+use sonduit_link::crypto::session::{Pairing, Session};
+use sonduit_link::protocol::packet::{Direction, encode_audio, parse_audio};
 use tokio::time::timeout;
 
 const QUIET: Duration = Duration::from_millis(200);

@@ -1,18 +1,16 @@
-mod commands;
-
 use std::sync::{Arc, RwLock};
 
 use clap::{Args, Parser, Subcommand};
 use sonduit::audio::{AudioBridge, AudioConfig};
-use sonduit::client::Client;
-use sonduit::covers::Covers;
+use sonduit::cli::{Client, commands};
 use sonduit::media;
+use sonduit::media::covers::Covers;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
 use sonduit::udp;
-use sonduit_link::packet::AUDIO_PORT_OFFSET;
-use sonduit_link::pairing::DEFAULT_PORT;
+use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
+use sonduit_link::protocol::pairing::DEFAULT_PORT;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tracing::info;

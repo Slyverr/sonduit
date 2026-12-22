@@ -8,8 +8,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use sonduit_link::keys;
-use sonduit_link::session::Pairing;
+use sonduit_link::crypto::keys;
+use sonduit_link::crypto::session::Pairing;
 use subtle::ConstantTimeEq;
 use x25519_dalek::{PublicKey, StaticSecret};
 
@@ -309,7 +309,7 @@ impl SecurityStore {
     if let Some(public) = keys::from_hex(&peer.pub_key) {
       self
         .pairings
-        .remove(&sonduit_link::session::peer_id(&public));
+        .remove(&sonduit_link::crypto::session::peer_id(&public));
     }
     self.save_or_warn();
     true

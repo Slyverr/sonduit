@@ -6,7 +6,7 @@
 //! - plain: `[tag][seq u32][pcm]`
 //! - with the previous packet: `[tag][seq u32][len u16][pcm (len)][previous]`
 //!
-//! Ping and pong tags are in [`crate::wire`].
+//! Ping and pong tags are in [`crate::protocol::wire`].
 
 /// Mic audio, phone to host.
 pub const MIC_PCM: u8 = 0x01;
@@ -26,9 +26,9 @@ pub const UNPAIR: u8 = 0x07;
 pub const CONNECT_REQUEST: u8 = 0x12;
 /// The host ending a connection: the phone stops and does not connect again by itself.
 pub const DISCONNECT: u8 = 0x13;
-/// What the computer is playing and what the phone may do about it (see [`crate::media`]).
+/// What the computer is playing and what the phone may do about it (see [`crate::protocol::media`]).
 pub const MEDIA_STATE: u8 = 0x14;
-/// A media button pressed on the phone (see [`crate::media`]).
+/// A media button pressed on the phone (see [`crate::protocol::media`]).
 pub const MEDIA_ACTION: u8 = 0x15;
 
 const HEADER: usize = 5;

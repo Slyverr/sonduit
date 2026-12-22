@@ -5,15 +5,8 @@
 //! The connection looks after itself: it keeps trying until the host answers, and connects again
 //! when the host restarts or the network changes. Only the computer can end it for good.
 
-pub mod http;
-mod latency;
-mod monitor;
-mod paired;
-mod presence;
-mod priority;
-mod receiver;
-mod sender;
-mod shared;
+mod host;
+mod stream;
 
 use std::io;
 use std::net::SocketAddr;
@@ -23,16 +16,16 @@ use std::thread::{self, JoinHandle, Thread};
 
 use sonduit_dsp::playout::Playout;
 use sonduit_dsp::ring::{Producer, ring};
-pub use sonduit_link::budget::Budget;
-use sonduit_link::media::encode_action;
-pub use sonduit_link::media::{MediaAction, MediaState, NowPlaying};
-use sonduit_link::packet::SAMPLE_RATE;
-use sonduit_link::session::Pairing;
+use sonduit_link::crypto::session::Pairing;
+use sonduit_link::protocol::media::encode_action;
+pub use sonduit_link::protocol::media::{MediaAction, MediaState, NowPlaying};
+use sonduit_link::protocol::packet::SAMPLE_RATE;
+pub use sonduit_link::quality::budget::Budget;
 
-pub use self::latency::{DeviceDelay, Profile, paths};
-pub use self::paired::{PairedHost, PairedHosts};
-use self::shared::Shared;
-pub use self::shared::Stats;
+pub use self::host::{PairedHost, PairedHosts, http};
+use self::stream::shared::Shared;
+pub use self::stream::{DeviceDelay, Profile, Stats, paths};
+use self::stream::{receiver, sender};
 
 /// About 1.4 s of audio in each direction, far more than is ever meant to be queued.
 const QUEUE: usize = 65_536;

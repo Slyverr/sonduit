@@ -4,11 +4,11 @@ use std::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
-use sonduit_link::media::MediaState;
-use sonduit_link::session::Session;
-use sonduit_link::wire::LinkReport;
+use sonduit_link::crypto::session::Session;
+use sonduit_link::protocol::media::MediaState;
+use sonduit_link::protocol::wire::LinkReport;
 
-use crate::latency::Profile;
+use crate::stream::latency::Profile;
 
 /// Speaker samples to keep queued until the network has been measured (15 ms).
 const FIRST_TARGET: usize = 720;

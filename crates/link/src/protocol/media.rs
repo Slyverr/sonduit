@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::packet::{MEDIA_ACTION, MEDIA_STATE};
+use crate::protocol::packet::{MEDIA_ACTION, MEDIA_STATE};
 
 /// Longest title, artist or player name, in characters: the frame has to fit one datagram.
 const MAX_TEXT: usize = 100;
