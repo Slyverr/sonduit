@@ -1,2 +1,2 @@
-/** Which dialog or sheet is open. */
-export const ui = $state({ support: false, pairSheet: false });
+/** Which dialog or sheet is open. `pairCode` is what a scanned pairing link carried. */
+export const ui = $state({ support: false, pairSheet: false, pairCode: null });

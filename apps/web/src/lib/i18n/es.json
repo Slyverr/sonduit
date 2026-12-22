@@ -60,13 +60,15 @@
     "ipHelpDesc": "La dirección de red del equipo",
     "nameLabel": "Nombre de este móvil",
     "pairIdleBody": "Obtén un PIN para escribirlo en el móvil",
-    "enterTitle": "Escríbelo en el móvil",
-    "enterHint": "Toca + en Dispositivos y escribe el PIN",
+    "enterTitle": "Escanea o escribe",
+    "enterHint": "Con la cámara del móvil, o a mano",
     "pairedHint": "{name} está vinculado",
     "allowMedia": "Controles multimedia",
     "allowMediaDesc": "Sus botones manejan tus reproductores",
     "showPlaying": "Mostrar lo que suena",
-    "showPlayingDesc": "Título, artista y carátula en el móvil"
+    "showPlayingDesc": "Título, artista y carátula en el móvil",
+    "codeAlt": "Código de emparejamiento",
+    "replaces": "Sustituye a {name}"
   },
   "desktop": {
     "hostActive": "Anfitrión activo",

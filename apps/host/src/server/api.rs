@@ -20,6 +20,8 @@ pub struct PairingStarted {
   pub expires_in: u64,
   /// Addresses a phone can reach this computer at.
   pub addresses: Vec<String>,
+  /// The host's hex public key, for the phone to check what it pairs with.
+  pub public_key: String,
 }
 
 /// `GET /api/pair/status`, this computer only.

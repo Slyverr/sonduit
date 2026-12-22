@@ -28,7 +28,13 @@ pub struct PairedHost {
 
 impl PairedHost {
   /// Pairs with the host at `address` using the PIN it shows. `phone` is the name it will list.
-  pub fn pair(address: &str, pin: &str, phone: &str) -> Result<Self, String> {
+  /// With `expected_key`, as from a scanned code, a computer with another key is refused.
+  pub fn pair(
+    address: &str,
+    pin: &str,
+    phone: &str,
+    expected_key: Option<&str>,
+  ) -> Result<Self, String> {
     let address = address.trim();
     let server = resolve(address)?;
     let (secret, public) = keys::generate();
@@ -39,6 +45,9 @@ impl PairedHost {
     };
     let paired: Paired = post(server, address, PAIR_PATH, &request)?;
     keys::from_hex(&paired.public_key).ok_or("the computer sent an unusable key")?;
+    if expected_key.is_some_and(|key| !key.eq_ignore_ascii_case(&paired.public_key)) {
+      return Err("this is not the computer the code came from".to_string());
+    }
     Ok(Self {
       name: paired.host_name,
       address: address.to_string(),

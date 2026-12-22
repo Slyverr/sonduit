@@ -60,13 +60,15 @@
     "ipHelpDesc": "Adresse réseau de l’ordinateur",
     "nameLabel": "Nom de ce téléphone",
     "pairIdleBody": "Obtenez un code à saisir sur le téléphone",
-    "enterTitle": "Sur votre téléphone",
-    "enterHint": "Touchez + dans Appareils, puis le code",
+    "enterTitle": "Scannez ou saisissez",
+    "enterHint": "Avec l’appareil photo, ou à la main",
     "pairedHint": "{name} est associé",
     "allowMedia": "Commandes multimédias",
     "allowMediaDesc": "Ses boutons pilotent vos lecteurs",
     "showPlaying": "Lecture en cours",
-    "showPlayingDesc": "Titre, artiste et pochette visibles"
+    "showPlayingDesc": "Titre, artiste et pochette visibles",
+    "codeAlt": "Code d’appairage",
+    "replaces": "Remplace {name}"
   },
   "desktop": {
     "hostActive": "Hôte actif",

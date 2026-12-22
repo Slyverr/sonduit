@@ -15,7 +15,8 @@
   import { createBackStack } from '$lib/back.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { showsMedia } from '$lib/phone/view.js';
-  import { hideLink, showLink } from '$lib/native.js';
+  import { hideLink, showLink, takePairLink } from '$lib/native.js';
+  import { parsePairLink } from '$lib/pairlink.js';
   import { ui } from '$lib/ui.svelte.js';
 
   const tabs = [
@@ -37,7 +38,19 @@
     untrack(() => back.sync(open));
   });
 
-  onMount(() => link.start());
+  /** Fills in the pairing form from a scanned code; pairing itself still takes a tap. */
+  function openPairLink() {
+    const code = parsePairLink(takePairLink());
+    if (!code) return;
+    activeTab = 'devices';
+    ui.pairCode = code;
+    ui.pairSheet = true;
+  }
+
+  onMount(() => {
+    openPairLink();
+    return link.start();
+  });
 
   $effect(() => {
     if (link.state === 'disconnected') return hideLink();
@@ -49,7 +62,11 @@
 </script>
 
 <!-- The notification's disconnect button. -->
-<svelte:window onpopstate={back.popped} onsonduit:disconnect={() => link.disconnect()} />
+<svelte:window
+  onpopstate={back.popped}
+  onsonduit:disconnect={() => link.disconnect()}
+  onsonduit:pairlink={openPairLink}
+/>
 
 <AppShell resetKey={activeTab} rail>
   {#snippet header()}

@@ -72,8 +72,8 @@ class PhoneLink {
   }
 
   /** Throws the shell's message when pairing fails, for the form to show. */
-  async pair(address, pin, name) {
-    this.host = await shell.pair(address, pin, name);
+  async pair(address, pin, name, key) {
+    this.host = await shell.pair(address, pin, name, key);
     this.error = '';
   }
 

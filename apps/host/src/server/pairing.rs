@@ -18,11 +18,13 @@ pub(super) async fn start(
   State(context): State<Arc<Context>>,
 ) -> Json<PairingStarted> {
   let addresses = local_addresses().await;
-  let pin = context.store_mut().open_pairing(PAIRING_WINDOW);
+  let mut store = context.store_mut();
+  let pin = store.open_pairing(PAIRING_WINDOW);
   Json(PairingStarted {
     pin,
     expires_in: PAIRING_WINDOW.as_secs(),
     addresses,
+    public_key: store.public_key_hex(),
   })
 }
 

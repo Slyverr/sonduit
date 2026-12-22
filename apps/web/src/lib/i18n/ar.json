@@ -60,13 +60,15 @@
     "ipHelpDesc": "عنوان حاسوبك على الشبكة",
     "nameLabel": "اسم هذا الهاتف",
     "pairIdleBody": "احصل على رمز لإدخاله في هاتفك",
-    "enterTitle": "أدخله في هاتفك",
-    "enterHint": "اضغط + في الأجهزة ثم اكتب الرمز",
+    "enterTitle": "امسح أو أدخل",
+    "enterHint": "امسح بكاميرا الهاتف أو اكتبه",
     "pairedHint": "تم إقران {name}",
     "allowMedia": "التحكم في الوسائط",
     "allowMediaDesc": "أزراره تتحكم في مشغّلاتك",
     "showPlaying": "إظهار ما يُشغَّل",
-    "showPlayingDesc": "العنوان والفنان والغلاف على الهاتف"
+    "showPlayingDesc": "العنوان والفنان والغلاف على الهاتف",
+    "codeAlt": "رمز الإقران",
+    "replaces": "يحل محل {name}"
   },
   "desktop": {
     "hostActive": "المضيف يعمل",

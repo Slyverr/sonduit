@@ -59,7 +59,8 @@ cargo tauri android build --debug --apk --target aarch64
 adb install gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 ```
 
-Open the app, enter the computer's address and the PIN, and connect. On the computer, choose
+Open the app, enter the computer's address and the PIN (or scan the desktop app's code with the
+phone's camera), and connect. On the computer, choose
 "Sonduit Mic" as the microphone in the app you want to talk to. Keep the phone's app on screen:
 Android stops the microphone of apps in the background.
 

@@ -32,10 +32,17 @@
       </Button>
     </div>
 
-    <div class="flex flex-col items-center gap-1">
-      <span class="t-label">{$t('devices.pin')}</span>
-      <span class="text-3xl t-mono font-bold" dir="ltr">{session.pin.slice(0, 3)} {session.pin.slice(3)}</span>
-      <span class="t-caption tabular">{$t('devices.expiresIn', { values: { s: session.left } })}</span>
+    <div class="flex flex-wrap items-center justify-center gap-6">
+      {#if session.code}
+        <div class="p-2 bg-white rounded-xl border border-border shrink-0">
+          <img src={session.code} alt={$t('devices.codeAlt')} class="w-32 h-32 block" />
+        </div>
+      {/if}
+      <div class="flex flex-col items-center gap-1">
+        <span class="t-label">{$t('devices.pin')}</span>
+        <span class="text-3xl t-mono font-bold whitespace-nowrap" dir="ltr">{session.pin.slice(0, 3)} {session.pin.slice(3)}</span>
+        <span class="t-caption tabular">{$t('devices.expiresIn', { values: { s: session.left } })}</span>
+      </div>
     </div>
 
     {#each session.addresses as address (address)}
