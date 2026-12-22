@@ -59,6 +59,20 @@ message or a passing branch.
 If a release fails before anything is published, fix it and move the tag. Once people can have
 downloaded it, never move or reuse a tag: release the next patch.
 
+## Android signing key
+
+Android only installs an update signed with the same key as the app it replaces, so releases are
+signed with one key kept outside the repository. Losing it means every user has to uninstall before
+updating; back it up. Create it once and give it to the release workflow:
+
+```sh
+keytool -genkeypair -keystore ~/keys/sonduit-release.jks -alias sonduit -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 ~/keys/sonduit-release.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD     # paste the password when asked
+```
+
+`scripts/android-release.sh` builds the same APKs locally.
+
 ## Fixing a published version
 
 Say `v0.13.0` is out, `main` already holds unfinished work for the next minor, and a serious bug
