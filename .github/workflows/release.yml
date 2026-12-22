@@ -18,6 +18,10 @@ jobs:
       # Built against the distribution's libraries, so the binary runs outside Nix.
       - name: System libraries
         run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev libclang-dev pkg-config
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: Build
         run: |
           cargo build --release -p sonduit
@@ -37,6 +41,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev
       - uses: oven-sh/setup-bun@v2
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: apps/shell
       - name: Build
         run: |
           cargo install tauri-cli --version 2.13.0 --locked
@@ -56,6 +65,13 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: apps/shell
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
       # A release is never signed with a throwaway key: phones would refuse the next update. A
       # trial run publishes nothing, so it may use one.
       - name: Signing key
