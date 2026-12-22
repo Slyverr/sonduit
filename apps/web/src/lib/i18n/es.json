@@ -1,0 +1,93 @@
+{
+  "app": {
+    "name": "Sonduit",
+    "support": "Apoyar",
+    "live": "En vivo"
+  },
+  "common": {
+    "connect": "Conectar",
+    "connecting": "Conectando…",
+    "disconnect": "Desconectar",
+    "cancel": "Cancelar",
+    "connected": "Conectado",
+    "offline": "Sin conexión",
+    "encrypted": "Cifrado",
+    "pair": "Vincular",
+    "close": "Cerrar",
+    "encTitle": "Cifrado punto a punto",
+    "encBody": "El audio y los controles van cifrados entre el móvil y el ordenador. Nadie en tu red puede escuchar.",
+    "disconnected": "Sin conectar"
+  },
+  "nav": {
+    "live": "En vivo",
+    "devices": "Dispositivos",
+    "settings": "Ajustes"
+  },
+  "live": {
+    "pairTitle": "Vincula tu equipo",
+    "pairCta": "Vincular un equipo",
+    "mic": "Micrófono",
+    "speaker": "Altavoz",
+    "gain": "Ganancia",
+    "volume": "Volumen",
+    "controls": "Controles",
+    "hideControls": "Ocultar controles",
+    "resetGain": "Restablecer a 1,0x",
+    "phone": "Teléfono",
+    "pairBody": "Ejecuta «sonduit pair» en el equipo e introduce aquí una vez el PIN de 6 dígitos.",
+    "dismissedHint": "Desconectado por el equipo",
+    "ms": "{v} ms"
+  },
+  "devices": {
+    "noDesktops": "Sin equipos vinculados",
+    "noDesktopsHint": "Toca + e introduce el PIN del PC.",
+    "forgetDesktop": "Olvidar equipo",
+    "forgetNamed": "Olvidar {name}",
+    "pairSheetTitle": "Vincular un equipo",
+    "ipLabel": "Dirección IP del equipo",
+    "pinLabel": "PIN de 6 dígitos",
+    "thisPc": "Este PC",
+    "noPaired": "Sin dispositivos",
+    "noPairedHint": "Vincula un móvil para empezar.",
+    "forgetDevice": "Olvidar dispositivo",
+    "pairIdleTitle": "Vincular un móvil",
+    "pin": "PIN",
+    "expiresIn": "Caduca en {s} s",
+    "cancelPairing": "Cancelar vinculación",
+    "address": "Dirección",
+    "pairedDesktop": "Equipo vinculado",
+    "pairSheetHint": "Ejecuta «sonduit pair» en el equipo.",
+    "ipHelpDesc": "La dirección de red del equipo",
+    "nameLabel": "Nombre de este móvil",
+    "pairIdleBody": "Obtén un PIN para escribirlo en el móvil",
+    "enterTitle": "Escríbelo en el móvil",
+    "enterHint": "Toca + en Dispositivos y escribe el PIN",
+    "pairedHint": "{name} está vinculado"
+  },
+  "desktop": {
+    "hostActive": "Anfitrión activo",
+    "hostOffline": "Anfitrión sin conexión",
+    "e2e": "Cifrado · 48 kHz",
+    "waiting": "Esperando el servicio",
+    "copyAddr": "Copiar dirección",
+    "startService": "Inicia el servicio:",
+    "nConnected": "{n} conectado(s)",
+    "nPairedOffline": "{n} sin conexión",
+    "nonePaired": "Ninguno vinculado",
+    "pairedDevices": "Dispositivos vinculados"
+  },
+  "settings": {
+    "appearance": "Apariencia",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "language": "Idioma",
+    "onTop": "Siempre visible",
+    "onTopDesc": "La ventana se queda sobre las demás"
+  },
+  "modals": {
+    "supportTitle": "Apoyar Sonduit",
+    "githubBtn": "Estrella en GitHub",
+    "supportDesc": "Sonduit es gratuito. Si te resulta útil, considera apoyar su desarrollo.",
+    "fundBtn": "Apoyar en {name}"
+  }
+}

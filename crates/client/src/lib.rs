@@ -5,6 +5,7 @@
 //! The connection looks after itself: it keeps trying until the host answers, and connects again
 //! when the host restarts or the network changes. Only the computer can end it for good.
 
+pub mod http;
 mod monitor;
 mod paired;
 mod priority;

@@ -1,0 +1,80 @@
+<script>
+  import { onMount, untrack } from 'svelte';
+  import { t } from 'svelte-i18n';
+  import { Radio, MonitorSmartphone, Settings, Plus } from 'lucide-svelte';
+  import AppShell from '$lib/components/layout/AppShell.svelte';
+  import AppHeader from '$lib/components/layout/AppHeader.svelte';
+  import BottomNav from '$lib/components/layout/BottomNav.svelte';
+  import Page from '$lib/components/layout/Page.svelte';
+  import Fab from '$lib/components/ui/Fab.svelte';
+  import LiveView from './views/phone/LiveView.svelte';
+  import DevicesView from './views/phone/DevicesView.svelte';
+  import SettingsView from './views/SettingsView.svelte';
+  import PairSheet from './modals/PairSheet.svelte';
+  import { createBackStack } from '$lib/back.js';
+  import { link } from '$lib/phone/link.svelte.js';
+  import { ui } from '$lib/ui.svelte.js';
+
+  const tabs = [
+    { id: 'main', label: 'nav.live', icon: Radio },
+    { id: 'devices', label: 'nav.devices', icon: MonitorSmartphone },
+    { id: 'settings', label: 'nav.settings', icon: Settings },
+  ];
+  let activeTab = $state('main');
+
+  const overlayOpen = $derived(ui.support || ui.pairSheet);
+
+  // Back closes a sheet or dialog first, then returns to the first tab, then leaves the app.
+  const back = createBackStack(history, () => {
+    if (ui.support || ui.pairSheet) ui.support = ui.pairSheet = false;
+    else activeTab = 'main';
+  });
+  $effect(() => {
+    const open = Number(activeTab !== 'main') + Number(overlayOpen);
+    untrack(() => back.sync(open));
+  });
+
+  onMount(() => link.start());
+</script>
+
+<svelte:window onpopstate={back.popped} />
+
+<AppShell resetKey={activeTab} rail>
+  {#snippet header()}
+    <AppHeader live={link.state === 'connected'} />
+  {/snippet}
+
+  <Page key={activeTab}>
+    {#if activeTab === 'main'}
+      <LiveView onOpenDevices={() => (activeTab = 'devices')} />
+    {:else if activeTab === 'devices'}
+      <DevicesView />
+    {:else}
+      <SettingsView />
+    {/if}
+  </Page>
+
+  {#snippet overlay()}
+    <!-- Floating UI lives here, outside the transformed page wrapper (see AppShell). -->
+    {#if activeTab === 'devices' && link.host === null}
+      <Fab
+        onclick={() => (ui.pairSheet = true)}
+        aria-label={$t('devices.pairSheetTitle')}
+        title={$t('devices.pairSheetTitle')}
+      >
+        <Plus class="w-6 h-6" />
+      </Fab>
+    {/if}
+  {/snippet}
+
+  {#snippet footer()}
+    <BottomNav
+      {tabs}
+      active={activeTab}
+      onselect={(id) => (activeTab = id)}
+      badge={link.state === 'connected' ? 'devices' : ''}
+    />
+  {/snippet}
+</AppShell>
+
+<PairSheet />

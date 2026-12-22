@@ -11,11 +11,12 @@ use serde::Serialize;
 use sonduit_client::PairedHost;
 use tauri::{AppHandle, Manager, State};
 
-use crate::stream::{Stream, Switches};
+use super::controls::Controls;
+use super::stream::Stream;
 
 #[derive(Default)]
 pub struct App {
-  switches: Arc<Switches>,
+  controls: Arc<Controls>,
   /// `Some` while connected.
   stream: Mutex<Option<Stream>>,
   /// The computer ended the last connection.
@@ -38,6 +39,9 @@ pub struct Status {
   /// The computer disconnected this phone.
   dismissed: bool,
   round_trip_ms: f32,
+  /// How loud each direction has been since the last status, 0 to 1.
+  microphone_level: f32,
+  speaker_level: f32,
 }
 
 fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -78,7 +82,7 @@ pub fn connect(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
   // The old one lets go of the devices before the new one opens them.
   stream.take();
   state.dismissed.store(false, Ordering::Relaxed);
-  *stream = Some(Stream::open(&host, &state.switches)?);
+  *stream = Some(Stream::open(&host, &state.controls)?);
   Ok(())
 }
 
@@ -88,8 +92,15 @@ pub fn disconnect(state: State<'_, App>) {
 }
 
 #[tauri::command(async)]
-pub fn set_audio(state: State<'_, App>, microphone: bool, speaker: bool) {
-  state.switches.set(microphone, speaker);
+pub fn set_audio(
+  state: State<'_, App>,
+  microphone: bool,
+  speaker: bool,
+  microphone_gain: f32,
+  speaker_gain: f32,
+) {
+  state.controls.microphone.set(microphone, microphone_gain);
+  state.controls.speaker.set(speaker, speaker_gain);
 }
 
 #[tauri::command(async)]
@@ -105,10 +116,16 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     state.dismissed.store(true, Ordering::Relaxed);
     stats = None;
   }
+  // Read even when not running, so an old peak is never shown later.
+  let microphone_level = state.controls.microphone.take_level();
+  let speaker_level = state.controls.speaker.take_level();
+  let linked = stats.is_some_and(|s| s.connected);
   Ok(Status {
     running: stats.is_some(),
-    linked: stats.is_some_and(|s| s.connected),
+    linked,
     dismissed: state.dismissed.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
+    microphone_level,
+    speaker_level,
   })
 }

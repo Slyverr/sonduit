@@ -11,9 +11,11 @@
   },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Sonduit" }],
+    "windows": [
+      { "title": "Sonduit", "width": 440, "height": 580, "minWidth": 360, "minHeight": 480, "center": true }
+    ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
     }
   },
   "bundle": {

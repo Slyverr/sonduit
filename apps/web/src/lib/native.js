@@ -1,0 +1,32 @@
+// What the web view cannot do itself. On Android it goes through the bridge MainActivity adds,
+// on the desktop through a command of the app.
+import * as shell from './shell.js';
+
+const bridge = () => window.SonduitBridge;
+
+/** Keeps the status and navigation bar icons readable on the app's own theme. */
+export const setLightSystemBars = (light) => bridge()?.setLightSystemBars(light);
+
+/**
+ * A light haptic tick on every control of the phone, and links to other sites opened in the
+ * browser: inside the app's web view they would replace the app.
+ */
+export function initNative() {
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.target.closest?.('button:not(:disabled), [role="switch"], a')) bridge()?.haptic();
+    },
+    { passive: true }
+  );
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin && /^https?:$/.test(url.protocol)) {
+      event.preventDefault();
+      if (bridge()) bridge().openUrl(url.href);
+      else shell.openUrl(url.href);
+    }
+  });
+}

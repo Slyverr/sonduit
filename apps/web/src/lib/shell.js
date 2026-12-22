@@ -1,0 +1,18 @@
+// The Rust commands of the app (apps/shell/src/).
+import { invoke } from './tauri.js';
+
+export const platform = () => invoke('platform');
+export const paired = () => invoke('paired');
+export const pair = (address, pin, name) => invoke('pair', { address, pin, name });
+export const forget = () => invoke('forget');
+export const connect = () => invoke('connect');
+export const disconnect = () => invoke('disconnect');
+export const status = () => invoke('status');
+export const setAudio = (microphone, speaker, microphoneGain, speakerGain) =>
+  invoke('set_audio', { microphone, speaker, microphoneGain, speakerGain });
+
+// The desktop app's own.
+export const hostUrl = () => invoke('host_url');
+export const openUrl = (url) => invoke('open_url', { url });
+export const alwaysOnTop = () => invoke('always_on_top');
+export const setAlwaysOnTop = (onTop) => invoke('set_always_on_top', { onTop });

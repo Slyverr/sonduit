@@ -1,0 +1,93 @@
+{
+  "app": {
+    "name": "Sonduit",
+    "support": "Support",
+    "live": "Live"
+  },
+  "common": {
+    "connect": "Connect",
+    "connecting": "Connecting…",
+    "disconnect": "Disconnect",
+    "cancel": "Cancel",
+    "connected": "Connected",
+    "offline": "Offline",
+    "encrypted": "Encrypted",
+    "pair": "Pair",
+    "close": "Close",
+    "encTitle": "End-to-end encrypted",
+    "encBody": "Audio and controls are encrypted between this phone and your computer. Nobody on your network can listen in.",
+    "disconnected": "Not connected"
+  },
+  "nav": {
+    "live": "Live",
+    "devices": "Devices",
+    "settings": "Settings"
+  },
+  "live": {
+    "pairTitle": "Pair your desktop",
+    "pairCta": "Pair a Desktop",
+    "mic": "Microphone",
+    "speaker": "Speaker",
+    "gain": "Gain",
+    "volume": "Volume",
+    "controls": "Controls",
+    "hideControls": "Hide controls",
+    "resetGain": "Reset to 1.0x",
+    "phone": "Phone",
+    "pairBody": "Run “sonduit pair” on your computer, then enter the 6-digit PIN here once.",
+    "dismissedHint": "Disconnected by the computer",
+    "ms": "{v} ms"
+  },
+  "devices": {
+    "noDesktops": "No desktops paired yet",
+    "noDesktopsHint": "Tap + and enter the PIN from your PC.",
+    "forgetDesktop": "Forget desktop",
+    "forgetNamed": "Forget {name}",
+    "pairSheetTitle": "Pair a desktop",
+    "ipLabel": "Desktop IP address",
+    "pinLabel": "6-digit PIN",
+    "thisPc": "This PC",
+    "noPaired": "No paired devices yet",
+    "noPairedHint": "Pair a phone to start.",
+    "forgetDevice": "Forget device",
+    "pairIdleTitle": "Pair a phone",
+    "pin": "PIN",
+    "expiresIn": "Expires in {s}s",
+    "cancelPairing": "Cancel pairing",
+    "address": "Address",
+    "pairedDesktop": "Paired desktop",
+    "pairSheetHint": "Run “sonduit pair” on your computer.",
+    "ipHelpDesc": "Your computer’s network address",
+    "nameLabel": "Name of this phone",
+    "pairIdleBody": "Get a PIN to enter on your phone",
+    "enterTitle": "Enter on your phone",
+    "enterHint": "Tap + in Devices, then type the PIN",
+    "pairedHint": "{name} is paired"
+  },
+  "desktop": {
+    "hostActive": "Host active",
+    "hostOffline": "Host offline",
+    "e2e": "Encrypted · 48 kHz",
+    "waiting": "Waiting for audio service",
+    "copyAddr": "Copy host address",
+    "startService": "Start the audio service:",
+    "nConnected": "{n} connected",
+    "nPairedOffline": "{n} paired · offline",
+    "nonePaired": "None paired yet",
+    "pairedDevices": "Paired devices"
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "dark": "Dark",
+    "light": "Light",
+    "language": "Language",
+    "onTop": "Keep on top",
+    "onTopDesc": "The window stays above other windows"
+  },
+  "modals": {
+    "supportTitle": "Support Sonduit",
+    "githubBtn": "Star on GitHub",
+    "supportDesc": "Sonduit is free to use. If you find it useful, consider supporting its development.",
+    "fundBtn": "Support on {name}"
+  }
+}

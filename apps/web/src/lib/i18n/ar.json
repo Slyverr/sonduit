@@ -1,0 +1,93 @@
+{
+  "app": {
+    "name": "Sonduit",
+    "support": "ادعمنا",
+    "live": "مباشر"
+  },
+  "common": {
+    "connect": "اتصال",
+    "connecting": "جارٍ الاتصال…",
+    "disconnect": "قطع الاتصال",
+    "cancel": "إلغاء",
+    "connected": "متصل",
+    "offline": "غير متصل",
+    "encrypted": "مشفّر",
+    "pair": "اقتران",
+    "close": "إغلاق",
+    "encTitle": "تشفير من طرف إلى طرف",
+    "encBody": "الصوت وأوامر التحكم مشفّرة بين هذا الهاتف وحاسوبك. لا يستطيع أحد على شبكتك التنصت.",
+    "disconnected": "غير متصل"
+  },
+  "nav": {
+    "live": "مباشر",
+    "devices": "الأجهزة",
+    "settings": "الإعدادات"
+  },
+  "live": {
+    "pairTitle": "اقترن بحاسوبك",
+    "pairCta": "اقتران بحاسوب",
+    "mic": "الميكروفون",
+    "speaker": "السماعة",
+    "gain": "الكسب",
+    "volume": "مستوى الصوت",
+    "controls": "التحكم",
+    "hideControls": "إخفاء عناصر التحكم",
+    "resetGain": "إعادة الضبط إلى 1.0x",
+    "phone": "الهاتف",
+    "pairBody": "شغّل «sonduit pair» على حاسوبك، ثم أدخل هنا الرمز المكوّن من 6 أرقام مرة واحدة.",
+    "dismissedHint": "قطع الحاسوب الاتصال",
+    "ms": "{v} ms"
+  },
+  "devices": {
+    "noDesktops": "لا توجد حواسيب مقترنة بعد",
+    "noDesktopsHint": "اضغط + وأدخل الرمز من حاسوبك.",
+    "forgetDesktop": "نسيان الحاسوب",
+    "forgetNamed": "نسيان {name}",
+    "pairSheetTitle": "اقتران بحاسوب",
+    "ipLabel": "عنوان IP للحاسوب",
+    "pinLabel": "رمز من 6 أرقام",
+    "thisPc": "هذا الحاسوب",
+    "noPaired": "لا توجد أجهزة مقترنة بعد",
+    "noPairedHint": "أقرن هاتفًا للبدء.",
+    "forgetDevice": "نسيان الجهاز",
+    "pairIdleTitle": "إقران هاتف",
+    "pin": "الرمز",
+    "expiresIn": "ينتهي خلال {s} ث",
+    "cancelPairing": "إلغاء الاقتران",
+    "address": "العنوان",
+    "pairedDesktop": "الحاسوب المقترن",
+    "pairSheetHint": "شغّل «sonduit pair» على حاسوبك.",
+    "ipHelpDesc": "عنوان حاسوبك على الشبكة",
+    "nameLabel": "اسم هذا الهاتف",
+    "pairIdleBody": "احصل على رمز لإدخاله في هاتفك",
+    "enterTitle": "أدخله في هاتفك",
+    "enterHint": "اضغط + في الأجهزة ثم اكتب الرمز",
+    "pairedHint": "تم إقران {name}"
+  },
+  "desktop": {
+    "hostActive": "المضيف يعمل",
+    "hostOffline": "المضيف غير متصل",
+    "e2e": "مشفّر · 48 كيلوهرتز",
+    "waiting": "بانتظار خدمة الصوت",
+    "copyAddr": "نسخ عنوان المضيف",
+    "startService": "شغّل خدمة الصوت المحلية:",
+    "nConnected": "{n} متصل",
+    "nPairedOffline": "{n} مقترن · غير متصل",
+    "nonePaired": "لا توجد أجهزة مقترنة",
+    "pairedDevices": "الأجهزة المقترنة"
+  },
+  "settings": {
+    "appearance": "المظهر",
+    "dark": "داكن",
+    "light": "فاتح",
+    "language": "اللغة",
+    "onTop": "إبقاء في المقدمة",
+    "onTopDesc": "تبقى النافذة فوق النوافذ الأخرى"
+  },
+  "modals": {
+    "supportTitle": "ادعم Sonduit",
+    "githubBtn": "ضع نجمة على GitHub",
+    "supportDesc": "Sonduit مجاني. إن أعجبك، فكّر في دعم تطويره.",
+    "fundBtn": "ادعمنا على {name}"
+  }
+}
