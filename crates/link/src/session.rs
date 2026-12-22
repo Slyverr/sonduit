@@ -12,11 +12,12 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use chacha20poly1305::aead::rand_core::RngCore;
-use chacha20poly1305::aead::{AeadInPlace, KeyInit, OsRng};
+use chacha20poly1305::aead::{AeadInOut, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce, Tag};
 use sha2::{Digest, Sha256};
 use x25519_dalek::{PublicKey, StaticSecret};
+
+use crate::keys;
 
 pub const FRAME_HELLO: u8 = 0xE2;
 pub const FRAME_ACCEPT: u8 = 0xE3;
@@ -45,22 +46,22 @@ pub fn peer_id(phone_pub: &[u8; 32]) -> [u8; 8] {
 }
 
 fn random_secret() -> StaticSecret {
-  let mut bytes = [0u8; 32];
-  OsRng.fill_bytes(&mut bytes);
-  StaticSecret::from(bytes)
+  StaticSecret::from(keys::random::<32>())
 }
 
 /// A tag over `header` with a key that authenticates exactly this one message.
 fn handshake_tag(key: [u8; 32], header: &[u8]) -> Tag {
   ChaCha20Poly1305::new((&key).into())
-    .encrypt_in_place_detached(&Nonce::default(), header, &mut [])
+    .encrypt_inout_detached(&Nonce::default(), header, (&mut [][..]).into())
     .expect("an empty handshake payload always seals")
 }
 
 fn handshake_ok(key: [u8; 32], header: &[u8], tag: &[u8]) -> bool {
-  ChaCha20Poly1305::new((&key).into())
-    .decrypt_in_place_detached(&Nonce::default(), header, &mut [], Tag::from_slice(tag))
-    .is_ok()
+  Tag::try_from(tag).is_ok_and(|tag| {
+    ChaCha20Poly1305::new((&key).into())
+      .decrypt_inout_detached(&Nonce::default(), header, (&mut [][..]).into(), &tag)
+      .is_ok()
+  })
 }
 
 /// What pairing established between one phone and one host. Cheap to keep, never used on the wire directly.
@@ -230,7 +231,7 @@ fn nonce(kind: u8, seq: u32) -> Nonce {
   let mut n = [0u8; 12];
   n[0] = kind;
   n[4..8].copy_from_slice(&seq.to_le_bytes());
-  *Nonce::from_slice(&n)
+  Nonce::from(n)
 }
 
 impl Session {
@@ -255,7 +256,7 @@ impl Session {
     let (header, payload) = out.split_at_mut(HEADER_LEN);
     let tag = self
       .seal
-      .encrypt_in_place_detached(&nonce(kind, seq), header, payload)
+      .encrypt_inout_detached(&nonce(kind, seq), header, payload.into())
       .expect("a datagram is far below the AEAD length limit");
     out.extend_from_slice(&tag);
   }
@@ -270,9 +271,10 @@ impl Session {
     let end = frame.len() - TAG_LEN;
     let (body, tag) = frame.split_at_mut(end);
     let (header, payload) = body.split_at_mut(HEADER_LEN);
+    let tag = Tag::try_from(&*tag).ok()?;
     self
       .open
-      .decrypt_in_place_detached(&nonce(kind, seq), header, payload, Tag::from_slice(tag))
+      .decrypt_inout_detached(&nonce(kind, seq), header, (&mut *payload).into(), &tag)
       .ok()?;
     Some(Opened {
       control: kind == FRAME_CTRL,
