@@ -168,13 +168,13 @@ class SmartAudio(
   }
 
   private fun readPlayback(configs: List<AudioPlaybackConfiguration>) {
-    // Our own speaker stream plays as voice communication: skip exactly one of those.
+    // Our own speaker stream plays as media: skip exactly one of those.
     var ownSkipped = false
     othersPlaying = false
     othersSpeaking = false
     for (config in configs) {
       val usage = config.audioAttributes.usage
-      if (usage == AudioAttributes.USAGE_VOICE_COMMUNICATION && !ownSkipped) {
+      if (usage == AudioAttributes.USAGE_MEDIA && !ownSkipped) {
         ownSkipped = true
         continue
       }
