@@ -6,6 +6,12 @@
       version = (pkgs.lib.importTOML ../Cargo.toml).workspace.package.version;
       src = ../.;
       cargoLock.lockFile = ../Cargo.lock;
+      nativeBuildInputs = with pkgs; [ pkg-config rustPlatform.bindgenHook makeWrapper ];
+      buildInputs = [ pkgs.pipewire ];
+      # The host creates its devices with pw-cli and pw-link.
+      postInstall = ''
+        wrapProgram $out/bin/sonduit --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.pipewire ]}
+      '';
       meta = {
         license = pkgs.lib.licenses.gpl3Plus;
         mainProgram = "sonduit";

@@ -4,11 +4,12 @@ Use your phone as a microphone and speaker for your Linux desktop.
 
 ## Getting started
 
-Sonduit runs on Linux. Building it takes a recent [Rust](https://rustup.rs) toolchain and
-[bun](https://bun.sh). If you use [Nix](https://nixos.org) with flakes, `nix develop` provides both.
+Sonduit runs on Linux with PipeWire. Building it takes a recent [Rust](https://rustup.rs) toolchain,
+[bun](https://bun.sh), `pkg-config`, libclang and PipeWire's development headers. If you use
+[Nix](https://nixos.org) with flakes, `nix develop` provides all of them.
 
 ```sh
-cargo run                                          # host
+cargo run -- serve                                 # host
 cd apps/web && bun install && bun run dev          # web UI
 ```
 
