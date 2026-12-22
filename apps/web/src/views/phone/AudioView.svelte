@@ -35,6 +35,9 @@
   </Card>
 
   <Card class="card-list">
+    <SettingRow toggle title={$t('tuning.smart')} desc={$t('tuning.smartDesc')}>
+      <Switch bind:checked={link.prefs.smartAudio} onCheckedChange={() => link.apply()} />
+    </SettingRow>
     <SettingRow toggle title={$t('tuning.aec')} desc={$t('tuning.aecDesc')}>
       <Switch bind:checked={link.prefs.echoCancel} onCheckedChange={() => link.tune()} />
     </SettingRow>

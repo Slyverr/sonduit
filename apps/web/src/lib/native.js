@@ -11,6 +11,9 @@ export const takePairLink = () => bridge()?.takePairLink();
 export const showLink = (title, text, disconnect) => bridge()?.showLink(title, text, disconnect);
 export const hideLink = () => bridge()?.hideLink();
 
+/** While on, the app raises `sonduit:smartaudio` and `sonduit:audioevent` on the window. */
+export const watchAudio = (on) => bridge()?.watchAudio(on);
+
 /** Keeps the status and navigation bar icons readable on the app's own theme. */
 export const setLightSystemBars = (light) => bridge()?.setLightSystemBars(light);
 

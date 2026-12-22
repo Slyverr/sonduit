@@ -125,7 +125,9 @@
     "aec": "Echo cancellation",
     "aecDesc": "Cleans up mic echo and noise",
     "exclusive": "AAudio exclusive mode",
-    "exclusiveDesc": "Lowest latency, where supported"
+    "exclusiveDesc": "Lowest latency, where supported",
+    "smart": "Smart audio",
+    "smartDesc": "Pauses for other apps and calls"
   },
   "diag": {
     "title": "Connection",
@@ -143,5 +145,16 @@
     "pipeline": "desktop",
     "ms": "{v} ms",
     "pct": "{v}%"
+  },
+  "smart": {
+    "spkMedia": "Speaker paused · another app is playing audio",
+    "spkDuck": "Speaker lowered · another app is speaking",
+    "spkCall": "Speaker paused · call in progress",
+    "micRecording": "Mic paused · another app is using the microphone",
+    "micBlocked": "Mic blocked by Android · check the privacy switch",
+    "micCall": "Mic paused · call in progress",
+    "call": "Paused during your call",
+    "noisy": "Speaker turned off · headphones were disconnected",
+    "lowBattery": "Battery is low · streaming uses extra power"
   }
 }

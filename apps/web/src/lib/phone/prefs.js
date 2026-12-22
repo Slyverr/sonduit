@@ -14,6 +14,8 @@ const DEFAULTS = {
   profile: 'auto',
   echoCancel: true,
   exclusive: false,
+  /** Make way for calls and other apps' audio. */
+  smartAudio: true,
 };
 
 /** Reads the saved choices; anything missing or of the wrong kind keeps its default. */

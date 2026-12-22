@@ -125,7 +125,9 @@
     "aec": "Annulation d’écho",
     "aecDesc": "Réduit l’écho et le bruit du micro",
     "exclusive": "Mode exclusif AAudio",
-    "exclusiveDesc": "Latence minimale, si disponible"
+    "exclusiveDesc": "Latence minimale, si disponible",
+    "smart": "Audio intelligent",
+    "smartDesc": "Pause pour les autres applis et appels"
   },
   "diag": {
     "title": "Connexion",
@@ -143,5 +145,16 @@
     "pipeline": "bureau",
     "ms": "{v} ms",
     "pct": "{v} %"
+  },
+  "smart": {
+    "spkMedia": "Haut-parleur en pause · une autre appli joue du son",
+    "spkDuck": "Haut-parleur baissé · une autre appli parle",
+    "spkCall": "Haut-parleur en pause · appel en cours",
+    "micRecording": "Micro en pause · une autre appli utilise le micro",
+    "micBlocked": "Micro bloqué par Android · interrupteur de confidentialité",
+    "micCall": "Micro en pause · appel en cours",
+    "call": "En pause pendant votre appel",
+    "noisy": "Haut-parleur coupé · les écouteurs ont été débranchés",
+    "lowBattery": "Batterie faible · le streaming consomme plus d’énergie"
   }
 }

@@ -125,7 +125,9 @@
     "aec": "Cancelación de eco",
     "aecDesc": "Limpia el eco y el ruido del micro",
     "exclusive": "Modo exclusivo AAudio",
-    "exclusiveDesc": "Latencia mínima, si se admite"
+    "exclusiveDesc": "Latencia mínima, si se admite",
+    "smart": "Audio inteligente",
+    "smartDesc": "Pausa por otras apps y llamadas"
   },
   "diag": {
     "title": "Conexión",
@@ -143,5 +145,16 @@
     "pipeline": "escritorio",
     "ms": "{v} ms",
     "pct": "{v} %"
+  },
+  "smart": {
+    "spkMedia": "Altavoz en pausa · otra app está reproduciendo audio",
+    "spkDuck": "Altavoz bajado · otra app está hablando",
+    "spkCall": "Altavoz en pausa · llamada en curso",
+    "micRecording": "Micrófono en pausa · otra app está usando el micrófono",
+    "micBlocked": "Micrófono bloqueado por Android · revisa la privacidad",
+    "micCall": "Micrófono en pausa · llamada en curso",
+    "call": "En pausa durante tu llamada",
+    "noisy": "Altavoz apagado · se desconectaron los auriculares",
+    "lowBattery": "Batería baja · la transmisión consume más energía"
   }
 }

@@ -102,6 +102,10 @@
       </Button>
     </Card>
 
+    {#each link.notices as notice (notice)}
+      <Notice tone="info" icon={Info}>{$t(notice)}</Notice>
+    {/each}
+
     {#if link.asked}
       <Notice tone="info" icon={Info}>{$t('live.askedHint')}</Notice>
     {/if}
