@@ -6,6 +6,7 @@ use sonduit::client::Client;
 use sonduit::security::SecurityStore;
 use sonduit::server::api::{Devices, Health, PairRequest, Paired, PairingStarted, PairingStatus};
 use sonduit::server::{self, Context};
+use sonduit::stats::LinkHub;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
@@ -17,6 +18,7 @@ async fn host() -> (Client, broadcast::Receiver<String>) {
     security: Arc::new(RwLock::new(SecurityStore::in_memory())),
     name: "desk".to_string(),
     forgotten,
+    stats: LinkHub::new(Default::default()),
   };
   tokio::spawn(server::serve(
     listener,
