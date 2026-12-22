@@ -36,6 +36,22 @@
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
       };
 
+      # For the desktop app: `nix develop .#desktop`.
+      devShells.desktop = pkgs.mkShell {
+        packages = with pkgs; [ rustc cargo rustfmt clippy cargo-tauri bun pkg-config ];
+        buildInputs = with pkgs; [
+          webkitgtk_4_1
+          gtk3
+          libsoup_3
+          librsvg
+          openssl
+          libayatana-appindicator
+          glib-networking
+        ];
+        # The tray library is loaded at run time, not linked.
+        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator ];
+      };
+
       # For the phone app: `nix develop .#android`.
       devShells.android = androidPkgs.mkShell {
         packages = with androidPkgs; [

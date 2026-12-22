@@ -77,3 +77,19 @@ jobs:
       - name: App
         # The app embeds the built screen, so even linting it needs that first.
         run: nix develop .#android -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
+
+  # The desktop app, which needs the system's web view.
+  desktop:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lint
+        run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy -- -D warnings'
+      - name: Package
+        run: nix build --no-link .#desktop
