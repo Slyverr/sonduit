@@ -13,6 +13,7 @@
   import PairSheet from './modals/PairSheet.svelte';
   import { createBackStack } from '$lib/back.js';
   import { link } from '$lib/phone/link.svelte.js';
+  import { hideLink, showLink } from '$lib/native.js';
   import { ui } from '$lib/ui.svelte.js';
 
   const tabs = [
@@ -35,9 +36,18 @@
   });
 
   onMount(() => link.start());
+
+  $effect(() => {
+    if (link.state === 'disconnected') return hideLink();
+    const values = { values: { host: link.host } };
+    const text =
+      link.state === 'connected' ? $t('background.connected', values) : $t('background.connecting', values);
+    showLink($t('app.name'), text, $t('common.disconnect'));
+  });
 </script>
 
-<svelte:window onpopstate={back.popped} />
+<!-- The notification's disconnect button. -->
+<svelte:window onpopstate={back.popped} onsonduit:disconnect={() => link.disconnect()} />
 
 <AppShell resetKey={activeTab} rail>
   {#snippet header()}

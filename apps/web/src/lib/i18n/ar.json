@@ -89,5 +89,9 @@
     "githubBtn": "ضع نجمة على GitHub",
     "supportDesc": "Sonduit مجاني. إن أعجبك، فكّر في دعم تطويره.",
     "fundBtn": "ادعمنا على {name}"
+  },
+  "background": {
+    "connected": "متصل بـ {host}",
+    "connecting": "جارٍ البحث عن {host}…"
   }
 }

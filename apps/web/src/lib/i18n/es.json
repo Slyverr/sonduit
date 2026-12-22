@@ -89,5 +89,9 @@
     "githubBtn": "Estrella en GitHub",
     "supportDesc": "Sonduit es gratuito. Si te resulta útil, considera apoyar su desarrollo.",
     "fundBtn": "Apoyar en {name}"
+  },
+  "background": {
+    "connected": "Conectado a {host}",
+    "connecting": "Buscando {host}…"
   }
 }

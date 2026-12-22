@@ -4,6 +4,10 @@ import * as shell from './shell.js';
 
 const bridge = () => window.SonduitBridge;
 
+/** Keeps a link running in the background, behind a notification with a disconnect button. */
+export const showLink = (title, text, disconnect) => bridge()?.showLink(title, text, disconnect);
+export const hideLink = () => bridge()?.hideLink();
+
 /** Keeps the status and navigation bar icons readable on the app's own theme. */
 export const setLightSystemBars = (light) => bridge()?.setLightSystemBars(light);
 
