@@ -4,10 +4,7 @@
   "license": "GPL-3.0-or-later",
   "version": "0.1.0",
   "repository": "https://github.com/Slyverr/sonduit",
-  "funding": [
-    "https://github.com/sponsors/Slyverr",
-    "https://ko-fi.com/Slyverr"
-  ],
+  "funding": "https://ko-fi.com/Slyverr",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -13,7 +13,7 @@ export default [
         // Set by vite.config.js.
         __APP_VERSION__: 'readonly',
         __REPOSITORY_URL__: 'readonly',
-        __FUNDING_URLS__: 'readonly',
+        __FUNDING_URL__: 'readonly',
       },
     },
     rules: {

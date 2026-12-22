@@ -12,7 +12,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __REPOSITORY_URL__: JSON.stringify(pkg.repository),
-    __FUNDING_URLS__: JSON.stringify(pkg.funding),
+    __FUNDING_URL__: JSON.stringify(pkg.funding),
   },
   resolve: { alias: { $lib: path.resolve(import.meta.dirname, 'src/lib') } },
 });
