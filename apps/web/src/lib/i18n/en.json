@@ -16,7 +16,8 @@
     "close": "Close",
     "encTitle": "End-to-end encrypted",
     "encBody": "Audio and controls are encrypted between this phone and your computer. Nobody on your network can listen in.",
-    "disconnected": "Not connected"
+    "disconnected": "Not connected",
+    "online": "Online"
   },
   "nav": {
     "live": "Live",
@@ -36,7 +37,8 @@
     "phone": "Phone",
     "pairBody": "Run “sonduit pair” on your computer, then enter the 6-digit PIN here once.",
     "dismissedHint": "Disconnected by the computer",
-    "ms": "{v} ms"
+    "ms": "{v} ms",
+    "askedHint": "The computer asks to connect"
   },
   "devices": {
     "noDesktops": "No desktops paired yet",
@@ -68,7 +70,8 @@
     "showPlaying": "Show what’s playing",
     "showPlayingDesc": "Title, artist and cover on the phone",
     "codeAlt": "Pairing code",
-    "replaces": "Replaces {name}"
+    "replaces": "Replaces {name}",
+    "asked": "Asked"
   },
   "desktop": {
     "hostActive": "Host active",

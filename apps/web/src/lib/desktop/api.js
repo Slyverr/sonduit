@@ -24,6 +24,7 @@ const device = (id) => `/api/devices/${encodeURIComponent(id)}`;
 export const health = () => request('/api/health');
 export const devices = async () => (await request('/api/devices')).devices;
 export const changeDevice = (id, changes) => request(device(id), 'PATCH', changes);
+export const connectDevice = (id) => request(`${device(id)}/connect`, 'POST');
 export const disconnectDevice = (id) => request(`${device(id)}/disconnect`, 'POST');
 export const forgetDevice = (id) => request(device(id), 'DELETE');
 export const startPairing = () => request('/api/pair/start', 'POST');

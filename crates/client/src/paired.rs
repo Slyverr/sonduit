@@ -12,7 +12,7 @@ use sonduit_link::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
 use sonduit_link::session::Pairing;
 
-use crate::{Client, Microphone, Speaker, http};
+use crate::{Client, Microphone, Speaker, http, presence};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairedHost {
@@ -58,13 +58,26 @@ impl PairedHost {
 
   /// Starts the link to this host.
   pub fn connect(&self) -> Result<(Client, Microphone, Speaker), String> {
+    let (server, pairing) = self.audio()?;
+    Client::start(server, pairing).map_err(|e| format!("cannot connect: {e}"))
+  }
+
+  /// Tells the computer the app is open. True when it asks the phone to connect; false also
+  /// when it cannot be reached. Takes up to a second.
+  pub fn announce(&self) -> Result<bool, String> {
+    let (server, pairing) = self.audio()?;
+    Ok(presence::announce(server, &pairing).unwrap_or(false))
+  }
+
+  /// Where the host's audio server is, and the keys to talk to it.
+  fn audio(&self) -> Result<(SocketAddr, Pairing), String> {
     let damaged = || "the stored pairing is damaged: pair again".to_string();
     let secret = keys::from_hex(&self.secret_key).ok_or_else(damaged)?;
     let host = keys::from_hex(&self.host_key).ok_or_else(damaged)?;
     let pairing = Pairing::for_phone(secret, host).ok_or_else(damaged)?;
     let mut server = resolve(&self.address)?;
     server.set_port(server.port().saturating_add(AUDIO_PORT_OFFSET));
-    Client::start(server, pairing).map_err(|e| format!("cannot connect: {e}"))
+    Ok((server, pairing))
   }
 
   /// The pairing stored at `path`, `None` when there is none.

@@ -16,6 +16,8 @@ use super::MicStats;
 const MIC_LIVE_US: u64 = 2_000_000;
 /// Phones ping twice a second; this long without one and they are gone.
 const CONNECTED_US: u64 = 3_000_000;
+/// An open app announces itself every few seconds; this long without and it has gone.
+const PRESENT: Duration = Duration::from_secs(12);
 /// A level older than this is from a phone that has stopped sending.
 const LEVEL_US: u64 = 500_000;
 
@@ -56,6 +58,8 @@ pub struct LinkHub {
   selftest_busy: AtomicBool,
   /// Devices the desktop has asked to connect, waiting for their next heartbeat.
   connect_requests: Mutex<HashMap<String, Instant>>,
+  /// When each phone that is not streaming last said it is around.
+  present: Mutex<HashMap<String, Instant>>,
   pub mic: Arc<MicStats>,
 }
 
@@ -85,6 +89,7 @@ impl LinkHub {
       peers: Mutex::new(HashMap::new()),
       selftest_busy: AtomicBool::new(false),
       connect_requests: Mutex::default(),
+      present: Mutex::default(),
       mic,
     })
   }
@@ -115,6 +120,25 @@ impl LinkHub {
     guard
       .get(id)
       .is_some_and(|p| p.last_ping_us != 0 && now.saturating_sub(p.last_ping_us) < CONNECTED_US)
+  }
+
+  /// An open app said it is around.
+  pub fn on_presence(&self, peer_id: &str) {
+    self
+      .present
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .insert(peer_id.to_string(), Instant::now());
+  }
+
+  /// The phone's app is open, connected or not.
+  pub fn online(&self, peer_id: &str) -> bool {
+    self
+      .present
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .get(peer_id)
+      .is_some_and(|seen| seen.elapsed() < PRESENT)
   }
 
   /// Some phone is streaming.

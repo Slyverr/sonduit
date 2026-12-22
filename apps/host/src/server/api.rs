@@ -63,6 +63,8 @@ pub struct Device {
 #[serde(rename_all = "lowercase")]
 pub enum DeviceStatus {
   Connected,
+  /// Its app is open but not streaming.
+  Online,
   Offline,
 }
 

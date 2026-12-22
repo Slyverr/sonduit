@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   turns each off per device.
 - Pair by scanning the desktop app's code with the phone's camera; the app fills in the details and
   pairs when you tap Pair.
+- The desktop app can ask a phone with the app open to connect; you confirm on the phone.
 - A desktop app with a tray icon: pair phones, see which are connected, and set what each one may
   do and how loud it is.
 - The app has Live, Devices and Settings screens with level meters, a volume for each direction, a

@@ -7,14 +7,16 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use common::{Host, host};
+use sonduit::media::MediaLink;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
+use sonduit::udp;
 use sonduit_client::{
   Client, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, Speaker,
 };
 use tokio::net::TcpListener;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 
 /// Well past a reconnection: silence is noticed after 1.5 s.
 const PATIENCE: Duration = Duration::from_secs(8);
@@ -202,4 +204,59 @@ async fn a_phone_sees_and_controls_the_players_only_as_far_as_it_may() {
     host.pressed.try_recv().is_err(),
     "a button it may not press"
   );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_computer_can_ask_an_open_app_to_connect() {
+  let security = Arc::new(RwLock::new(SecurityStore::in_memory()));
+  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let port = listener.local_addr().unwrap().port();
+  let stats = LinkHub::new(Default::default());
+  // The audio server sits two ports above, as phones expect.
+  let audio = udp::bind(port + 2).await.unwrap();
+  tokio::spawn(udp::serve(
+    audio,
+    udp::Links {
+      security: Arc::clone(&security),
+      stats: Arc::clone(&stats),
+      mic_tx: tokio::sync::mpsc::channel(1).0,
+      speaker_tx: broadcast::channel(1).0,
+      disconnect: broadcast::channel(1).1,
+      media: MediaLink {
+        now: watch::channel(None).1,
+        actions: tokio::sync::mpsc::channel(1).0,
+      },
+    },
+  ));
+  tokio::spawn(server::serve(
+    listener,
+    Context {
+      security: Arc::clone(&security),
+      name: "desk".to_string(),
+      disconnect: broadcast::channel(1).0,
+      stats: Arc::clone(&stats),
+    },
+    Vec::new(),
+    std::future::pending(),
+  ));
+  let pin = security
+    .write()
+    .unwrap()
+    .open_pairing(Duration::from_secs(60));
+  let address = format!("127.0.0.1:{port}");
+  let paired = tokio::task::spawn_blocking(move || PairedHost::pair(&address, &pin, "Pixel", None))
+    .await
+    .unwrap()
+    .unwrap();
+  let id = security.read().unwrap().peers().next().unwrap().id.clone();
+  let announce = || {
+    let host = paired.clone();
+    tokio::task::spawn_blocking(move || host.announce())
+  };
+
+  assert_eq!(announce().await.unwrap(), Ok(false));
+  assert!(stats.online(&id));
+  stats.request_connect(&id);
+  assert_eq!(announce().await.unwrap(), Ok(true));
+  assert_eq!(announce().await.unwrap(), Ok(false), "asked once");
 }

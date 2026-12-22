@@ -43,6 +43,7 @@ pub async fn devices(client: Client) -> Result<(), String> {
   for device in list.devices {
     let seen = match device.status {
       DeviceStatus::Connected => "connected".to_string(),
+      DeviceStatus::Online => "app open".to_string(),
       DeviceStatus::Offline => format!("seen {}", age(now.saturating_sub(device.last_seen_unix))),
     };
     println!("{}  {}  ({seen})", device.id, device.name);

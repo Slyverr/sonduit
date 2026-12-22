@@ -21,6 +21,8 @@ class PhoneLink {
   prefs = $state(loadPrefs(localStorage));
   error = $state('');
   opening = $state(false);
+  /** The computer has asked this phone to connect. */
+  asked = $state(false);
   state = $derived(connectionState(this.status, this.opening));
 
   /** Returns the function that stops watching the link. */
@@ -31,10 +33,19 @@ class PhoneLink {
     this.apply();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
     // devices Android has taken away, so it keeps running, slowly, the rest of the time.
-    return poll(
+    const watching = poll(
       () => this.#refresh(),
       () => (this.status.running && document.visibilityState === 'visible' ? 80 : 1000)
     );
+    // While the app is on screen and idle, the computer is told it could ask for a connection.
+    const announcing = poll(
+      () => this.#announce(),
+      () => 5000
+    );
+    return () => {
+      watching();
+      announcing();
+    };
   }
 
   /** Saves the channel switches and volumes and hands them to the audio engine. */
@@ -45,6 +56,7 @@ class PhoneLink {
   }
 
   async connect() {
+    this.asked = false;
     this.error = '';
     this.opening = true;
     await this.#run(shell.connect);
@@ -75,6 +87,12 @@ class PhoneLink {
   async pair(address, pin, name, key) {
     this.host = await shell.pair(address, pin, name, key);
     this.error = '';
+  }
+
+  async #announce() {
+    if (!this.host || this.status.running || document.visibilityState !== 'visible') return;
+    // Kept until acted on: the computer says it only once.
+    if (await shell.announce().catch(() => false)) this.asked = true;
   }
 
   async #refresh() {

@@ -16,7 +16,8 @@
     "close": "Cerrar",
     "encTitle": "Cifrado punto a punto",
     "encBody": "El audio y los controles van cifrados entre el móvil y el ordenador. Nadie en tu red puede escuchar.",
-    "disconnected": "Sin conectar"
+    "disconnected": "Sin conectar",
+    "online": "En línea"
   },
   "nav": {
     "live": "En vivo",
@@ -36,7 +37,8 @@
     "phone": "Teléfono",
     "pairBody": "Ejecuta «sonduit pair» en el equipo e introduce aquí una vez el PIN de 6 dígitos.",
     "dismissedHint": "Desconectado por el equipo",
-    "ms": "{v} ms"
+    "ms": "{v} ms",
+    "askedHint": "El equipo pide conectarse"
   },
   "devices": {
     "noDesktops": "Sin equipos vinculados",
@@ -68,7 +70,8 @@
     "showPlaying": "Mostrar lo que suena",
     "showPlayingDesc": "Título, artista y carátula en el móvil",
     "codeAlt": "Código de emparejamiento",
-    "replaces": "Sustituye a {name}"
+    "replaces": "Sustituye a {name}",
+    "asked": "Enviado"
   },
   "desktop": {
     "hostActive": "Anfitrión activo",

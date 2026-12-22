@@ -8,6 +8,7 @@
 pub mod http;
 mod monitor;
 mod paired;
+mod presence;
 mod priority;
 mod receiver;
 mod sender;

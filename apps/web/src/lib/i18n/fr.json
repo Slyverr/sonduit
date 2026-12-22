@@ -16,7 +16,8 @@
     "close": "Fermer",
     "encTitle": "Chiffré de bout en bout",
     "encBody": "Audio et commandes sont chiffrés entre ce téléphone et l’ordinateur. Personne sur le réseau ne peut écouter.",
-    "disconnected": "Non connecté"
+    "disconnected": "Non connecté",
+    "online": "En ligne"
   },
   "nav": {
     "live": "Direct",
@@ -36,7 +37,8 @@
     "phone": "Téléphone",
     "pairBody": "Lancez « sonduit pair » sur l’ordinateur, puis saisissez ici le code à 6 chiffres.",
     "dismissedHint": "Déconnecté par l’ordinateur",
-    "ms": "{v} ms"
+    "ms": "{v} ms",
+    "askedHint": "L’ordinateur demande à se connecter"
   },
   "devices": {
     "noDesktops": "Aucun ordinateur associé",
@@ -68,7 +70,8 @@
     "showPlaying": "Lecture en cours",
     "showPlayingDesc": "Titre, artiste et pochette visibles",
     "codeAlt": "Code d’appairage",
-    "replaces": "Remplace {name}"
+    "replaces": "Remplace {name}",
+    "asked": "Demandé"
   },
   "desktop": {
     "hostActive": "Hôte actif",

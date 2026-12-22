@@ -2,11 +2,16 @@
 import * as api from './api.js';
 import { createPending } from './pending.js';
 
+/** As long as a phone may take to pick the request up. */
+const ASK_AGAIN = 20_000;
+
 class Host {
   /** `GET /api/health`, or null while the host does not answer. */
   health = $state(null);
   devices = $state([]);
   error = $state('');
+  /** Ids of devices asked to connect a moment ago. */
+  asked = $state({});
   #pending = createPending();
   #timers = new Map();
 
@@ -30,6 +35,13 @@ class Host {
       id,
       setTimeout(() => this.#send(id), 150)
     );
+  }
+
+  /** Asks an open app to connect; its user decides. */
+  async connect(id) {
+    this.asked[id] = true;
+    setTimeout(() => delete this.asked[id], ASK_AGAIN);
+    await this.#act(() => api.connectDevice(id));
   }
 
   disconnect(id) {

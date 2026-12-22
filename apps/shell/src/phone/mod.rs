@@ -18,6 +18,7 @@ pub fn run() {
       commands::set_audio,
       commands::status,
       commands::media,
+      commands::announce,
     ])
     .run(tauri::generate_context!())
     .expect("the app cannot start");
