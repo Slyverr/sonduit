@@ -20,6 +20,22 @@ cargo run --release -- pair           # in another terminal: shows a PIN and you
 The phone reaches the computer on TCP port 8765 (pairing) and UDP port 8767 (audio), so allow both
 through your firewall.
 
+### As a service, with Nix
+
+The flake has modules that run the host as a user service from login:
+
+```nix
+# flake input: sonduit.url = "github:Slyverr/sonduit";
+imports = [ sonduit.nixosModules.default ];   # or sonduit.homeModules.default
+services.sonduit = {
+  enable = true;
+  openFirewall = true;   # NixOS only
+};
+```
+
+The other options, such as the port and a separate "Sonduit Speaker" output, are in
+[nix/modules/options.nix](nix/modules/options.nix).
+
 ### On the phone
 
 The app is built with Nix and installed over USB, with USB debugging switched on:

@@ -12,6 +12,7 @@
       imports = [
         ./nix/shells.nix
         ./nix/packages.nix
+        ./nix/modules.nix
       ];
     };
 }
