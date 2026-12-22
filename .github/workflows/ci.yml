@@ -59,7 +59,7 @@ jobs:
       - name: Host
         run: nix develop -c sh -ec 'cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace'
       - name: UI
-        run: nix develop -c sh -ec 'cd apps/web; bun install --frozen-lockfile; bun test tests/; bun run build'
+        run: nix develop -c sh -ec 'cd apps/web; bun install --frozen-lockfile; bun run lint; bun test tests/; bun run build'
       - name: Package
         run: nix flake check && nix build --no-link
 

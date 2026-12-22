@@ -20,7 +20,7 @@ let
     dontFixup = true;
     outputHashMode = "recursive";
     # Changes with bun.lock: build, and copy the hash Nix says it got.
-    outputHash = "sha256-kWv2WRcaRMG7OpA6x4vnDb0jPD8DKUD2efG0Eh+9Z6s=";
+    outputHash = "sha256-O7XRlY5nyTaSQbcveHiRGwfN13cIHxbtyWlx33NnMGI=";
   };
 in
 stdenvNoCC.mkDerivation {

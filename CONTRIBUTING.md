@@ -22,6 +22,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Test (screens) | `cd apps/web && bun test tests/` |
+| Lint (screens) | `cd apps/web && bun run lint` |
 | Package | `nix build` |
 | Test (host) | `cargo test --workspace` |
 | Lint (host) | `cargo clippy --workspace --all-targets -- -D warnings` |
