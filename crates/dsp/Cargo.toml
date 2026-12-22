@@ -1,6 +1,6 @@
 [package]
 name = "sonduit-dsp"
-description = "Pitch-preserving time compression for the jitter buffers"
+description = "Real-time audio processing: sample queues, jitter buffering and resampling"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
