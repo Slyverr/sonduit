@@ -56,6 +56,12 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
       - name: Host
         run: nix develop -c sh -ec 'cargo fmt --all --check; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace'
       - name: UI
@@ -74,6 +80,13 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: apps/shell
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
       # Maven Central limits how often a runner may ask, so what was fetched is kept.
       - uses: actions/cache@v6
         with:
@@ -97,6 +110,13 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: apps/shell
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
       - name: Lint
         run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy -- -D warnings'
       - name: Package
