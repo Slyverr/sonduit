@@ -80,7 +80,9 @@
     "appearance": "Apparence",
     "dark": "Sombre",
     "light": "Clair",
-    "language": "Langue"
+    "language": "Langue",
+    "onTop": "Toujours au premier plan",
+    "onTopDesc": "La fenêtre reste au-dessus des autres"
   },
   "modals": {
     "supportTitle": "Soutenir Sonduit",

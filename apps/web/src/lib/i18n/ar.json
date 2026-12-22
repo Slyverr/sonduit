@@ -80,7 +80,9 @@
     "appearance": "المظهر",
     "dark": "داكن",
     "light": "فاتح",
-    "language": "اللغة"
+    "language": "اللغة",
+    "onTop": "إبقاء في المقدمة",
+    "onTopDesc": "تبقى النافذة فوق النوافذ الأخرى"
   },
   "modals": {
     "supportTitle": "ادعم Sonduit",

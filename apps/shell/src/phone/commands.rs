@@ -11,8 +11,8 @@ use serde::Serialize;
 use sonduit_client::PairedHost;
 use tauri::{AppHandle, Manager, State};
 
-use crate::controls::Controls;
-use crate::stream::Stream;
+use super::controls::Controls;
+use super::stream::Stream;
 
 #[derive(Default)]
 pub struct App {
@@ -51,16 +51,6 @@ fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
 
 fn paired_host(app: &AppHandle) -> Result<Option<PairedHost>, String> {
   PairedHost::load(&pairing_file(app)?)
-}
-
-/// Which of the two screens to show.
-#[tauri::command]
-pub fn platform() -> &'static str {
-  if cfg!(target_os = "android") {
-    "android"
-  } else {
-    "desktop"
-  }
 }
 
 /// The paired computer's name.
