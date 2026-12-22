@@ -1,0 +1,90 @@
+//! What the threads of a link, and the app's audio callbacks, tell each other.
+
+use std::net::UdpSocket;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+
+use sonduit_link::session::Session;
+use sonduit_link::wire::LinkReport;
+
+/// Speaker samples to keep queued until the network has been measured (15 ms).
+const FIRST_TARGET: usize = 720;
+
+/// The keys of one connection and the socket they were agreed on.
+pub(crate) struct Connection {
+  pub session: Session,
+  pub socket: Arc<UdpSocket>,
+}
+
+/// How the link is doing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Stats {
+  /// The host answered recently.
+  pub connected: bool,
+  /// Smoothed round trip, zero until measured.
+  pub rtt_us: u32,
+  /// The computer's sound as this phone receives it.
+  pub down: LinkReport,
+  /// The microphone as the host receives it, once it has said.
+  pub up: Option<LinkReport>,
+}
+
+pub(crate) struct Shared {
+  pub running: AtomicBool,
+  /// `None` until the host first answers.
+  connection: RwLock<Option<Arc<Connection>>>,
+  /// Send each microphone packet with the one before, so a single loss costs nothing.
+  pub redundant: AtomicBool,
+  pub sender_parked: AtomicBool,
+  /// Speaker samples to keep queued, from the adaptive policy.
+  pub target: AtomicUsize,
+  pub buffered: AtomicUsize,
+  pub underruns: AtomicU32,
+  pub connected: AtomicBool,
+  measured: Mutex<Stats>,
+}
+
+impl Default for Shared {
+  fn default() -> Self {
+    Self {
+      running: AtomicBool::new(true),
+      connection: RwLock::default(),
+      redundant: AtomicBool::new(true),
+      sender_parked: AtomicBool::new(false),
+      target: AtomicUsize::new(FIRST_TARGET),
+      buffered: AtomicUsize::new(0),
+      underruns: AtomicU32::new(0),
+      connected: AtomicBool::new(false),
+      measured: Mutex::default(),
+    }
+  }
+}
+
+impl Shared {
+  pub fn connection(&self) -> Option<Arc<Connection>> {
+    self
+      .connection
+      .read()
+      .unwrap_or_else(PoisonError::into_inner)
+      .clone()
+  }
+
+  pub fn connect(&self, connection: Arc<Connection>) {
+    *self
+      .connection
+      .write()
+      .unwrap_or_else(PoisonError::into_inner) = Some(connection);
+  }
+
+  pub fn measured(&self, stats: Stats) {
+    *self.measured.lock().unwrap_or_else(PoisonError::into_inner) = stats;
+  }
+
+  pub fn stats(&self) -> Stats {
+    let measured = *self.measured.lock().unwrap_or_else(PoisonError::into_inner);
+    Stats {
+      connected: self.connected.load(Ordering::Relaxed),
+      ..measured
+    }
+  }
+}

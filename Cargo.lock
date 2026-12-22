@@ -1051,6 +1051,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sonduit-client",
  "sonduit-dsp",
  "sonduit-link",
  "subtle",
@@ -1058,6 +1059,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "x25519-dalek",
+]
+
+[[package]]
+name = "sonduit-client"
+version = "0.1.0"
+dependencies = [
+ "sonduit-dsp",
+ "sonduit-link",
+ "sonduit-tune",
 ]
 
 [[package]]

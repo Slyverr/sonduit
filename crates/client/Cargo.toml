@@ -1,0 +1,12 @@
+[package]
+name = "sonduit-client"
+description = "The phone's side of the link: connects to the host and moves the audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+sonduit-dsp = { path = "../dsp" }
+sonduit-link = { path = "../link" }
+sonduit-tune = { path = "../tune" }
