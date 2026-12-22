@@ -1,17 +1,20 @@
 //! The desktop's media players, through `playerctl`: what is playing, and pressing its buttons.
 
+use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
 use sonduit_link::media::{MediaAction, NowPlaying};
-use tokio::process::Command;
+use tokio::io::{AsyncBufReadExt, BufReader, Lines};
+use tokio::process::{ChildStdout, Command};
 use tokio::sync::{mpsc, watch};
 use tracing::warn;
 
 use crate::covers::Covers;
 use crate::stats::LinkHub;
 
-/// How often the players are asked while a phone is connected.
+/// How often the players are asked while a phone is connected, besides whenever one reports a
+/// change.
 const POLL: Duration = Duration::from_secs(1);
 /// Between the fields of a line; no title contains it.
 const SEPARATOR: char = '\u{1f}';
@@ -32,9 +35,14 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
     // The player the phones were last shown, which is the one their buttons are for.
     let mut shown = String::new();
     let mut poll = tokio::time::interval(POLL);
+    let mut changes = follow();
     loop {
       tokio::select! {
         _ = poll.tick() => {}
+        line = next_change(&mut changes) => if !line {
+          changes = None;
+          continue;
+        },
         action = pressed.recv() => match action {
           Some(action) => press(action, &shown).await,
           None => break,
@@ -42,7 +50,7 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
       }
       // Nobody to tell: leave the players alone.
       let found = if phones.any_connected() {
-        current().await
+        current(&shown).await
       } else {
         None
       };
@@ -84,8 +92,39 @@ async fn press(action: MediaAction, player: &str) {
   }
 }
 
+/// A line from `playerctl` whenever a player starts, stops or changes track, so phones hear of it at
+/// once. `None` without `playerctl`, which leaves the polling.
+fn follow() -> Option<Lines<BufReader<ChildStdout>>> {
+  let format = [
+    "{{playerInstance}}",
+    "{{status}}",
+    "{{title}}",
+    "{{mpris:artUrl}}",
+  ]
+  .join(" ");
+  let mut child = Command::new("playerctl")
+    .args(["--all-players", "--follow", "metadata", "--format", &format])
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .kill_on_drop(true)
+    .spawn()
+    .ok()?;
+  let lines = BufReader::new(child.stdout.take()?).lines();
+  // Reaped when it ends; it is killed if the host stops first.
+  tokio::spawn(async move { child.wait().await });
+  Some(lines)
+}
+
+/// Waits for the next line. `false` once there will be no more.
+async fn next_change(changes: &mut Option<Lines<BufReader<ChildStdout>>>) -> bool {
+  match changes {
+    Some(lines) => matches!(lines.next_line().await, Ok(Some(_))),
+    None => std::future::pending().await,
+  }
+}
+
 /// The player to show and its track.
-async fn current() -> Option<(String, NowPlaying)> {
+async fn current(shown: &str) -> Option<(String, NowPlaying)> {
   let format = [
     "{{status}}",
     "{{playerInstance}}",
@@ -100,11 +139,13 @@ async fn current() -> Option<(String, NowPlaying)> {
     .output()
     .await
     .ok()?;
-  choose(&String::from_utf8_lossy(&output.stdout))
+  choose(&String::from_utf8_lossy(&output.stdout), shown)
 }
 
-/// Picks from one line per player: the first one playing, else the first one paused.
-pub fn choose(lines: &str) -> Option<(String, NowPlaying)> {
+/// Picks from one line per player: the one already `shown` if it is playing, else the first one
+/// playing, else the one shown, else the first one paused. Staying with the one shown means the
+/// phone's play button resumes what its pause button stopped.
+pub fn choose(lines: &str, shown: &str) -> Option<(String, NowPlaying)> {
   let parse = |line: &str| {
     let mut fields = line.split(SEPARATOR);
     let status = fields.next()?;
@@ -124,7 +165,8 @@ pub fn choose(lines: &str) -> Option<(String, NowPlaying)> {
     };
     Some((instance, track.fitted()))
   };
-  let players: Vec<_> = lines.lines().filter_map(parse).collect();
-  let playing = players.iter().position(|(_, track)| track.playing);
-  players.into_iter().nth(playing.unwrap_or(0))
+  let mut players: Vec<_> = lines.lines().filter_map(parse).collect();
+  // Stable: what is left in the order playerctl listed it.
+  players.sort_by_key(|(instance, track)| (!track.playing, instance != shown));
+  players.into_iter().next()
 }
