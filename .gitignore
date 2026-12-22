@@ -5,6 +5,9 @@ node_modules/
 # written by the Tauri build
 /apps/shell/gen/schemas/
 
+# release builds
+/dist/
+
 # signing keys are never committed
 *.jks
 *.keystore

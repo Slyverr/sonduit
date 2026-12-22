@@ -1,0 +1,70 @@
+name: Release
+
+# A version tag is what publishes (see docs/releasing.md).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # Built against the distribution's libraries, so the binary runs outside Nix.
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libpipewire-0.3-dev libclang-dev pkg-config
+      - name: Build
+        run: |
+          cargo build --release -p sonduit
+          mkdir out
+          tar -czf "out/sonduit-host-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" -C target/release sonduit -C ../.. LICENSE README.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: host
+          path: out/
+
+  android:
+    runs-on: ubuntu-24.04
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # A release is never signed with a throwaway key: phones would refuse the next update.
+      - name: Signing key
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::A release needs the ANDROID_KEYSTORE_BASE64 secret (docs/releasing.md)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "SONDUIT_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: APKs
+        env:
+          SONDUIT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: nix develop .#android -c bash scripts/android-release.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: dist/*.apk
+
+  publish:
+    needs: [host, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --generate-notes
