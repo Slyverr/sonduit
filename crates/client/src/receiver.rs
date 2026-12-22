@@ -164,10 +164,12 @@ impl Receiver {
       self.kept_alive = Instant::now();
     }
     if self.pinged.elapsed() >= Duration::from_millis(PING_INTERVAL_MS) {
+      let adaptive = self.shared.target.load(Ordering::Relaxed);
       let report = self.monitor.report(
         self.shared.buffered.load(Ordering::Relaxed),
-        self.shared.target.load(Ordering::Relaxed),
+        self.shared.profile().speaker_buffer(adaptive).0,
         self.shared.underruns.load(Ordering::Relaxed),
+        self.shared.output_delay.load(Ordering::Relaxed),
       );
       self.monitor.ping(report, &mut self.control);
       connection.session.seal_ctrl(&self.control, &mut self.wire);

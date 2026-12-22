@@ -6,6 +6,7 @@
 //! when the host restarts or the network changes. Only the computer can end it for good.
 
 pub mod http;
+mod latency;
 mod monitor;
 mod paired;
 mod presence;
@@ -22,12 +23,13 @@ use std::thread::{self, JoinHandle, Thread};
 
 use sonduit_dsp::playout::Playout;
 use sonduit_dsp::ring::{Producer, ring};
+pub use sonduit_link::budget::Budget;
 use sonduit_link::media::encode_action;
 pub use sonduit_link::media::{MediaAction, MediaState, NowPlaying};
 use sonduit_link::packet::SAMPLE_RATE;
 use sonduit_link::session::Pairing;
-use sonduit_tune::max_cap_for;
 
+pub use self::latency::{DeviceDelay, Profile, paths};
 pub use self::paired::PairedHost;
 use self::shared::Shared;
 pub use self::shared::Stats;
@@ -98,6 +100,10 @@ impl Client {
     self.shared.stats()
   }
 
+  pub fn set_profile(&self, profile: Profile) {
+    self.shared.set_profile(profile);
+  }
+
   /// What the computer says is playing, once it has.
   pub fn media(&self) -> Option<MediaState> {
     self.shared.media()
@@ -140,10 +146,16 @@ impl Microphone {
 }
 
 impl Speaker {
+  /// The delay of the output device, which the computer shows with its own figures.
+  pub fn set_device_delay(&self, delay_us: u32) {
+    self.shared.output_delay.store(delay_us, Ordering::Relaxed);
+  }
+
   /// Fills `out` with the next audio to play, silence while there is none. Never blocks.
   pub fn read(&mut self, out: &mut [i16]) {
-    let target = self.shared.target.load(Ordering::Relaxed);
-    self.playout.fill(out, target, max_cap_for(target));
+    let adaptive = self.shared.target.load(Ordering::Relaxed);
+    let (target, limit) = self.shared.profile().speaker_buffer(adaptive);
+    self.playout.fill(out, target, limit);
     self
       .shared
       .underruns

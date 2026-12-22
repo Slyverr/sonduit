@@ -39,7 +39,13 @@ impl Monitor {
   }
 
   /// What this phone tells the host about the speaker stream and its buffer.
-  pub fn report(&self, buffered: usize, target: usize, underruns: u32) -> LinkReport {
+  pub fn report(
+    &self,
+    buffered: usize,
+    target: usize,
+    underruns: u32,
+    device_us: u32,
+  ) -> LinkReport {
     let us = |samples: usize| (samples as u64 * 1_000_000 / u64::from(SAMPLE_RATE)) as u32;
     LinkReport {
       received: self.down.received(),
@@ -49,7 +55,7 @@ impl Monitor {
       buffer_us: us(buffered),
       target_us: us(target),
       underruns,
-      fixed_us: 0,
+      fixed_us: device_us,
     }
   }
 

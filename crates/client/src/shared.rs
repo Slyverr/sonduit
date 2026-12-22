@@ -1,12 +1,14 @@
 //! What the threads of a link, and the app's audio callbacks, tell each other.
 
 use std::net::UdpSocket;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use sonduit_link::media::MediaState;
 use sonduit_link::session::Session;
 use sonduit_link::wire::LinkReport;
+
+use crate::latency::Profile;
 
 /// Speaker samples to keep queued until the network has been measured (15 ms).
 const FIRST_TARGET: usize = 720;
@@ -45,6 +47,9 @@ pub(crate) struct Shared {
   pub underruns: AtomicU32,
   pub connected: AtomicBool,
   pub dismissed: AtomicBool,
+  profile: AtomicU8,
+  /// What the output device adds, in microseconds.
+  pub output_delay: AtomicU32,
   measured: Mutex<Stats>,
   /// What the computer last said is playing.
   media: Mutex<Option<MediaState>>,
@@ -62,6 +67,8 @@ impl Default for Shared {
       underruns: AtomicU32::new(0),
       connected: AtomicBool::new(false),
       dismissed: AtomicBool::new(false),
+      profile: AtomicU8::new(Profile::Auto as u8),
+      output_delay: AtomicU32::new(0),
       measured: Mutex::default(),
       media: Mutex::default(),
     }
@@ -69,6 +76,18 @@ impl Default for Shared {
 }
 
 impl Shared {
+  pub fn profile(&self) -> Profile {
+    match self.profile.load(Ordering::Relaxed) {
+      n if n == Profile::LowLatency as u8 => Profile::LowLatency,
+      n if n == Profile::Stable as u8 => Profile::Stable,
+      _ => Profile::Auto,
+    }
+  }
+
+  pub fn set_profile(&self, profile: Profile) {
+    self.profile.store(profile as u8, Ordering::Relaxed);
+  }
+
   pub fn connection(&self) -> Option<Arc<Connection>> {
     self
       .connection
