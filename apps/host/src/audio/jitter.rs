@@ -2,6 +2,8 @@
 
 use std::time::{Duration, Instant};
 
+use super::conceal::Concealer;
+
 const JITTER_RING_CAP: usize = 16_384; // power-of-2 (~341ms @ 48kHz)
 const JITTER_RING_MASK: usize = JITTER_RING_CAP - 1;
 
@@ -9,10 +11,12 @@ const JITTER_RING_MASK: usize = JITTER_RING_CAP - 1;
 const PENALTY_GRACE_SECS: u64 = 3;
 /// Longest pitch period the squeezer looks for (ms); sizes its scratch space.
 const MAX_PERIOD_MS: usize = 12;
+/// Parts of a second over which a backlog must last to count: packets arriving in a bunch are not one.
+const LASTING_PER_SECOND: usize = 10;
 
 /// Adaptive jitter buffer for the phone's mic: the target follows the measured jitter (RFC 3550),
-/// a slow servo absorbs the drift between the two sound cards' clocks, and a backlog is worked off
-/// by dropping whole pitch periods.
+/// a slow servo absorbs the drift between the two sound cards' clocks, a lasting backlog is worked off
+/// by dropping whole pitch periods, and a gap is covered by the last one.
 pub struct MicJitterBuffer {
   ring: Box<[i16]>,
   r: usize,
@@ -36,6 +40,12 @@ pub struct MicJitterBuffer {
   squeezes: u32,
   since_squeeze: usize,
   scratch: Vec<i16>,
+  /// The least queued over the current stretch of output and the one before, and how far the current
+  /// one has got.
+  low: usize,
+  low_before: usize,
+  low_age: usize,
+  concealer: Concealer,
   needs_fade_in: bool,
   last_sample: i16,
   // RFC 3550 arrival jitter estimator
@@ -75,6 +85,10 @@ impl MicJitterBuffer {
       squeezes: 0,
       since_squeeze: 0,
       scratch: vec![0_i16; sonduit_dsp::needed(sr as u32) + sr * MAX_PERIOD_MS / 1000],
+      low: usize::MAX,
+      low_before: 0,
+      low_age: 0,
+      concealer: Concealer::new(sr as u32),
       needs_fade_in: false,
       last_sample: 0,
       last_arrival: None,
@@ -222,12 +236,24 @@ impl MicJitterBuffer {
     }
   }
 
+  /// Follows how little has been queued lately: what stays above the target is a real backlog.
+  fn watch_backlog(&mut self, played: usize) {
+    self.low = self.low.min(self.len());
+    self.low_age += played;
+    if self.low_age >= self.sample_rate as usize / LASTING_PER_SECOND {
+      self.low_before = self.low;
+      self.low = self.len();
+      self.low_age = 0;
+    }
+  }
+
   /// Works a backlog off by dropping one pitch period at a time (at most once per 10 ms of output), so
   /// the listener hears slightly faster audio instead of a cut. Only runs well above the target.
   fn catch_up(&mut self) {
     let rate = self.sample_rate;
     let step = rate as usize / 100;
-    if self.since_squeeze < step || self.len() <= self.target_samples + step {
+    let lasting = self.low.min(self.low_before).min(self.len());
+    if self.since_squeeze < step || lasting <= self.target_samples + step {
       return;
     }
     let need = sonduit_dsp::needed(rate);
@@ -266,12 +292,13 @@ impl MicJitterBuffer {
         self.target_samples
       };
       if self.len() < need {
-        if self.last_sample == 0 {
+        if !self.concealer.active() {
           out.fill(0);
+          self.last_sample = 0;
           return false;
         }
         for slot in out.iter_mut() {
-          self.last_sample = ((self.last_sample as i32 * 217) >> 8) as i16;
+          self.last_sample = self.concealer.next();
           *slot = self.last_sample;
         }
         return true;
@@ -283,6 +310,7 @@ impl MicJitterBuffer {
       self.read_phase = 0.0;
     }
 
+    self.watch_backlog(out.len());
     self.catch_up();
 
     // Silent PI drift servo: imperceptibly adjusts playback rate (±0.15%) to keep fill near target.
@@ -305,10 +333,11 @@ impl MicJitterBuffer {
           self.r = self.r.wrapping_add(1);
           self.last_sample = s;
           *slot = s;
+          self.concealer.heard(s);
           fade_count += 1;
         } else {
           underrun = true;
-          self.last_sample = ((self.last_sample as i32 * 217) >> 8) as i16;
+          self.last_sample = self.concealer.next();
           *slot = self.last_sample;
         }
       }
@@ -322,6 +351,7 @@ impl MicJitterBuffer {
             (s0 + (s1 - s0) * self.read_phase).clamp(i16::MIN as f64, i16::MAX as f64) as i16;
           self.last_sample = val;
           *slot = val;
+          self.concealer.heard(val);
           fade_count += 1;
           self.read_phase += ratio;
           let advance = self.read_phase.floor() as usize;
@@ -335,10 +365,11 @@ impl MicJitterBuffer {
           self.read_phase = 0.0;
           self.last_sample = s;
           *slot = s;
+          self.concealer.heard(s);
           fade_count += 1;
         } else {
           underrun = true;
-          self.last_sample = ((self.last_sample as i32 * 217) >> 8) as i16;
+          self.last_sample = self.concealer.next();
           *slot = self.last_sample;
         }
       }
@@ -359,6 +390,9 @@ impl MicJitterBuffer {
       self.underruns = self.underruns.saturating_add(1);
       self.started = false;
       self.rebuffering = true;
+      self.low = usize::MAX;
+      self.low_before = 0;
+      self.low_age = 0;
       if self.played_samples > self.sample_rate as u64 * PENALTY_GRACE_SECS {
         let step = self.sample_rate as usize * 4 / 1000;
         self.penalty_samples =

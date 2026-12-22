@@ -1,5 +1,6 @@
 //! The computer's side of the audio: the virtual mic and speaker, and the streams behind them.
 
+mod conceal;
 mod jitter;
 mod nodes;
 pub mod pcm;
