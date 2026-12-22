@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use sonduit_client::{MediaAction, MediaState, PairedHost, PairedHosts, Profile};
@@ -15,11 +16,18 @@ use super::controls::Controls;
 use super::link_view::{LinkView, link_view};
 use super::stream::{Stream, Tuning};
 
+/// Between attempts at opening the devices again.
+const RETRY: Duration = Duration::from_secs(1);
+
 #[derive(Default)]
 pub struct App {
   controls: Arc<Controls>,
-  /// `Some` while connected.
+  /// `Some` while the devices are open.
   stream: Mutex<Option<Stream>>,
+  /// The user asked to be connected, which stands while the devices cannot be opened.
+  wanted: AtomicBool,
+  /// When opening them again was last tried.
+  retried: Mutex<Option<Instant>>,
   /// The computer ended the last connection.
   dismissed: AtomicBool,
   tuning: Mutex<Tuning>,
@@ -33,6 +41,34 @@ impl App {
   fn stream(&self) -> MutexGuard<'_, Option<Stream>> {
     self.stream.lock().unwrap_or_else(PoisonError::into_inner)
   }
+
+  /// Ends the link: nothing opens it again but the user.
+  fn end(&self) {
+    let mut stream = self.stream();
+    self.wanted.store(false, Ordering::Relaxed);
+    stream.take();
+  }
+
+  /// Whether it is time for another attempt, which this then counts as.
+  fn retry_due(&self) -> bool {
+    let mut retried = self.retried.lock().unwrap_or_else(PoisonError::into_inner);
+    let due = retried.is_none_or(|at| at.elapsed() >= RETRY);
+    if due {
+      *retried = Some(Instant::now());
+    }
+    due
+  }
+}
+
+/// Opens the link to the selected computer into `stream`, in place of what it holds.
+fn open(app: &AppHandle, state: &App, stream: &mut Option<Stream>) -> Result<(), String> {
+  let hosts = paired_hosts(app)?;
+  let host = hosts.selected().ok_or("pair with a computer first")?;
+  // The old one lets go of the devices before the new one opens them.
+  stream.take();
+  state.dismissed.store(false, Ordering::Relaxed);
+  *stream = Some(Stream::open(host, &state.controls, state.tuning())?);
+  Ok(())
 }
 
 #[derive(Serialize)]
@@ -111,14 +147,14 @@ pub fn pair(
 ) -> Result<(), String> {
   let host = PairedHost::pair(&address, &pin, &name, key.as_deref())?;
   // The newly paired computer is selected, so a link to another one ends.
-  state.stream().take();
+  state.end();
   change_hosts(&app, |hosts| hosts.add(host))
 }
 
 /// Selects the computer to connect to, ending any link.
 #[tauri::command(async)]
 pub fn select(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), String> {
-  state.stream().take();
+  state.end();
   state.dismissed.store(false, Ordering::Relaxed);
   change_hosts(&app, |hosts| {
     hosts.select(&id);
@@ -129,7 +165,7 @@ pub fn select(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), S
 pub fn forget(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), String> {
   let hosts = paired_hosts(&app)?;
   if hosts.selected().is_some_and(|host| host.id() == id) {
-    state.stream().take();
+    state.end();
   }
   if let Some(host) = hosts.all().iter().find(|host| host.id() == id) {
     host.unpair();
@@ -139,19 +175,15 @@ pub fn forget(app: AppHandle, state: State<'_, App>, id: String) -> Result<(), S
 
 #[tauri::command(async)]
 pub fn connect(app: AppHandle, state: State<'_, App>) -> Result<(), String> {
-  let hosts = paired_hosts(&app)?;
-  let host = hosts.selected().ok_or("pair with a computer first")?;
   let mut stream = state.stream();
-  // The old one lets go of the devices before the new one opens them.
-  stream.take();
-  state.dismissed.store(false, Ordering::Relaxed);
-  *stream = Some(Stream::open(host, &state.controls, state.tuning())?);
+  open(&app, &state, &mut stream)?;
+  state.wanted.store(true, Ordering::Relaxed);
   Ok(())
 }
 
 #[tauri::command(async)]
 pub fn disconnect(state: State<'_, App>) {
-  state.stream().take();
+  state.end();
 }
 
 #[tauri::command(async)]
@@ -168,14 +200,21 @@ pub fn set_audio(
 
 #[tauri::command(async)]
 pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
-  let lost = state.stream().as_ref().is_some_and(Stream::lost);
-  if lost {
-    // Android closed the devices, as when headphones are unplugged: open them again.
-    connect(app, state.clone())?;
+  {
+    let mut stream = state.stream();
+    // Android closed the devices, as when headphones are unplugged: open them again, and keep
+    // trying if it will not give them back yet.
+    if state.wanted.load(Ordering::Relaxed)
+      && stream.as_ref().is_none_or(Stream::lost)
+      && state.retry_due()
+    {
+      // A failure is shown by the link staying down, and tried again shortly.
+      let _ = open(&app, &state, &mut stream);
+    }
   }
   let mut stats = state.stream().as_ref().map(Stream::stats);
   if stats.is_some_and(|s| s.dismissed) {
-    state.stream().take();
+    state.end();
     state.dismissed.store(true, Ordering::Relaxed);
     stats = None;
   }
@@ -184,7 +223,7 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   let speaker_level = state.controls.speaker.take_level();
   let linked = stats.is_some_and(|s| s.connected);
   Ok(Status {
-    running: stats.is_some(),
+    running: state.wanted.load(Ordering::Relaxed),
     linked,
     dismissed: state.dismissed.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
@@ -223,7 +262,8 @@ pub fn set_tuning(
     .as_mut()
     .is_some_and(|stream| !stream.retune(tuning));
   if reopen {
-    connect(app, state)?;
+    let mut stream = state.stream();
+    open(&app, &state, &mut stream)?;
   }
   Ok(())
 }
