@@ -25,7 +25,7 @@ pub fn connected_devices() -> Option<usize> {
   if answer.status != 200 {
     return None;
   }
-  let body: serde_json::Value = serde_json::from_str(&answer.body).ok()?;
+  let body: serde_json::Value = serde_json::from_slice(&answer.body).ok()?;
   let devices = body.get("devices")?.as_array()?;
   Some(
     devices
