@@ -11,6 +11,13 @@ export const takePairLink = () => bridge()?.takePairLink();
 export const showLink = (title, text, disconnect) => bridge()?.showLink(title, text, disconnect);
 export const hideLink = () => bridge()?.hideLink();
 
+/** A notification that offers to connect, also with the app closed. */
+export const showQuickConnect = (title, text, connect) => bridge()?.showQuickConnect(title, text, connect);
+export const hideQuickConnect = () => bridge()?.hideQuickConnect();
+
+/** Whether the app was opened with that notification's button, once. */
+export const takeQuickConnect = () => bridge()?.takeQuickConnect();
+
 /** While on, the app raises `sonduit:smartaudio` and `sonduit:audioevent` on the window. */
 export const watchAudio = (on) => bridge()?.watchAudio(on);
 

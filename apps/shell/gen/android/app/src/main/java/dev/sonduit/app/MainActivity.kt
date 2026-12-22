@@ -45,6 +45,21 @@ class MainActivity : TauriActivity() {
       runOnUiThread { SonduitService.stop(this@MainActivity) }
     }
 
+    /** Offers to connect from a notification, which stays when the app is closed. */
+    @JavascriptInterface
+    fun showQuickConnect(title: String, text: String, connect: String) {
+      QuickConnect.show(applicationContext, title, text, connect)
+    }
+
+    @JavascriptInterface
+    fun hideQuickConnect() {
+      QuickConnect.hide(applicationContext)
+    }
+
+    /** Whether the app was opened with the notification's button, once. */
+    @JavascriptInterface
+    fun takeQuickConnect(): Boolean = connectAsked.also { connectAsked = false }
+
     /** Reports what else the phone is doing with audio while `on`. */
     @JavascriptInterface
     fun watchAudio(on: Boolean) {
@@ -74,9 +89,18 @@ class MainActivity : TauriActivity() {
     return true
   }
 
+  /** Notes a press on the quick-connect button. Reopening from recents replays it, which is none. */
+  private fun receiveConnect(intent: Intent?): Boolean {
+    if (intent?.action != QuickConnect.ACTION) return false
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+    connectAsked = true
+    return true
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     if (receive(intent)) dispatch("sonduit:pairlink")
+    if (receiveConnect(intent)) dispatch("sonduit:quickconnect")
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -88,6 +112,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     receive(intent)
+    if (savedInstanceState == null) receiveConnect(intent)
     super.onCreate(savedInstanceState)
     // Asked up front: the audio engine is native code, which cannot ask.
     val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -116,6 +141,9 @@ class MainActivity : TauriActivity() {
 
     @Volatile
     private var pairLink = ""
+
+    @Volatile
+    private var connectAsked = false
 
     /** The notification's button: the web screen disconnects, as if tapped there. */
     fun disconnect() = dispatch("sonduit:disconnect")

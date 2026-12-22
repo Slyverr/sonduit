@@ -92,7 +92,9 @@
     "light": "Claro",
     "language": "Idioma",
     "onTop": "Siempre visible",
-    "onTopDesc": "La ventana se queda sobre las demás"
+    "onTopDesc": "La ventana se queda sobre las demás",
+    "quickConnect": "Notificación de conexión",
+    "quickConnectDesc": "Un botón Conectar en las notificaciones"
   },
   "modals": {
     "supportTitle": "Apoyar Sonduit",
@@ -102,7 +104,8 @@
   },
   "background": {
     "connected": "Conectado a {host}",
-    "connecting": "Buscando {host}…"
+    "connecting": "Buscando {host}…",
+    "quick": "Conectar con {host}"
   },
   "dock": {
     "title": "Medios del equipo",

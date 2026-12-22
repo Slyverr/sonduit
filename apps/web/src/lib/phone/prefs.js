@@ -16,6 +16,8 @@ const DEFAULTS = {
   exclusive: false,
   /** Make way for calls and other apps' audio. */
   smartAudio: true,
+  /** Offer to connect from a notification. */
+  quickConnect: false,
 };
 
 /** Reads the saved choices; anything missing or of the wrong kind keeps its default. */

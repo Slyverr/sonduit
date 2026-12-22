@@ -6,7 +6,10 @@
   import AppHeader from '$lib/components/layout/AppHeader.svelte';
   import BottomNav from '$lib/components/layout/BottomNav.svelte';
   import Page from '$lib/components/layout/Page.svelte';
+  import Card from '$lib/components/ui/Card.svelte';
   import Fab from '$lib/components/ui/Fab.svelte';
+  import SettingRow from '$lib/components/ui/SettingRow.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
   import MediaDock from '$lib/components/MediaDock.svelte';
   import AudioView from './views/phone/AudioView.svelte';
   import LiveView from './views/phone/LiveView.svelte';
@@ -16,7 +19,14 @@
   import { createBackStack } from '$lib/back.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { showsMedia } from '$lib/phone/view.js';
-  import { hideLink, showLink, takePairLink } from '$lib/native.js';
+  import {
+    hideLink,
+    hideQuickConnect,
+    showLink,
+    showQuickConnect,
+    takePairLink,
+    takeQuickConnect,
+  } from '$lib/native.js';
   import { parsePairLink } from '$lib/pairlink.js';
   import { ui } from '$lib/ui.svelte.js';
 
@@ -49,9 +59,21 @@
     ui.pairSheet = true;
   }
 
+  function quickConnect() {
+    if (takeQuickConnect()) link.connect();
+  }
+
   onMount(() => {
     openPairLink();
-    return link.start();
+    const stop = link.start();
+    quickConnect();
+    return stop;
+  });
+
+  $effect(() => {
+    if (!link.prefs.quickConnect || !link.host || link.state !== 'disconnected') return hideQuickConnect();
+    const text = $t('background.quick', { values: { host: link.host } });
+    showQuickConnect($t('app.name'), text, $t('common.connect'));
   });
 
   $effect(() => {
@@ -75,6 +97,7 @@
   onpopstate={back.popped}
   onsonduit:disconnect={() => link.disconnect()}
   onsonduit:pairlink={openPairLink}
+  onsonduit:quickconnect={quickConnect}
   onsonduit:smartaudio={(event) => link.heard(event.detail)}
   onsonduit:audioevent={(event) => link.audioEvent(event.detail)}
 />
@@ -92,7 +115,13 @@
     {:else if activeTab === 'audio'}
       <AudioView />
     {:else}
-      <SettingsView />
+      <SettingsView>
+        <Card class="card-list">
+          <SettingRow toggle title={$t('settings.quickConnect')} desc={$t('settings.quickConnectDesc')}>
+            <Switch bind:checked={link.prefs.quickConnect} onCheckedChange={() => link.apply()} />
+          </SettingRow>
+        </Card>
+      </SettingsView>
     {/if}
   </Page>
 

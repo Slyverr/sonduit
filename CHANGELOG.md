@@ -32,5 +32,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   turns its speaker off when headphones are unplugged. It can be switched off.
 - The phone can pair with several computers and connect to the one you pick; a computer that asks
   is picked for you.
+- An optional notification on the phone connects with one tap, also when the app is closed.
 - The app has Live, Devices, Audio and Settings screens with level meters, a volume for each direction, a
   sideways layout, light and dark themes, and English, French, Spanish and Arabic.
