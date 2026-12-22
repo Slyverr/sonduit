@@ -1,20 +1,68 @@
-{ ... }: {
-  perSystem = { pkgs, ... }: {
-    devShells.default = pkgs.mkShell {
-      packages = with pkgs; [
-        rustc
-        cargo
-        rustfmt
-        clippy
-        rust-analyzer
-        bun
-        # The host links against PipeWire and drives it with its tools.
-        pkg-config
-        rustPlatform.bindgenHook
-        pipewire
-      ];
+{ inputs, ... }: {
+  perSystem = { pkgs, system, ... }:
+    let
+      # The Android SDK is unfree and needs its license accepted, so it gets its own nixpkgs.
+      androidPkgs = import inputs.nixpkgs {
+        inherit system;
+        config = {
+          allowUnfree = true;
+          android_sdk.accept_license = true;
+        };
+      };
+      ndkVersion = "27.0.12077973";
+      buildToolsVersion = "36.0.0";
+      androidSdk = (androidPkgs.androidenv.composeAndroidPackages {
+        buildToolsVersions = [ buildToolsVersion ];
+        platformVersions = [ "36" ];
+        includeNDK = true;
+        ndkVersions = [ ndkVersion ];
+      }).androidsdk;
+    in
+    {
+      devShells.default = pkgs.mkShell {
+        packages = with pkgs; [
+          rustc
+          cargo
+          rustfmt
+          clippy
+          rust-analyzer
+          bun
+          # The host links against PipeWire and drives it with its tools.
+          pkg-config
+          rustPlatform.bindgenHook
+          pipewire
+        ];
 
-      RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
+        RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
+      };
+
+      # For the phone app: `nix develop .#android`.
+      devShells.android = androidPkgs.mkShell {
+        packages = with androidPkgs; [
+          # rustup rather than nixpkgs' Rust: it provides the Android targets' standard libraries.
+          rustup
+          cargo-tauri
+          bun
+          jdk17
+          androidSdk
+        ];
+
+        shellHook = ''
+          export ANDROID_HOME="${androidSdk}/libexec/android-sdk"
+          export NDK_HOME="$ANDROID_HOME/ndk/${ndkVersion}"
+          export JAVA_HOME="${androidPkgs.jdk17}"
+          # Gradle's downloaded aapt2 is a generic Linux binary, which does not run on NixOS.
+          export GRADLE_OPTS="-Dorg.gradle.project.android.aapt2FromMavenOverride=$ANDROID_HOME/build-tools/${buildToolsVersion}/aapt2"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          # The NDK's compilers, so plain `cargo clippy --target aarch64-linux-android` works.
+          ndk_bin="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$ndk_bin/aarch64-linux-android24-clang"
+          export CXX_aarch64_linux_android="$ndk_bin/aarch64-linux-android24-clang++"
+          export AR_aarch64_linux_android="$ndk_bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          rustup show active-toolchain >/dev/null 2>&1 || rustup default stable
+          rustup target add aarch64-linux-android x86_64-linux-android
+        '';
+      };
     };
-  };
 }
