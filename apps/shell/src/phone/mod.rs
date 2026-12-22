@@ -17,6 +17,7 @@ pub fn run() {
       commands::disconnect,
       commands::set_audio,
       commands::status,
+      commands::media,
     ])
     .run(tauri::generate_context!())
     .expect("the app cannot start");

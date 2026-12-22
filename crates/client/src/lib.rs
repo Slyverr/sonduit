@@ -21,6 +21,8 @@ use std::thread::{self, JoinHandle, Thread};
 
 use sonduit_dsp::playout::Playout;
 use sonduit_dsp::ring::{Producer, ring};
+use sonduit_link::media::encode_action;
+pub use sonduit_link::media::{MediaAction, MediaState, NowPlaying};
 use sonduit_link::packet::SAMPLE_RATE;
 use sonduit_link::session::Pairing;
 use sonduit_tune::max_cap_for;
@@ -93,6 +95,25 @@ impl Client {
 
   pub fn stats(&self) -> Stats {
     self.shared.stats()
+  }
+
+  /// What the computer says is playing, once it has.
+  pub fn media(&self) -> Option<MediaState> {
+    self.shared.media()
+  }
+
+  /// Presses a media button on the computer.
+  pub fn press(&self, action: MediaAction) {
+    let Some(connection) = self.shared.connection() else {
+      return;
+    };
+    let (mut plain, mut frame) = (Vec::new(), Vec::new());
+    encode_action(action, &mut plain);
+    connection.session.seal_ctrl(&plain, &mut frame);
+    // Sent twice, as nothing answers: the host takes the same frame only once.
+    for _ in 0..2 {
+      let _ = connection.socket.send(&frame);
+    }
   }
 }
 

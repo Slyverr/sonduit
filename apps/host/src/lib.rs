@@ -3,6 +3,7 @@
 pub mod addresses;
 pub mod audio;
 pub mod client;
+pub mod media;
 pub mod security;
 pub mod server;
 pub mod stats;

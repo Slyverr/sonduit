@@ -10,12 +10,13 @@
   import GainSlider from '$lib/components/ui/GainSlider.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import InfoPopover from '$lib/components/ui/InfoPopover.svelte';
+  import MediaDock from '$lib/components/MediaDock.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { dur, easing, DURATION } from '$lib/motion.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { GAIN_MAX } from '$lib/phone/prefs.js';
-  import { meter } from '$lib/phone/view.js';
+  import { meter, showsMedia } from '$lib/phone/view.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
   let { onOpenDevices } = $props();
@@ -162,5 +163,9 @@
         </button>
       </div>
     </Card>
+
+    {#if showsMedia(link.state, link.status.media)}
+      <MediaDock inline media={link.status.media} onAction={(action) => link.pressMedia(action)} />
+    {/if}
   {/if}
 </div>

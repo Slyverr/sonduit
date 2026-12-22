@@ -8,6 +8,7 @@ export const forget = () => invoke('forget');
 export const connect = () => invoke('connect');
 export const disconnect = () => invoke('disconnect');
 export const status = () => invoke('status');
+export const media = (action) => invoke('media', { action });
 export const setAudio = (microphone, speaker, microphoneGain, speakerGain) =>
   invoke('set_audio', { microphone, speaker, microphoneGain, speakerGain });
 

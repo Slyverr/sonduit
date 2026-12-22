@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use sonduit_dsp::ring::Producer;
 use sonduit_link::fec::FecPolicy;
+use sonduit_link::media::decode_state;
 use sonduit_link::packet::{self, Direction, parse_audio};
 use sonduit_link::session::{FRAME_ACCEPT, Hello, Pairing, ReplayWindow};
 use sonduit_link::socket;
@@ -205,6 +206,8 @@ impl Receiver {
     if opened.control {
       if opened.plain.first() == Some(&packet::DISCONNECT) {
         self.shared.dismiss();
+      } else if let Some(media) = decode_state(opened.plain) {
+        self.shared.set_media(Some(media));
       } else if let Some((now_us, lost)) = self.monitor.on_pong(opened.plain) {
         let redundant = self.redundancy.update(now_us, lost);
         self.shared.redundant.store(redundant, Ordering::Relaxed);

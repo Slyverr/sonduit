@@ -4,6 +4,7 @@ use std::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
+use sonduit_link::media::MediaState;
 use sonduit_link::session::Session;
 use sonduit_link::wire::LinkReport;
 
@@ -45,6 +46,8 @@ pub(crate) struct Shared {
   pub connected: AtomicBool,
   pub dismissed: AtomicBool,
   measured: Mutex<Stats>,
+  /// What the computer last said is playing.
+  media: Mutex<Option<MediaState>>,
 }
 
 impl Default for Shared {
@@ -60,6 +63,7 @@ impl Default for Shared {
       connected: AtomicBool::new(false),
       dismissed: AtomicBool::new(false),
       measured: Mutex::default(),
+      media: Mutex::default(),
     }
   }
 }
@@ -82,6 +86,7 @@ impl Shared {
     self.dismissed.store(true, Ordering::Relaxed);
     self.connected.store(false, Ordering::Relaxed);
     self.set_connection(None);
+    self.set_media(None);
   }
 
   fn set_connection(&self, connection: Option<Arc<Connection>>) {
@@ -89,6 +94,18 @@ impl Shared {
       .connection
       .write()
       .unwrap_or_else(PoisonError::into_inner) = connection;
+  }
+
+  pub fn media(&self) -> Option<MediaState> {
+    self
+      .media
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .clone()
+  }
+
+  pub fn set_media(&self, media: Option<MediaState>) {
+    *self.media.lock().unwrap_or_else(PoisonError::into_inner) = media;
   }
 
   pub fn measured(&self, stats: Stats) {

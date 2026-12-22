@@ -11,6 +11,7 @@ const IDLE = {
   roundTripMs: 0,
   microphoneLevel: 0,
   speakerLevel: 0,
+  media: null,
 };
 
 class PhoneLink {
@@ -55,6 +56,10 @@ class PhoneLink {
     this.error = '';
     await this.#run(shell.disconnect);
     await this.#refresh();
+  }
+
+  async pressMedia(action) {
+    await this.#run(() => shell.media(action));
   }
 
   async forget() {

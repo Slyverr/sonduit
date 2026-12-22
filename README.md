@@ -10,7 +10,8 @@ prebuilt downloads yet: you build both parts from source.
 ### On the computer
 
 Building takes a recent [Rust](https://rustup.rs) toolchain, `pkg-config`, libclang and PipeWire's
-development headers. If you use [Nix](https://nixos.org) with flakes, `nix develop` provides them.
+development headers, and [playerctl](https://github.com/altdesktop/playerctl) lets phones see and
+control what is playing. If you use [Nix](https://nixos.org) with flakes, `nix develop` provides them.
 
 ```sh
 cargo run --release -- serve          # keep it running

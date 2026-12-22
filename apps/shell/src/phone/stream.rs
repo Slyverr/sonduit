@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use sonduit_client::{Client, PairedHost, Stats};
+use sonduit_client::{Client, MediaAction, MediaState, PairedHost, Stats};
 
 use super::audio::Devices;
 use super::controls::Controls;
@@ -22,6 +22,14 @@ impl Stream {
 
   pub fn stats(&self) -> Stats {
     self.client.stats()
+  }
+
+  pub fn media(&self) -> Option<MediaState> {
+    self.client.media()
+  }
+
+  pub fn press(&self, action: MediaAction) {
+    self.client.press(action);
   }
 
   /// A device was taken away.

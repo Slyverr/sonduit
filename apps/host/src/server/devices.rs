@@ -25,6 +25,8 @@ pub(super) async fn list(_: ThisComputer, State(context): State<Arc<Context>>) -
         },
         allow_mic: p.allow_mic,
         allow_speaker: p.allow_speaker,
+        allow_media: p.allow_media,
+        show_now_playing: p.show_now_playing,
         mic_gain: p.mic_gain,
         speaker_gain: p.speaker_gain,
         mic_level: link.map_or(0.0, |id| context.stats.mic_level(&id)),
@@ -45,6 +47,8 @@ pub(super) async fn change(
   let found = context.store_mut().change(&id, |device| {
     device.allow_mic = changes.allow_mic.unwrap_or(device.allow_mic);
     device.allow_speaker = changes.allow_speaker.unwrap_or(device.allow_speaker);
+    device.allow_media = changes.allow_media.unwrap_or(device.allow_media);
+    device.show_now_playing = changes.show_now_playing.unwrap_or(device.show_now_playing);
     device.mic_gain = changes.mic_gain.unwrap_or(device.mic_gain);
     device.speaker_gain = changes.speaker_gain.unwrap_or(device.speaker_gain);
   });

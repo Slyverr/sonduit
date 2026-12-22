@@ -96,15 +96,22 @@
   display: none;
 }
 
+/* The media card inside a page is for a phone held sideways (below). */
+.media-inline {
+  display: none;
+}
+
 /*
  * Phone held sideways: little height, plenty of width. The tabs become a side rail that also carries
- * the logo and Support, the header row goes away and pages use two columns. `has-rail` = the phone.
+ * the logo and Support, the header row goes away, pages use two columns, and the media card sits in
+ * the Live page. `has-rail` = the phone.
  */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) {
   .app-frame.has-rail {
     flex-direction: row;
   }
-  .has-rail > .app-top {
+  .has-rail > .app-top,
+  .has-rail > .app-dock {
     display: none;
   }
   .has-rail > .nav-bar {
@@ -148,9 +155,14 @@
     order: 1;
   }
 
-  /* Live: the channels are the right column. */
+  /* Live: the channels are the right column; the media card goes under the connection. */
   .has-rail .stack > .live-channels {
     grid-row: span 2;
+  }
+  .has-rail .stack > .media-inline {
+    display: block;
+    grid-column: 1;
+    order: 0;
   }
   /* The rail is beside the page, not under it. */
   .has-rail .fab-anchor {

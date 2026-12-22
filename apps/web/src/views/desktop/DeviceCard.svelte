@@ -6,6 +6,8 @@
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
   import GainSlider from '$lib/components/ui/GainSlider.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
+  import SettingRow from '$lib/components/ui/SettingRow.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
   import { statusKey, statusTone } from '$lib/utils.js';
@@ -89,4 +91,11 @@
       </div>
     {/if}
   </div>
+
+  <SettingRow title={$t('devices.allowMedia')} desc={$t('devices.allowMediaDesc')} toggle>
+    <Switch checked={device.allowMedia} onCheckedChange={(on) => change({ allowMedia: on })} />
+  </SettingRow>
+  <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
+    <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
+  </SettingRow>
 </Card>

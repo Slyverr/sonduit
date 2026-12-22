@@ -29,6 +29,12 @@ pub struct TrustedPeer {
   pub allow_mic: bool,
   #[serde(default = "yes")]
   pub allow_speaker: bool,
+  /// Whether its media buttons work.
+  #[serde(default = "yes")]
+  pub allow_media: bool,
+  /// Whether it is told what is playing.
+  #[serde(default = "yes")]
+  pub show_now_playing: bool,
   /// Volume applied to this device's microphone before it reaches apps.
   #[serde(default = "unity")]
   pub mic_gain: f32,
@@ -240,6 +246,8 @@ impl SecurityStore {
       token: hex::encode(keys::random::<32>()),
       allow_mic: true,
       allow_speaker: true,
+      allow_media: true,
+      show_now_playing: true,
       mic_gain: 1.0,
       speaker_gain: 1.0,
       last_seen_unix: unix_now(),
