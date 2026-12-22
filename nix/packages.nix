@@ -8,9 +8,9 @@
       cargoLock.lockFile = ../Cargo.lock;
       nativeBuildInputs = with pkgs; [ pkg-config rustPlatform.bindgenHook makeWrapper ];
       buildInputs = [ pkgs.pipewire ];
-      # The host creates its devices with pw-cli and pw-link.
+      # The host creates its devices with pw-cli and pw-link, and lists its addresses with ip.
       postInstall = ''
-        wrapProgram $out/bin/sonduit --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.pipewire ]}
+        wrapProgram $out/bin/sonduit --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.pipewire pkgs.iproute2 ]}
       '';
       meta = {
         license = pkgs.lib.licenses.gpl3Plus;

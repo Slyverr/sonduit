@@ -1,0 +1,315 @@
+//! The host's identity and the devices it trusts, kept in one file only its owner can read.
+
+use std::collections::HashMap;
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use sonduit_link::keys;
+use sonduit_link::session::Pairing;
+use subtle::ConstantTimeEq;
+use x25519_dalek::{PublicKey, StaticSecret};
+
+/// Wrong PINs accepted before the pairing window closes.
+const MAX_PIN_ATTEMPTS: u8 = 5;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrustedPeer {
+  /// Start of the hash of the device's public key.
+  pub id: String,
+  pub name: String,
+  /// Hex X25519 public key.
+  pub pub_key: String,
+  /// Hex random token the device presents on the control channel.
+  pub token: String,
+  #[serde(default = "yes")]
+  pub allow_mic: bool,
+  #[serde(default = "yes")]
+  pub allow_speaker: bool,
+  /// Volume applied to this device's microphone before it reaches apps.
+  #[serde(default = "unity")]
+  pub mic_gain: f32,
+  /// Volume applied to the sound sent to this device.
+  #[serde(default = "unity")]
+  pub speaker_gain: f32,
+  #[serde(default)]
+  pub last_seen_unix: u64,
+}
+
+fn yes() -> bool {
+  true
+}
+
+fn unity() -> f32 {
+  1.0
+}
+
+#[derive(Serialize, Deserialize)]
+struct StateFile {
+  identity_secret: String,
+  #[serde(default)]
+  trusted_peers: Vec<TrustedPeer>,
+}
+
+struct PairingWindow {
+  pin: String,
+  expires_at: Instant,
+  failed: u8,
+}
+
+/// Why a device could not pair.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairError {
+  Closed,
+  WrongPin,
+  TooManyAttempts,
+  BadKey,
+}
+
+impl std::fmt::Display for PairError {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.write_str(match self {
+      PairError::Closed => "pairing is not open: run `sonduit pair` on the computer",
+      PairError::WrongPin => "wrong PIN",
+      PairError::TooManyAttempts => "too many wrong PINs: pairing closed",
+      PairError::BadKey => "invalid device key",
+    })
+  }
+}
+
+pub struct SecurityStore {
+  /// `None` keeps everything in memory.
+  path: Option<PathBuf>,
+  secret: StaticSecret,
+  peers: HashMap<String, TrustedPeer>,
+  pairings: HashMap<[u8; 8], Pairing>,
+  window: Option<PairingWindow>,
+  /// Who paired during the latest window.
+  last_paired: Option<String>,
+}
+
+impl SecurityStore {
+  fn with_secret(path: Option<PathBuf>, secret: [u8; 32]) -> Self {
+    Self {
+      path,
+      secret: StaticSecret::from(secret),
+      peers: HashMap::new(),
+      pairings: HashMap::new(),
+      window: None,
+      last_paired: None,
+    }
+  }
+
+  /// A new identity that is never written to disk.
+  pub fn in_memory() -> Self {
+    Self::with_secret(None, keys::random())
+  }
+
+  /// Reads the state file, or creates it with a new identity when there is none. A file that
+  /// cannot be read or parsed is an error: replacing it would silently unpair every device.
+  pub fn load(path: PathBuf) -> Result<Self, String> {
+    let text = match std::fs::read_to_string(&path) {
+      Ok(text) => text,
+      Err(e) if e.kind() == ErrorKind::NotFound => {
+        let store = Self::with_secret(Some(path), keys::random());
+        store.save()?;
+        return Ok(store);
+      }
+      Err(e) => return Err(format!("could not read {}: {e}", path.display())),
+    };
+    let damaged = |what: &str| {
+      format!(
+        "{} is damaged ({what}); move it away to start over",
+        path.display()
+      )
+    };
+    let file: StateFile = serde_json::from_str(&text).map_err(|e| damaged(&e.to_string()))?;
+    let secret = keys::from_hex(&file.identity_secret).ok_or_else(|| damaged("identity key"))?;
+    let mut store = Self::with_secret(Some(path.clone()), secret);
+    for peer in file.trusted_peers {
+      let pairing = store
+        .derive_pairing(&peer.pub_key)
+        .ok_or_else(|| damaged("device key"))?;
+      store.pairings.insert(pairing.peer_id(), pairing);
+      store.peers.insert(peer.id.clone(), peer);
+    }
+    Ok(store)
+  }
+
+  /// `$XDG_CONFIG_HOME/sonduit/state.json`, or under `~/.config`.
+  pub fn default_path() -> Result<PathBuf, String> {
+    let set = |name| {
+      std::env::var_os(name)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+    };
+    set("XDG_CONFIG_HOME")
+      .or_else(|| set("HOME").map(|home| home.join(".config")))
+      .map(|config| config.join("sonduit").join("state.json"))
+      .ok_or_else(|| "neither XDG_CONFIG_HOME nor HOME is set".to_string())
+  }
+
+  fn save(&self) -> Result<(), String> {
+    let Some(path) = &self.path else {
+      return Ok(());
+    };
+    let mut trusted_peers: Vec<_> = self.peers.values().cloned().collect();
+    trusted_peers.sort_by(|a, b| a.id.cmp(&b.id));
+    let file = StateFile {
+      identity_secret: hex::encode(self.secret.to_bytes()),
+      trusted_peers,
+    };
+    serde_json::to_vec_pretty(&file)
+      .map_err(std::io::Error::from)
+      .and_then(|json| write_private(path, &json))
+      .map_err(|e| format!("could not save {}: {e}", path.display()))
+  }
+
+  fn save_or_warn(&self) {
+    if let Err(e) = self.save() {
+      tracing::warn!("{e}");
+    }
+  }
+
+  fn derive_pairing(&self, peer_pub_hex: &str) -> Option<Pairing> {
+    Pairing::for_host(&self.secret, keys::from_hex(peer_pub_hex)?)
+  }
+
+  pub fn public_key_hex(&self) -> String {
+    hex::encode(PublicKey::from(&self.secret).to_bytes())
+  }
+
+  pub fn device_id(&self) -> String {
+    device_id(&PublicKey::from(&self.secret).to_bytes())
+  }
+
+  /// Opens pairing for `ttl` and returns the six-digit PIN a device must present.
+  pub fn open_pairing(&mut self, ttl: Duration) -> String {
+    let pin = format!("{:06}", u32::from_le_bytes(keys::random()) % 1_000_000);
+    self.window = Some(PairingWindow {
+      pin: pin.clone(),
+      expires_at: Instant::now() + ttl,
+      failed: 0,
+    });
+    self.last_paired = None;
+    pin
+  }
+
+  pub fn is_pairing_open(&self) -> bool {
+    self
+      .window
+      .as_ref()
+      .is_some_and(|w| Instant::now() < w.expires_at)
+  }
+
+  /// Trusts the device holding `peer_pub_hex`, if it knows the PIN. The window closes on success.
+  pub fn pair(
+    &mut self,
+    pin: &str,
+    name: &str,
+    peer_pub_hex: &str,
+  ) -> Result<TrustedPeer, PairError> {
+    if !self.is_pairing_open() {
+      self.window = None;
+    }
+    let window = self.window.as_mut().ok_or(PairError::Closed)?;
+    if !bool::from(pin.trim().as_bytes().ct_eq(window.pin.as_bytes())) {
+      window.failed += 1;
+      if window.failed < MAX_PIN_ATTEMPTS {
+        return Err(PairError::WrongPin);
+      }
+      self.window = None;
+      return Err(PairError::TooManyAttempts);
+    }
+    let public = keys::from_hex(peer_pub_hex).ok_or(PairError::BadKey)?;
+    let pairing = Pairing::for_host(&self.secret, public).ok_or(PairError::BadKey)?;
+    self.window = None;
+
+    let name: String = name.trim().chars().take(40).collect();
+    let peer = TrustedPeer {
+      id: device_id(&public),
+      name: if name.is_empty() {
+        "Paired device".to_string()
+      } else {
+        name
+      },
+      pub_key: hex::encode(public),
+      token: hex::encode(keys::random::<32>()),
+      allow_mic: true,
+      allow_speaker: true,
+      mic_gain: 1.0,
+      speaker_gain: 1.0,
+      last_seen_unix: unix_now(),
+    };
+    self.pairings.insert(pairing.peer_id(), pairing);
+    self.peers.insert(peer.id.clone(), peer.clone());
+    self.last_paired = Some(peer.id.clone());
+    self.save_or_warn();
+    Ok(peer)
+  }
+
+  /// The device that paired since pairing was last opened.
+  pub fn last_paired(&self) -> Option<&TrustedPeer> {
+    self.peers.get(self.last_paired.as_ref()?)
+  }
+
+  pub fn peers(&self) -> impl Iterator<Item = &TrustedPeer> {
+    self.peers.values()
+  }
+
+  pub fn peer(&self, id: &str) -> Option<&TrustedPeer> {
+    self.peers.get(id)
+  }
+
+  /// The key material of a paired device, by the id it sends in its `HELLO`.
+  pub fn pairing(&self, id: &[u8; 8]) -> Option<&Pairing> {
+    self.pairings.get(id)
+  }
+
+  /// Stops trusting a device. `false` when there was none with this id.
+  pub fn forget(&mut self, id: &str) -> bool {
+    let Some(peer) = self.peers.remove(id) else {
+      return false;
+    };
+    if let Some(public) = keys::from_hex(&peer.pub_key) {
+      self
+        .pairings
+        .remove(&sonduit_link::session::peer_id(&public));
+    }
+    self.save_or_warn();
+    true
+  }
+
+  /// Notes that a device was just heard from. Written to disk with the next change.
+  pub fn mark_seen(&mut self, id: &str) {
+    if let Some(peer) = self.peers.get_mut(id) {
+      peer.last_seen_unix = unix_now();
+    }
+  }
+}
+
+fn device_id(public: &[u8; 32]) -> String {
+  hex::encode(&Sha256::digest(public)[..8])
+}
+
+/// Replaces `path` in one step with a file only its owner can read: it holds the host's private
+/// key and every device token.
+fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+  if let Some(parent) = path.parent() {
+    std::fs::create_dir_all(parent)?;
+  }
+  let tmp = path.with_extension("tmp");
+  let mut options = std::fs::OpenOptions::new();
+  options.write(true).create(true).truncate(true).mode(0o600);
+  options.open(&tmp)?.write_all(bytes)?;
+  std::fs::rename(&tmp, path)
+}
+
+fn unix_now() -> u64 {
+  SystemTime::now()
+    .duration_since(UNIX_EPOCH)
+    .map_or(0, |d| d.as_secs())
+}

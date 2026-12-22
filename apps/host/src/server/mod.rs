@@ -1,0 +1,107 @@
+//! The HTTP side: pairing and the list of trusted devices.
+
+pub mod api;
+mod devices;
+pub mod guard;
+mod pairing;
+
+use std::net::SocketAddr;
+use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
+
+use axum::extract::{ConnectInfo, FromRequestParts, State};
+use axum::http::StatusCode;
+use axum::http::request::Parts;
+use axum::middleware;
+use axum::response::{IntoResponse, Json, Response};
+use axum::routing::{delete, get, post};
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
+
+use crate::security::SecurityStore;
+
+/// What the request handlers share.
+pub struct Context {
+  pub security: Arc<RwLock<SecurityStore>>,
+  /// Name this computer shows to devices.
+  pub name: String,
+  /// Told the id of a device that is no longer trusted.
+  pub forgotten: broadcast::Sender<String>,
+}
+
+impl Context {
+  fn store(&self) -> RwLockReadGuard<'_, SecurityStore> {
+    self
+      .security
+      .read()
+      .expect("the trust store lock is never poisoned")
+  }
+
+  fn store_mut(&self) -> RwLockWriteGuard<'_, SecurityStore> {
+    self
+      .security
+      .write()
+      .expect("the trust store lock is never poisoned")
+  }
+}
+
+/// Serves the API on `listener` until `shutdown` resolves.
+pub async fn serve(
+  listener: TcpListener,
+  context: Context,
+  allow_hosts: Vec<String>,
+  shutdown: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
+  let app = axum::Router::new()
+    .route("/api/health", get(health))
+    .route("/api/pair/start", post(pairing::start))
+    .route("/api/pair/status", get(pairing::status))
+    .route("/api/pair/complete", post(pairing::complete))
+    .route("/api/devices", get(devices::list))
+    .route("/api/devices/{id}", delete(devices::forget))
+    .layer(middleware::from_fn_with_state(
+      Arc::new(allow_hosts),
+      guard::check,
+    ))
+    .with_state(Arc::new(context));
+  axum::serve(
+    listener,
+    app.into_make_service_with_connect_info::<SocketAddr>(),
+  )
+  .with_graceful_shutdown(shutdown)
+  .await
+}
+
+async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
+  Json(api::Health {
+    name: context.name.clone(),
+    device_id: context.store().device_id(),
+    version: env!("CARGO_PKG_VERSION").to_string(),
+  })
+}
+
+fn refuse(status: StatusCode, error: impl ToString) -> Response {
+  (
+    status,
+    Json(api::ApiError {
+      error: error.to_string(),
+    }),
+  )
+    .into_response()
+}
+
+/// Extractor for requests that only this computer may make.
+struct ThisComputer;
+
+impl<S: Send + Sync> FromRequestParts<S> for ThisComputer {
+  type Rejection = Response;
+
+  async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Response> {
+    match parts.extensions.get::<ConnectInfo<SocketAddr>>() {
+      Some(ConnectInfo(from)) if from.ip().is_loopback() => Ok(Self),
+      _ => Err(refuse(
+        StatusCode::FORBIDDEN,
+        "only this computer may do that",
+      )),
+    }
+  }
+}

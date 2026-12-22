@@ -12,3 +12,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `sonduit serve` gives the computer a "Sonduit Mic" microphone that apps can record from, and picks
   up the computer's sound for the phone.
+- `sonduit pair` pairs a phone with a six-digit PIN; `sonduit devices` and `sonduit forget` manage
+  the paired devices.

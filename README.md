@@ -10,6 +10,7 @@ Sonduit runs on Linux with PipeWire. Building it takes a recent [Rust](https://r
 
 ```sh
 cargo run -- serve                                 # host
+cargo run -- pair                                  # pair a phone (in another terminal)
 cd apps/web && bun install && bun run dev          # web UI
 ```
 
