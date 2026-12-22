@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - A late packet from the phone's microphone is covered smoothly instead of clicking into silence,
-  and audio arriving in a bunch is no longer sped up.
+  and packets that only bunch up, without leaving a gap, are no longer sped up.
 - The phone keeps trying when Android takes its microphone or speaker away, instead of leaving the
   link down, and says that this is why it is still connecting.
 - Smart audio no longer pauses the microphone because another app's recording was silenced.
