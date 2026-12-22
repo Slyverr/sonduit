@@ -32,14 +32,16 @@
     "speaker": "Haut-parleur",
     "gain": "Gain",
     "volume": "Volume",
-    "controls": "Réglages",
+    "controls": "Commandes",
     "hideControls": "Masquer les réglages",
     "resetGain": "Réinitialiser à 1,0x",
     "phone": "Téléphone",
     "pairBody": "Lancez « sonduit pair » sur l’ordinateur, puis saisissez ici le code à 6 chiffres.",
     "dismissedHint": "Déconnecté par l’ordinateur",
     "ms": "{v} ms",
-    "askedHint": "L’ordinateur demande à se connecter"
+    "askedHint": "L’ordinateur demande à se connecter",
+    "blocked": "Bloqué par l’ordinateur",
+    "noAnswerHint": "Sans réponse · vérifiez ou réassociez"
   },
   "devices": {
     "noDesktops": "Aucun ordinateur associé",
@@ -72,7 +74,10 @@
     "codeAlt": "Code d’appairage",
     "asked": "Demandé",
     "pairedDesktops": "Ordinateurs associés",
-    "linkConfirmBody": "S’associer à cet ordinateur ? Continuez seulement si vous venez de scanner le code de votre propre PC."
+    "linkConfirmBody": "S’associer à cet ordinateur ? Continuez seulement si vous venez de scanner le code de votre propre PC.",
+    "forgetTitle": "Oublier {name} ?",
+    "forgetBody": "Il faudra l’associer à nouveau.",
+    "forget": "Oublier"
   },
   "desktop": {
     "hostActive": "Hôte actif",
@@ -94,7 +99,9 @@
     "onTop": "Toujours au premier plan",
     "onTopDesc": "La fenêtre reste au-dessus des autres",
     "quickConnect": "Notification de connexion",
-    "quickConnectDesc": "Un bouton Connecter dans les notifications"
+    "quickConnectDesc": "Un bouton Connecter dans les notifications",
+    "meters": "Vumètres",
+    "metersDesc": "Barres animées · désactivez pour l’autonomie"
   },
   "modals": {
     "supportTitle": "Soutenir Sonduit",

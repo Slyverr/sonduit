@@ -10,6 +10,7 @@
   import Switch from '$lib/components/ui/Switch.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
+  import { ui } from '$lib/ui.svelte.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
   let { device } = $props();
@@ -50,7 +51,7 @@
         title={$t('devices.forgetDevice')}
         aria-label={$t('devices.forgetNamed', { values: { name: device.name } })}
         class="text-muted-foreground hover:text-destructive"
-        onclick={() => host.forget(device.id)}
+        onclick={() => (ui.forget = { name: device.name, run: () => host.forget(device.id) })}
       >
         <Trash2 class="w-4 h-4" />
       </Button>

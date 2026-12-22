@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import PhoneApp from './PhoneApp.svelte';
   import DesktopApp from './DesktopApp.svelte';
+  import ForgetDialog from './modals/ForgetDialog.svelte';
   import SupportModal from './modals/SupportModal.svelte';
   import { setupI18n } from '$lib/i18n/index.js';
   import { initTheme } from '$lib/theme.svelte.js';
@@ -23,3 +24,4 @@
   <DesktopApp />
 {/if}
 <SupportModal />
+<ForgetDialog />

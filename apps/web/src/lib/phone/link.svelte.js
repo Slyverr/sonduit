@@ -19,6 +19,10 @@ const IDLE = {
 };
 
 const withCover = coverCache(shell.cover);
+const NO_ANSWER_MS = 8000;
+/** Between looks at the link: fast enough for moving bars, or for what else changes. */
+const METERING_MS = 80;
+const WATCHING_MS = 400;
 
 class PhoneLink {
   /** The paired computers and the selected one's id, undefined until known. */
@@ -32,14 +36,21 @@ class PhoneLink {
   /** The computer has asked this phone to connect. */
   asked = $state(false);
   state = $derived(connectionState(this.status, this.opening));
+  /** What the computer has switched off for this phone. */
+  micBlocked = $derived(Boolean(this.status.media?.micBlocked));
+  speakerBlocked = $derived(Boolean(this.status.media?.speakerBlocked));
+  /** Connecting for so long that the computer is probably not going to answer. */
+  unanswered = $state(false);
+  #connectingSince = 0;
   /** What else the phone is doing with audio, as smart audio last heard. */
   smart = $state(SMART_IDLE);
   /** A message about something that just happened, shown for a while. */
   flash = $state('');
   /** Why audio is paused or lowered, as message keys. */
   notices = $derived([
+    ...(this.unanswered ? ['live.noAnswerHint'] : []),
     ...(this.flash ? [this.flash] : []),
-    ...(this.state === 'connected' ? smartNotices(this.smart, this.prefs) : []),
+    ...(this.state === 'connected' ? smartNotices(this.smart, this.#allowedSwitches()) : []),
   ]);
   #flashTimer;
 
@@ -52,7 +63,10 @@ class PhoneLink {
     // devices Android has taken away, so it keeps running, slowly, the rest of the time.
     const watching = poll(
       () => this.#refresh(),
-      () => (this.status.running && document.visibilityState === 'visible' ? 80 : 1000)
+      () => {
+        if (!this.status.running || document.visibilityState !== 'visible') return 1000;
+        return this.prefs.meters ? METERING_MS : WATCHING_MS;
+      }
     );
     // While the app is on screen and idle, the computer is told it could ask for a connection.
     const announcing = poll(
@@ -65,10 +79,17 @@ class PhoneLink {
     };
   }
 
+  /** The switches as far as the computer lets them count, so nothing explains a blocked one twice. */
+  #allowedSwitches() {
+    const { micEnabled, spkEnabled } = this.prefs;
+    return { micEnabled: micEnabled && !this.micBlocked, spkEnabled: spkEnabled && !this.speakerBlocked };
+  }
+
   /** Saves the channel switches and volumes and hands them to the audio engine. */
   apply() {
     savePrefs(localStorage, this.prefs);
-    const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.smart);
+    const blocked = { mic: this.micBlocked, speaker: this.speakerBlocked };
+    const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.smart, blocked);
     return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
   }
 
@@ -179,8 +200,17 @@ class PhoneLink {
   async #refresh() {
     await this.#run(async () => {
       const status = await shell.status();
+      const blocked = `${this.micBlocked} ${this.speakerBlocked}`;
       this.status = { ...status, media: withCover(status.media) };
+      if (blocked !== `${this.micBlocked} ${this.speakerBlocked}`) this.apply();
+      this.#watchForAnswer();
     });
+  }
+
+  #watchForAnswer() {
+    if (this.state !== 'connecting') this.#connectingSince = 0;
+    else this.#connectingSince ||= Date.now();
+    this.unanswered = this.#connectingSince > 0 && Date.now() - this.#connectingSince > NO_ANSWER_MS;
   }
 
   async #run(action) {

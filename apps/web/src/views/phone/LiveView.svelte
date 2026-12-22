@@ -24,8 +24,8 @@
 
   const connected = $derived(link.state === 'connected');
   const connecting = $derived(link.state === 'connecting');
-  const mic = $derived(meter(link.status.microphoneLevel, connected && link.prefs.micEnabled));
-  const speaker = $derived(meter(link.status.speakerLevel, connected && link.prefs.spkEnabled));
+  const mic = $derived(meter(link.status.microphoneLevel, connected && link.prefs.micEnabled && !link.micBlocked));
+  const speaker = $derived(meter(link.status.speakerLevel, connected && link.prefs.spkEnabled && !link.speakerBlocked));
   const apply = () => link.apply();
 
   function toggleControls() {
@@ -111,7 +111,7 @@
       <Notice tone="info" icon={Info}>{$t('live.askedHint')}</Notice>
     {/if}
 
-    {#if link.status.dismissed}
+    {#if link.status.dismissed && !link.asked}
       <Notice tone="info" icon={Info}>{$t('live.dismissedHint')}</Notice>
     {/if}
 
@@ -123,9 +123,11 @@
         title={$t('live.mic')}
         from={$t('live.phone')}
         to={link.host}
+        blocked={link.micBlocked ? $t('live.blocked') : ''}
         bind:enabled={link.prefs.micEnabled}
         onToggle={apply}
         {connected}
+        meter={link.prefs.meters}
         pct={mic.pct}
         scale={mic.scale}
       />
@@ -137,9 +139,11 @@
         title={$t('live.speaker')}
         from={link.host}
         to={$t('live.phone')}
+        blocked={link.speakerBlocked ? $t('live.blocked') : ''}
         bind:enabled={link.prefs.spkEnabled}
         onToggle={apply}
         {connected}
+        meter={link.prefs.meters}
         pct={speaker.pct}
         scale={speaker.scale}
       />

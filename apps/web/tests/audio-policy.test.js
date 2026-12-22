@@ -12,6 +12,11 @@ describe('effectiveAudio', () => {
     expect(effectiveAudio(user, smart({ spk: 'duck' }))).toEqual({ ...user, spkGain: DUCK_GAIN });
   });
 
+  test('what the computer blocks is not sent or played', () => {
+    expect(effectiveAudio(user, SMART_IDLE, { mic: true })).toEqual({ ...user, micEnabled: false });
+    expect(effectiveAudio(user, SMART_IDLE, { speaker: true })).toEqual({ ...user, spkEnabled: false });
+  });
+
   test('never turns on what the user turned off', () => {
     const off = { ...user, micEnabled: false, spkEnabled: false };
     expect(effectiveAudio(off, SMART_IDLE)).toEqual(off);

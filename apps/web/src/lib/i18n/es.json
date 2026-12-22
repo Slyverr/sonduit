@@ -39,7 +39,9 @@
     "pairBody": "Ejecuta «sonduit pair» en el equipo e introduce aquí una vez el PIN de 6 dígitos.",
     "dismissedHint": "Desconectado por el equipo",
     "ms": "{v} ms",
-    "askedHint": "El equipo pide conectarse"
+    "askedHint": "El equipo pide conectarse",
+    "blocked": "Bloqueado en el equipo",
+    "noAnswerHint": "Sin respuesta · revisa o vincula de nuevo"
   },
   "devices": {
     "noDesktops": "Sin equipos vinculados",
@@ -72,7 +74,10 @@
     "codeAlt": "Código de emparejamiento",
     "asked": "Enviado",
     "pairedDesktops": "Equipos vinculados",
-    "linkConfirmBody": "¿Vincular con este equipo? Continúa solo si acabas de escanear el código de tu propio PC."
+    "linkConfirmBody": "¿Vincular con este equipo? Continúa solo si acabas de escanear el código de tu propio PC.",
+    "forgetTitle": "¿Olvidar {name}?",
+    "forgetBody": "Habrá que vincularlo de nuevo.",
+    "forget": "Olvidar"
   },
   "desktop": {
     "hostActive": "Anfitrión activo",
@@ -94,7 +99,9 @@
     "onTop": "Siempre visible",
     "onTopDesc": "La ventana se queda sobre las demás",
     "quickConnect": "Notificación de conexión",
-    "quickConnectDesc": "Un botón Conectar en las notificaciones"
+    "quickConnectDesc": "Un botón Conectar en las notificaciones",
+    "meters": "Medidores de nivel",
+    "metersDesc": "Barras en vivo · sin ellas, más batería"
   },
   "modals": {
     "supportTitle": "Apoyar Sonduit",

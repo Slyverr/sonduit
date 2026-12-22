@@ -39,7 +39,9 @@
     "pairBody": "Run “sonduit pair” on your computer, then enter the 6-digit PIN here once.",
     "dismissedHint": "Disconnected by the computer",
     "ms": "{v} ms",
-    "askedHint": "The computer asks to connect"
+    "askedHint": "The computer asks to connect",
+    "blocked": "Blocked on the computer",
+    "noAnswerHint": "No answer · check it or pair again"
   },
   "devices": {
     "noDesktops": "No desktops paired yet",
@@ -72,7 +74,10 @@
     "codeAlt": "Pairing code",
     "asked": "Asked",
     "pairedDesktops": "Paired desktops",
-    "linkConfirmBody": "Pair with this desktop? Only continue if you just scanned the code on your own computer."
+    "linkConfirmBody": "Pair with this desktop? Only continue if you just scanned the code on your own computer.",
+    "forgetTitle": "Forget {name}?",
+    "forgetBody": "You will need to pair again.",
+    "forget": "Forget"
   },
   "desktop": {
     "hostActive": "Host active",
@@ -94,7 +99,9 @@
     "onTop": "Keep on top",
     "onTopDesc": "The window stays above other windows",
     "quickConnect": "Quick-connect notification",
-    "quickConnectDesc": "Keep a Connect button in the notification shade"
+    "quickConnectDesc": "Keep a Connect button in the notification shade",
+    "meters": "Level meters",
+    "metersDesc": "Moving bars · off saves battery"
   },
   "modals": {
     "supportTitle": "Support Sonduit",
