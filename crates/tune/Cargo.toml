@@ -1,0 +1,9 @@
+[package]
+name = "sonduit-tune"
+description = "Adaptive speaker pre-buffer policy (pure, no audio or IO)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
