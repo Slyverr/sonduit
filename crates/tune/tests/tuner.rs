@@ -1,0 +1,64 @@
+use std::time::{Duration, Instant};
+
+use sonduit_tune::*;
+
+fn feed(t: &mut AutoTuner, start: Instant, n: u32, gap_ms: u64, uru: u32) -> (usize, Instant) {
+  let mut now = start;
+  let mut tgt = 0;
+  for _ in 0..n {
+    now += Duration::from_millis(gap_ms);
+    tgt = t.on_packet(now, (gap_ms as usize) * 48, uru);
+  }
+  (tgt, now)
+}
+
+#[test]
+fn clean_link_settles_near_floor() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (tgt, _) = feed(&mut t, t0, 400, 5, 0);
+  assert!(tgt <= MIN_TARGET + 48, "target {tgt}");
+}
+
+#[test]
+fn underruns_raise_then_decay() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (base, now) = feed(&mut t, t0, 200, 5, 0);
+  let (raised, now) = feed(&mut t, now, 1, 5, 1);
+  assert!(raised >= base + PENALTY_STEP - 1, "{base} -> {raised}");
+  let (raised2, now) = feed(&mut t, now, 1, 5, 2);
+  assert!(raised2 > raised);
+  // 60 s clean: penalty must decay back.
+  let (after, _) = feed(&mut t, now, 12_000, 5, 2);
+  assert!(after < raised2, "{raised2} -> {after}");
+  assert!(after <= base + 96, "{base} -> {after}");
+}
+
+#[test]
+fn jittery_link_raises_target_and_is_capped() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let mut now = t0;
+  let mut tgt = 0;
+  for i in 0..600 {
+    now += Duration::from_millis(if i % 2 == 0 { 1 } else { 14 });
+    tgt = t.on_packet(now, 240, 0);
+  }
+  assert!(tgt > 600, "target {tgt}");
+  assert!(tgt <= MAX_TARGET);
+}
+
+#[test]
+fn penalty_is_bounded() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (_, now) = feed(&mut t, t0, 10, 5, 0);
+  let mut now = now;
+  for k in 1..50 {
+    now += Duration::from_millis(5);
+    t.on_packet(now, 240, k);
+  }
+  assert!(t.target() <= MAX_TARGET);
+  assert!(max_cap_for(t.target()) <= 9600);
+}
