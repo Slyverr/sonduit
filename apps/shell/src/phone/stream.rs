@@ -14,6 +14,22 @@ pub struct Tuning {
   pub devices: Options,
 }
 
+/// Why a stream could not be opened.
+pub enum OpenError {
+  /// The link to the computer could not be set up.
+  Link(String),
+  /// Android would not give the microphone or the speaker.
+  Devices(String),
+}
+
+impl From<OpenError> for String {
+  fn from(error: OpenError) -> Self {
+    match error {
+      OpenError::Link(why) | OpenError::Devices(why) => why,
+    }
+  }
+}
+
 pub struct Stream {
   /// Dropped first, so the callbacks stop before the link does.
   devices: Devices,
@@ -22,10 +38,15 @@ pub struct Stream {
 }
 
 impl Stream {
-  pub fn open(host: &PairedHost, controls: &Arc<Controls>, tuning: Tuning) -> Result<Self, String> {
-    let (client, microphone, speaker) = host.connect()?;
+  pub fn open(
+    host: &PairedHost,
+    controls: &Arc<Controls>,
+    tuning: Tuning,
+  ) -> Result<Self, OpenError> {
+    let (client, microphone, speaker) = host.connect().map_err(OpenError::Link)?;
     client.set_profile(tuning.profile);
-    let devices = Devices::open(microphone, speaker, Arc::clone(controls), tuning.devices)?;
+    let devices = Devices::open(microphone, speaker, Arc::clone(controls), tuning.devices)
+      .map_err(OpenError::Devices)?;
     Ok(Self {
       devices,
       client,

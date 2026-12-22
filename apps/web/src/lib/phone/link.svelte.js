@@ -11,6 +11,7 @@ const IDLE = {
   running: false,
   linked: false,
   dismissed: false,
+  devicesRefused: false,
   roundTripMs: 0,
   microphoneLevel: 0,
   speakerLevel: 0,
@@ -48,7 +49,12 @@ class PhoneLink {
   flash = $state('');
   /** Why audio is paused or lowered, as message keys. */
   notices = $derived([
-    ...(this.unanswered ? ['live.noAnswerHint'] : []),
+    // The phone's own audio failing is not the computer failing to answer.
+    ...(this.status.devicesRefused
+      ? ['live.devicesHint']
+      : this.unanswered
+        ? ['live.noAnswerHint']
+        : []),
     ...(this.flash ? [this.flash] : []),
     ...(this.state === 'connected' ? smartNotices(this.smart, this.#allowedSwitches()) : []),
   ]);

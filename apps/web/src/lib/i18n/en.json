@@ -41,7 +41,8 @@
     "ms": "{v} ms",
     "askedHint": "The computer asks to connect",
     "blocked": "Blocked on the computer",
-    "noAnswerHint": "No answer · check it or pair again"
+    "noAnswerHint": "No answer · check it or pair again",
+    "devicesHint": "Phone audio unavailable · retrying"
   },
   "devices": {
     "noDesktops": "No desktops paired yet",

@@ -41,7 +41,8 @@
     "ms": "{v} ms",
     "askedHint": "El equipo pide conectarse",
     "blocked": "Bloqueado en el equipo",
-    "noAnswerHint": "Sin respuesta · revisa o vincula de nuevo"
+    "noAnswerHint": "Sin respuesta · revisa o vincula de nuevo",
+    "devicesHint": "Audio del teléfono no disponible · reintentando"
   },
   "devices": {
     "noDesktops": "Sin equipos vinculados",
