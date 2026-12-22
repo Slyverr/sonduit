@@ -21,6 +21,8 @@ pub(crate) struct Connection {
 pub struct Stats {
   /// The host answered recently.
   pub connected: bool,
+  /// The computer ended the connection: the link stays down until started again.
+  pub dismissed: bool,
   /// Smoothed round trip, zero until measured.
   pub rtt_us: u32,
   /// The computer's sound as this phone receives it.
@@ -41,6 +43,7 @@ pub(crate) struct Shared {
   pub buffered: AtomicUsize,
   pub underruns: AtomicU32,
   pub connected: AtomicBool,
+  pub dismissed: AtomicBool,
   measured: Mutex<Stats>,
 }
 
@@ -55,6 +58,7 @@ impl Default for Shared {
       buffered: AtomicUsize::new(0),
       underruns: AtomicU32::new(0),
       connected: AtomicBool::new(false),
+      dismissed: AtomicBool::new(false),
       measured: Mutex::default(),
     }
   }
@@ -70,10 +74,21 @@ impl Shared {
   }
 
   pub fn connect(&self, connection: Arc<Connection>) {
+    self.set_connection(Some(connection));
+  }
+
+  /// Ends the link for good: nothing is sent or received from here on.
+  pub fn dismiss(&self) {
+    self.dismissed.store(true, Ordering::Relaxed);
+    self.connected.store(false, Ordering::Relaxed);
+    self.set_connection(None);
+  }
+
+  fn set_connection(&self, connection: Option<Arc<Connection>>) {
     *self
       .connection
       .write()
-      .unwrap_or_else(PoisonError::into_inner) = Some(connection);
+      .unwrap_or_else(PoisonError::into_inner) = connection;
   }
 
   pub fn measured(&self, stats: Stats) {
@@ -84,6 +99,7 @@ impl Shared {
     let measured = *self.measured.lock().unwrap_or_else(PoisonError::into_inner);
     Stats {
       connected: self.connected.load(Ordering::Relaxed),
+      dismissed: self.dismissed.load(Ordering::Relaxed),
       ..measured
     }
   }

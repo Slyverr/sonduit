@@ -41,5 +41,32 @@ pub struct Devices {
 pub struct Device {
   pub id: String,
   pub name: String,
+  pub status: DeviceStatus,
+  /// Whether its microphone reaches the computer's apps.
+  pub allow_mic: bool,
+  /// Whether it gets the computer's sound.
+  pub allow_speaker: bool,
+  pub mic_gain: f32,
+  pub speaker_gain: f32,
+  /// How loud its microphone is right now, 0..1.
+  pub mic_level: f32,
   pub last_seen_unix: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DeviceStatus {
+  Connected,
+  Offline,
+}
+
+/// `PATCH /api/devices/{id}`, this computer only: what is left out stays as it is.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceChanges {
+  pub allow_mic: Option<bool>,
+  pub allow_speaker: Option<bool>,
+  /// 0.1 to 2.0.
+  pub mic_gain: Option<f32>,
+  pub speaker_gain: Option<f32>,
 }

@@ -13,7 +13,7 @@ use axum::http::StatusCode;
 use axum::http::request::Parts;
 use axum::middleware;
 use axum::response::{IntoResponse, Json, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, patch, post};
 use sonduit_link::pairing::PAIR_PATH;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
@@ -26,8 +26,8 @@ pub struct Context {
   pub security: Arc<RwLock<SecurityStore>>,
   /// Name this computer shows to devices.
   pub name: String,
-  /// Told the id of a device that is no longer trusted.
-  pub forgotten: broadcast::Sender<String>,
+  /// Told the id of a device whose connections are to end.
+  pub disconnect: broadcast::Sender<String>,
   /// Live figures of the audio links.
   pub stats: Arc<LinkHub>,
 }
@@ -62,7 +62,12 @@ pub async fn serve(
     .route("/api/pair/status", get(pairing::status))
     .route(PAIR_PATH, post(pairing::complete))
     .route("/api/devices", get(devices::list))
-    .route("/api/devices/{id}", delete(devices::forget))
+    .route(
+      "/api/devices/{id}",
+      patch(devices::change).delete(devices::forget),
+    )
+    .route("/api/devices/{id}/disconnect", post(devices::disconnect))
+    .route("/api/pair/stop", post(pairing::stop))
     .layer(middleware::from_fn_with_state(
       Arc::new(allow_hosts),
       guard::check,

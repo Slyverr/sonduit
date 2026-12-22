@@ -4,14 +4,16 @@
 
   let { host, onforgot } = $props();
 
-  let link = $state({ running: false, linked: false, roundTripMs: 0 });
+  let link = $state({ running: false, linked: false, dismissed: false, roundTripMs: 0 });
   let microphone = $state(true);
   let speaker = $state(true);
   let error = $state('');
 
   let summary = $derived(
     !link.running
-      ? 'Not connected'
+      ? link.dismissed
+        ? 'Disconnected by the computer'
+        : 'Not connected'
       : link.linked
         ? `Connected · ${link.roundTripMs.toFixed(0)} ms`
         : 'Looking for the computer…'

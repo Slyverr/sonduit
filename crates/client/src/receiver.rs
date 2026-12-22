@@ -115,7 +115,9 @@ impl Receiver {
   pub fn run(mut self) {
     priority::raise();
     let mut buf = [0; 4096];
-    while self.shared.running.load(Ordering::Acquire) {
+    while self.shared.running.load(Ordering::Acquire)
+      && !self.shared.dismissed.load(Ordering::Relaxed)
+    {
       let silent = self.connection.is_none() || self.heard.elapsed() >= HOST_SILENCE;
       self.shared.connected.store(!silent, Ordering::Relaxed);
       if silent {
@@ -174,6 +176,7 @@ impl Receiver {
         rtt_us: self.monitor.rtt.srtt_us(),
         down: report,
         up: self.monitor.up,
+        ..Stats::default()
       });
       self.pinged = Instant::now();
     }
@@ -200,7 +203,9 @@ impl Receiver {
     }
     self.heard = Instant::now();
     if opened.control {
-      if let Some((now_us, lost)) = self.monitor.on_pong(opened.plain) {
+      if opened.plain.first() == Some(&packet::DISCONNECT) {
+        self.shared.dismiss();
+      } else if let Some((now_us, lost)) = self.monitor.on_pong(opened.plain) {
         let redundant = self.redundancy.update(now_us, lost);
         self.shared.redundant.store(redundant, Ordering::Relaxed);
       }

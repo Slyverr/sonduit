@@ -39,8 +39,8 @@ pub struct Links {
   pub mic_tx: mpsc::Sender<Bytes>,
   /// Desktop sound, to the phones.
   pub speaker_tx: broadcast::Sender<Bytes>,
-  /// Ids of devices that are no longer trusted.
-  pub forgotten: broadcast::Receiver<String>,
+  /// Ids of devices whose connections are to end.
+  pub disconnect: broadcast::Receiver<String>,
 }
 
 /// Binds the audio port, tuned for voice.
@@ -82,7 +82,7 @@ struct Server {
 
 /// Serves phones on `sock` until the desktop audio ends.
 pub async fn serve(sock: UdpSocket, links: Links) {
-  let mut forgotten = links.forgotten;
+  let mut disconnect = links.disconnect;
   let mut speaker_rx = links.speaker_tx.subscribe();
   let mut server = Server {
     sock,
@@ -108,7 +108,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
         Err(broadcast::error::RecvError::Lagged(_)) => server.speaker.gap(),
         Err(broadcast::error::RecvError::Closed) => break,
       },
-      Ok(id) = forgotten.recv() => server.connections.retain(|_, c| c.id != id),
+      Ok(id) = disconnect.recv() => server.disconnect(&id).await,
       _ = prune.tick() => server.connections.retain(|_, c| {
         c.touched.elapsed() < if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
       }),
@@ -257,6 +257,21 @@ impl Server {
         .mic
         .receive(peer, audio, gain, &self.stats, received_us);
     }
+  }
+
+  /// Tells a phone to stop and drops its connections.
+  async fn disconnect(&mut self, id: &str) {
+    for conn in self.connections.values().filter(|c| c.id == id) {
+      conn
+        .session
+        .seal_ctrl(&[packet::DISCONNECT], &mut self.wire);
+      // Sent a few times, as nothing answers it and a lost one would let the phone come back.
+      for _ in 0..3 {
+        let _ = self.sock.send_to(&self.wire, conn.addr).await;
+      }
+      self.stats.remove(&conn.peer);
+    }
+    self.connections.retain(|_, c| c.id != id);
   }
 
   fn mark_seen(&mut self, peer: [u8; 8]) {

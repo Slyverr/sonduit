@@ -4,21 +4,68 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Json, Response};
 
-use super::api::{Device, Devices};
+use super::api::{Device, DeviceChanges, DeviceStatus, Devices};
 use super::{Context, ThisComputer, refuse};
 
 pub(super) async fn list(_: ThisComputer, State(context): State<Arc<Context>>) -> Json<Devices> {
   let mut devices: Vec<Device> = context
     .store()
     .peers()
-    .map(|p| Device {
-      id: p.id.clone(),
-      name: p.name.clone(),
-      last_seen_unix: p.last_seen_unix,
+    .map(|p| {
+      let link = hex::decode(&p.id)
+        .ok()
+        .and_then(|id| <[u8; 8]>::try_from(id).ok());
+      Device {
+        id: p.id.clone(),
+        name: p.name.clone(),
+        status: if link.is_some_and(|id| context.stats.connected(&id)) {
+          DeviceStatus::Connected
+        } else {
+          DeviceStatus::Offline
+        },
+        allow_mic: p.allow_mic,
+        allow_speaker: p.allow_speaker,
+        mic_gain: p.mic_gain,
+        speaker_gain: p.speaker_gain,
+        mic_level: link.map_or(0.0, |id| context.stats.mic_level(&id)),
+        last_seen_unix: p.last_seen_unix,
+      }
     })
     .collect();
   devices.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
   Json(Devices { devices })
+}
+
+pub(super) async fn change(
+  _: ThisComputer,
+  State(context): State<Arc<Context>>,
+  Path(id): Path<String>,
+  Json(changes): Json<DeviceChanges>,
+) -> Response {
+  let found = context.store_mut().change(&id, |device| {
+    device.allow_mic = changes.allow_mic.unwrap_or(device.allow_mic);
+    device.allow_speaker = changes.allow_speaker.unwrap_or(device.allow_speaker);
+    device.mic_gain = changes.mic_gain.unwrap_or(device.mic_gain);
+    device.speaker_gain = changes.speaker_gain.unwrap_or(device.speaker_gain);
+  });
+  if !found {
+    return unknown();
+  }
+  StatusCode::NO_CONTENT.into_response()
+}
+
+/// Ends the device's connection; it stays paired.
+pub(super) async fn disconnect(
+  _: ThisComputer,
+  State(context): State<Arc<Context>>,
+  Path(id): Path<String>,
+) -> Response {
+  if context.store().peer(&id).is_none() {
+    return unknown();
+  }
+  // No listener is fine: then there is no connection to end.
+  let _ = context.disconnect.send(id);
+  StatusCode::NO_CONTENT.into_response()
 }
 
 pub(super) async fn forget(
@@ -27,9 +74,12 @@ pub(super) async fn forget(
   Path(id): Path<String>,
 ) -> Response {
   if !context.store_mut().forget(&id) {
-    return refuse(StatusCode::NOT_FOUND, "no paired device has that id");
+    return unknown();
   }
-  // Ends its audio connection; no listener is fine.
-  let _ = context.forgotten.send(id);
+  let _ = context.disconnect.send(id);
   StatusCode::NO_CONTENT.into_response()
+}
+
+fn unknown() -> Response {
+  refuse(StatusCode::NOT_FOUND, "no paired device has that id")
 }

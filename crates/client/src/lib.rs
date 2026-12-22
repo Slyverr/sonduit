@@ -3,7 +3,7 @@
 //! drains a [`Speaker`] from its audio callbacks, and both are safe to use there.
 //!
 //! The connection looks after itself: it keeps trying until the host answers, and connects again
-//! when the host restarts or the network changes.
+//! when the host restarts or the network changes. Only the computer can end it for good.
 
 mod monitor;
 mod paired;

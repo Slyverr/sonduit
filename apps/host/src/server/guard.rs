@@ -98,7 +98,7 @@ pub(super) async fn check(
     if preflight {
       headers.insert(
         header::ACCESS_CONTROL_ALLOW_METHODS,
-        HeaderValue::from_static("GET, POST, DELETE, OPTIONS"),
+        HeaderValue::from_static("GET, POST, PATCH, DELETE, OPTIONS"),
       );
       headers.insert(
         header::ACCESS_CONTROL_ALLOW_HEADERS,
