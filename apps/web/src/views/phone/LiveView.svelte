@@ -16,6 +16,7 @@
   import { dur, easing, DURATION } from '$lib/motion.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { GAIN_MAX } from '$lib/phone/prefs.js';
+  import { ui } from '$lib/ui.svelte.js';
   import { meter, showsMedia } from '$lib/phone/view.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
@@ -43,7 +44,7 @@
           <p class="t-sub leading-relaxed">{$t('live.pairBody')}</p>
         </div>
       </div>
-      <Button size="lg" class="w-full" onclick={onOpenDevices}>
+      <Button size="lg" class="w-full" onclick={() => (ui.pairSheet = true)}>
         <Plus class="w-4 h-4" />
         {$t('live.pairCta')}
       </Button>
