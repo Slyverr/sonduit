@@ -95,8 +95,11 @@ jobs:
         run: |
           awk -v version="${GITHUB_REF_NAME#v}" '
             index($0, "## [" version "]") == 1 { found = 1; next }
-            found && /^## \[/ { exit }
-            found
+            found && (/^## \[/ || /^\[[^]]*\]: /) { exit }
+            # A release page breaks lines where the file does, so wrapped lines are joined.
+            found && /^  [^ -]/ { sub(/^ +/, " "); line = line $0; next }
+            found { if (held) print line; line = $0; held = 1 }
+            END { if (held) print line }
           ' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then
             echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME."
