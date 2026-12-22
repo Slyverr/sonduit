@@ -36,6 +36,17 @@ services.sonduit = {
 The other options, such as the port and a separate "Sonduit Speaker" output, are in
 [nix/modules/options.nix](nix/modules/options.nix).
 
+### The desktop app
+
+A window and tray icon on the computer: pair phones, see what is connected, and set each device's
+permissions and volume. It talks to the running host, so start that first.
+
+```sh
+nix profile install github:Slyverr/sonduit#desktop
+```
+
+Set `SONDUIT_PORT` if your host does not use port 8765.
+
 ### On the phone
 
 The app is built with Nix and installed over USB, with USB debugging switched on:
