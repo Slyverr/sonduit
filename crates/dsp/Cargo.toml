@@ -1,0 +1,9 @@
+[package]
+name = "sonduit-dsp"
+description = "Pitch-preserving time compression for the jitter buffers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]

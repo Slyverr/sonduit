@@ -271,6 +271,10 @@ name = "sonduit"
 version = "0.1.0"
 
 [[package]]
+name = "sonduit-dsp"
+version = "0.1.0"
+
+[[package]]
 name = "sonduit-link"
 version = "0.1.0"
 dependencies = [
