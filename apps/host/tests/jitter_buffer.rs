@@ -55,6 +55,23 @@ fn biggest_step(audio: &[i16]) -> i32 {
 }
 
 #[test]
+fn a_gap_starts_where_the_sound_left_off_even_if_it_does_not_repeat() {
+  // A steady rise never comes back to where it was a period ago.
+  let rise: Vec<i16> = (0..960).map(|i| i * 8).collect();
+  let mut jb = MicJitterBuffer::new(48000);
+  jb.push_s16le(&s16_bytes(&rise));
+  let mut heard = vec![0_i16; 2880];
+  for frame in heard.chunks_mut(480) {
+    jb.pop_frame(frame);
+  }
+  assert!(
+    biggest_step(&heard[64..]) < 300,
+    "{}",
+    biggest_step(&heard[64..])
+  );
+}
+
+#[test]
 fn a_gap_is_covered_by_the_last_period_fading_out() {
   let mut jb = MicJitterBuffer::new(48000);
   jb.push_s16le(&s16_bytes(&sine(960)));

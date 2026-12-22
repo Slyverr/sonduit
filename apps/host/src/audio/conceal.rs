@@ -3,6 +3,8 @@
 
 /// How long a gap is covered before it is left silent.
 const FADE_MS: usize = 30;
+/// How long each repetition takes to settle after the join with what came before it.
+const SEAM_MS: usize = 4;
 
 pub(super) struct Concealer {
   rate: u32,
@@ -12,6 +14,8 @@ pub(super) struct Concealer {
   /// The same, oldest first, as it was when the gap began.
   tail: Box<[i16]>,
   period: usize,
+  /// How far the signal had moved from repeating itself, which each join has to make up.
+  step: i32,
   /// Samples made up since the last real one; `fade` once there is nothing left to say.
   made: usize,
   fade: usize,
@@ -26,6 +30,7 @@ impl Concealer {
       at: 0,
       tail: vec![0; sonduit_dsp::needed(rate)].into_boxed_slice(),
       period: 1,
+      step: 0,
       // Nothing heard yet, so nothing to carry on.
       made: fade,
       fade,
@@ -54,11 +59,18 @@ impl Concealer {
       let (newer, older) = self.history.split_at(self.at);
       self.tail[..older.len()].copy_from_slice(older);
       self.tail[older.len()..].copy_from_slice(newer);
-      self.period = sonduit_dsp::period(&self.tail, self.rate).clamp(1, self.tail.len());
+      let end = self.tail.len() - 1;
+      self.period = sonduit_dsp::period(&self.tail, self.rate).clamp(1, end);
+      self.step = i32::from(self.tail[end]) - i32::from(self.tail[end - self.period]);
     }
-    let sample = self.tail[self.tail.len() - self.period + self.made % self.period];
+    let phase = self.made % self.period;
+    let repeated = i32::from(self.tail[self.tail.len() - self.period + phase]);
+    // Speech never repeats exactly, so each repetition starts where the last sound ended and settles
+    // onto the period: a jump between the two would click.
+    let seam = (self.rate as usize * SEAM_MS / 1000).min(self.period);
+    let joined = repeated + self.step * seam.saturating_sub(phase) as i32 / seam as i32;
     let left = (self.fade - self.made) as i32;
     self.made += 1;
-    (i32::from(sample) * left / self.fade as i32) as i16
+    (joined * left / self.fade as i32).clamp(i16::MIN.into(), i16::MAX.into()) as i16
   }
 }
