@@ -72,6 +72,18 @@ fn strangers_and_tampering_are_refused() {
   assert!(p.open_in_place(&mut wire).is_none());
 }
 
+/// Phones and computers are updated apart, so what one seals today the other has to open tomorrow.
+#[test]
+fn a_hello_recorded_from_an_earlier_build_is_still_accepted() {
+  let (_, host) = pairing(1, 2);
+  let hello = hex::decode(
+    "e21a92f23852dc908d3e94dabe383173e6a5641e56a867be6b88969d1b18b9564c32ebe8e3b945472a\
+     09887c34ce6d6e674c608679151ffe52",
+  )
+  .unwrap();
+  assert!(host.accept(&hello).is_some());
+}
+
 #[test]
 fn replay_window_takes_each_number_once() {
   let mut w = ReplayWindow::default();
