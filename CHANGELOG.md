@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - A late packet from the phone's microphone is covered smoothly instead of clicking into silence,
   and audio arriving in a bunch is no longer sped up.
+- The phone keeps trying when Android takes its microphone or speaker away, instead of leaving the
+  link down.
 
 ## [0.1.0] - 2026-12-22
 
