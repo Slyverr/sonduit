@@ -23,7 +23,7 @@ through your firewall.
 
 ### As a service, with Nix
 
-The flake has modules that run the host as a user service from login:
+`nix profile install github:Slyverr/sonduit` installs the host on its own. The flake also has modules that run the host as a user service from login:
 
 ```nix
 # flake input: sonduit.url = "github:Slyverr/sonduit";
@@ -40,7 +40,7 @@ The other options, such as the port and a separate "Sonduit Speaker" output, are
 ### The desktop app
 
 A window and tray icon on the computer: pair phones, see what is connected, and set each device's
-permissions and volume. It talks to the running host, so start that first.
+permissions and volume. It talks to the running host, so install and start that first.
 
 ```sh
 nix profile install github:Slyverr/sonduit#desktop
