@@ -43,16 +43,43 @@ fn adapts_down_on_clean_link() {
   );
 }
 
+fn sine(samples: usize) -> Vec<i16> {
+  (0..samples)
+    .map(|i| (8000.0 * (2.0 * std::f32::consts::PI * 200.0 * i as f32 / 48000.0).sin()) as i16)
+    .collect()
+}
+
+fn biggest_step(audio: &[i16]) -> i32 {
+  let steps = audio.windows(2).map(|w| (w[1] as i32 - w[0] as i32).abs());
+  steps.max().unwrap()
+}
+
 #[test]
-fn decays_smoothly_on_underrun() {
+fn a_gap_is_covered_by_the_last_period_fading_out() {
   let mut jb = MicJitterBuffer::new(48000);
-  let mut out = vec![0_i16; 480];
-  jb.push_s16le(&s16_bytes(&vec![10000_i16; 1000]));
-  assert!(jb.pop_frame(&mut out)); // 480
-  assert!(jb.pop_frame(&mut out)); // 480 (40 left)
-  assert!(jb.pop_frame(&mut out)); // 40 audio + 440 smooth decay
-  assert!(out[39].abs() > out[60].abs());
-  assert!(out[479].abs() < 10);
+  jb.push_s16le(&s16_bytes(&sine(960)));
+  let mut heard = vec![0_i16; 2880];
+  for frame in heard.chunks_mut(480) {
+    jb.pop_frame(frame);
+  }
+  assert_eq!(jb.underruns(), 1);
+
+  // The tone carries on past the last packet, without a click, then fades to nothing in 30 ms.
+  let loudest = |from: usize| {
+    heard[from..from + 240]
+      .iter()
+      .map(|&s| s.abs())
+      .max()
+      .unwrap()
+  };
+  assert!(loudest(960) > 5000, "stopped dead: {}", loudest(960));
+  assert!(loudest(1920) < loudest(960), "did not fade");
+  assert_eq!(loudest(960 + 1440), 0);
+  assert!(
+    biggest_step(&heard[64..]) < 2400,
+    "{}",
+    biggest_step(&heard[64..])
+  );
 }
 
 #[test]
@@ -161,39 +188,59 @@ fn start_up_underruns_do_not_raise_the_target() {
   );
 }
 
-#[test]
-fn a_backlog_is_squeezed_out_smoothly_instead_of_cut() {
-  let mut jb = MicJitterBuffer::new(48000);
-  let sine: Vec<i16> = (0..2640)
-    .map(|i| (8000.0 * (2.0 * std::f32::consts::PI * 200.0 * i as f32 / 48000.0).sin()) as i16)
-    .collect();
-  // 55 ms of audio at once: well above the 12 ms target but below the point where it is cut.
-  jb.push_s16le(&s16_bytes(&sine));
-  assert_eq!(jb.trims(), 0, "this backlog is worked off, not cut");
-  let start_len = jb.len();
-
+/// Plays `rounds` of 5 ms while a 5 ms packet arrives for each, on time.
+fn run(jb: &mut MicJitterBuffer, from: Instant, audio: &[i16], rounds: usize) -> Vec<i16> {
   let mut heard = Vec::new();
   let mut frame = vec![0_i16; 240];
-  for _ in 0..8 {
+  for i in 0..rounds {
+    let packet = &audio[(i * 240) % 2400..][..240];
+    jb.push_s16le_at(
+      &s16_bytes(packet),
+      from + Duration::from_millis(5 * i as u64),
+    );
     assert!(jb.pop_frame(&mut frame));
     heard.extend_from_slice(&frame);
   }
+  heard
+}
+
+#[test]
+fn a_lasting_backlog_is_squeezed_out_smoothly_instead_of_cut() {
+  let mut jb = MicJitterBuffer::new(48000);
+  let tone = sine(2640);
+  // 40 ms at once: well above the target but below the point where it is cut.
+  jb.push_s16le(&s16_bytes(&tone[..1920]));
+  assert_eq!(jb.trims(), 0, "this backlog is worked off, not cut");
+  let start = jb.len();
+
+  let heard = run(&mut jb, Instant::now(), &tone, 100);
   assert!(jb.squeezes() >= 2, "squeezed {} times", jb.squeezes());
   assert_eq!(jb.underruns(), 0);
-  // 8 frames played 1920 samples; squeezing took out more than that from the queue.
   assert!(
-    start_len - jb.len() > heard.len() + 400,
-    "queue went {start_len} -> {}",
+    jb.len() + 1000 < start,
+    "queue went {start} -> {}",
     jb.len()
   );
-  // No click: the biggest step between neighbours stays that of the 200 Hz sine (about 1700), plus the fade-in.
-  let skip = 64; // first samples are the start-up fade
-  let worst = heard[skip..]
-    .windows(2)
-    .map(|w| (w[1] as i32 - w[0] as i32).abs())
-    .max()
-    .unwrap();
-  assert!(worst < 2400, "worst step {worst}");
+  // No click: the biggest step between neighbours stays that of the 200 Hz sine, plus the fade-in.
+  assert!(biggest_step(&heard[64..]) < 2400);
+}
+
+#[test]
+fn packets_arriving_in_a_bunch_are_not_a_backlog() {
+  let mut jb = MicJitterBuffer::new(48000);
+  let tone = sine(2640);
+  let now = Instant::now();
+  jb.push_s16le_at(&s16_bytes(&tone[..480]), now);
+  run(&mut jb, now + Duration::from_millis(5), &tone, 60);
+  assert_eq!(jb.squeezes(), 0);
+
+  // Six packets at once, then none while they play.
+  jb.push_s16le_at(&s16_bytes(&tone[..1440]), now + Duration::from_millis(400));
+  let mut frame = vec![0_i16; 240];
+  for _ in 0..6 {
+    jb.pop_frame(&mut frame);
+  }
+  assert_eq!(jb.squeezes(), 0);
 }
 
 #[test]
