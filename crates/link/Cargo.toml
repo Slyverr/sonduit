@@ -1,0 +1,13 @@
+[package]
+name = "sonduit-link"
+description = "What the host and the phone share: encrypted sessions, packet formats and link measurements"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chacha20poly1305.workspace = true
+hex.workspace = true
+sha2.workspace = true
+x25519-dalek.workspace = true
