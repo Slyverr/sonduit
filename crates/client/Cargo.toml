@@ -7,6 +7,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 sonduit-dsp = { path = "../dsp" }
 sonduit-link = { path = "../link" }
 sonduit-tune = { path = "../tune" }

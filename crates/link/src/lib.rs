@@ -7,6 +7,7 @@
 //! - [`keys`]: the long-term keys made at pairing.
 //! - [`session`]: the handshake, per-connection keys and replay protection of the UDP protocol.
 //! - [`packet`]: what a decrypted frame holds, audio with its redundancy included.
+//! - [`pairing`]: the HTTP exchange that introduces a phone to a host.
 //! - [`wire`]: the PING / PONG control frames and the receive-side [`wire::LinkReport`] they carry.
 //! - [`seq`]: loss, reordering, duplicate and jitter accounting for one audio stream.
 //! - [`rtt`]: round-trip estimation from the four NTP-style timestamps of a ping/pong.
@@ -18,6 +19,7 @@ pub mod fec;
 pub mod gap;
 pub mod keys;
 pub mod packet;
+pub mod pairing;
 pub mod rtt;
 pub mod seq;
 pub mod session;
