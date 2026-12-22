@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and audio arriving in a bunch is no longer sped up.
 - The phone keeps trying when Android takes its microphone or speaker away, instead of leaving the
   link down.
+- Smart audio no longer pauses the microphone because another app's recording was silenced.
 
 ## [0.1.0] - 2026-12-22
 
