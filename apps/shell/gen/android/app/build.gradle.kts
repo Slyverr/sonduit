@@ -14,12 +14,17 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// The test app (scripts/android-test.sh) is a separate app, which installs next to the released one.
+val testing = System.getenv("SONDUIT_TEST") == "1"
+
 android {
     compileSdk = 36
     namespace = "dev.sonduit.app"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "dev.sonduit.app"
+        if (testing) applicationIdSuffix = ".test"
+        manifestPlaceholders["appLabel"] = if (testing) "Sonduit Test" else "@string/app_name"
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
