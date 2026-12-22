@@ -1,0 +1,131 @@
+//! The phone's side of the link: connects to a paired host, sends the microphone and receives the
+//! computer's sound. It knows nothing of the audio device: the app feeds a [`Microphone`] and
+//! drains a [`Speaker`] from its audio callbacks, and both are safe to use there.
+//!
+//! The connection looks after itself: it keeps trying until the host answers, and connects again
+//! when the host restarts or the network changes.
+
+mod monitor;
+mod priority;
+mod receiver;
+mod sender;
+mod shared;
+
+use std::io;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::thread::{self, JoinHandle, Thread};
+
+use sonduit_dsp::playout::Playout;
+use sonduit_dsp::ring::{Producer, ring};
+use sonduit_link::packet::SAMPLE_RATE;
+use sonduit_link::session::Pairing;
+use sonduit_tune::max_cap_for;
+
+use self::shared::Shared;
+pub use self::shared::Stats;
+
+/// About 1.4 s of audio in each direction, far more than is ever meant to be queued.
+const QUEUE: usize = 65_536;
+
+/// A running link. Dropping it disconnects.
+pub struct Client {
+  shared: Arc<Shared>,
+  sender: Thread,
+  workers: Vec<JoinHandle<()>>,
+}
+
+/// Where captured audio goes: mono, at [`SAMPLE_RATE`].
+pub struct Microphone {
+  queue: Producer,
+  shared: Arc<Shared>,
+  sender: Thread,
+}
+
+/// Where audio to play comes from: mono, at [`SAMPLE_RATE`].
+pub struct Speaker {
+  playout: Playout,
+  shared: Arc<Shared>,
+}
+
+impl Client {
+  /// Starts connecting to the host whose audio server is at `server`.
+  pub fn start(server: SocketAddr, pairing: Pairing) -> io::Result<(Self, Microphone, Speaker)> {
+    let socket = receiver::open(server)?;
+    let shared = Arc::new(Shared::default());
+    let (captured, to_send) = ring(QUEUE);
+    let (received, to_play) = ring(QUEUE);
+
+    let state = Arc::clone(&shared);
+    let sender = thread::Builder::new()
+      .name("sonduit-send".into())
+      .spawn(move || sender::run(to_send, &state))?;
+    let sending = sender.thread().clone();
+    let mut client = Self {
+      shared: Arc::clone(&shared),
+      sender: sending.clone(),
+      workers: vec![sender],
+    };
+
+    let state = Arc::clone(&shared);
+    let link = receiver::Receiver::new(server, socket, pairing, received, state);
+    client.workers.push(
+      thread::Builder::new()
+        .name("sonduit-receive".into())
+        .spawn(move || link.run())?,
+    );
+
+    let microphone = Microphone {
+      queue: captured,
+      shared: Arc::clone(&shared),
+      sender: sending,
+    };
+    let speaker = Speaker {
+      playout: Playout::new(to_play, SAMPLE_RATE),
+      shared,
+    };
+    Ok((client, microphone, speaker))
+  }
+
+  pub fn stats(&self) -> Stats {
+    self.shared.stats()
+  }
+}
+
+impl Drop for Client {
+  fn drop(&mut self) {
+    self.shared.running.store(false, Ordering::Release);
+    self.sender.unpark();
+    for worker in self.workers.drain(..) {
+      let _ = worker.join();
+    }
+  }
+}
+
+impl Microphone {
+  /// Queues captured audio for sending. Never blocks.
+  pub fn write(&mut self, samples: &[i16]) {
+    self.queue.push(samples.iter().copied());
+    // Waking a thread costs a system call, so only when it is asleep.
+    if self.shared.sender_parked.swap(false, Ordering::SeqCst) {
+      self.sender.unpark();
+    }
+  }
+}
+
+impl Speaker {
+  /// Fills `out` with the next audio to play, silence while there is none. Never blocks.
+  pub fn read(&mut self, out: &mut [i16]) {
+    let target = self.shared.target.load(Ordering::Relaxed);
+    self.playout.fill(out, target, max_cap_for(target));
+    self
+      .shared
+      .underruns
+      .store(self.playout.underruns(), Ordering::Relaxed);
+    self
+      .shared
+      .buffered
+      .store(self.playout.buffered(), Ordering::Relaxed);
+  }
+}

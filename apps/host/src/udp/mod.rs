@@ -4,7 +4,6 @@
 
 mod mic;
 pub mod reorder;
-mod socket;
 mod speaker;
 
 use std::collections::HashMap;
@@ -47,7 +46,7 @@ pub struct Links {
 /// Binds the audio port, tuned for voice.
 pub async fn bind(port: u16) -> std::io::Result<UdpSocket> {
   let sock = UdpSocket::bind(("0.0.0.0", port)).await?;
-  socket::tune(&sock);
+  sonduit_link::socket::tune(&sock);
   Ok(sock)
 }
 

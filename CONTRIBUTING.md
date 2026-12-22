@@ -28,7 +28,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Path | Contains |
 |------|----------|
 | `apps/` | Things you run: `host/` (binary `sonduit`), `web/` (Svelte 5 UI) |
-| `crates/` | Libraries: `link/` (protocol and encryption), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
+| `crates/` | Libraries: `link/` (protocol and encryption), `client/` (the phone's side of it), `dsp/` (real-time audio), `tune/` (adaptive buffer) |
 | `nix/`, `flake.nix` | Dev shell and package |
 
 ## Rules
