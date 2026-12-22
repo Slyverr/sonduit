@@ -89,5 +89,9 @@
     "githubBtn": "Étoile sur GitHub",
     "supportDesc": "Sonduit est gratuit. S’il vous est utile, pensez à soutenir son développement.",
     "fundBtn": "Soutenir sur {name}"
+  },
+  "background": {
+    "connected": "Connecté à {host}",
+    "connecting": "Recherche de {host}…"
   }
 }

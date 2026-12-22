@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.os.Build
+import java.lang.ref.WeakReference
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -32,6 +34,17 @@ class MainActivity : TauriActivity() {
       runOnUiThread { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     }
 
+    /** A link is up: keep it running in the background, behind this notification. */
+    @JavascriptInterface
+    fun showLink(title: String, text: String, disconnect: String) {
+      runOnUiThread { SonduitService.show(this@MainActivity, LinkNotice(title, text, disconnect)) }
+    }
+
+    @JavascriptInterface
+    fun hideLink() {
+      runOnUiThread { SonduitService.stop(this@MainActivity) }
+    }
+
     @JavascriptInterface
     fun haptic() {
       runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
@@ -41,15 +54,37 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webView.addJavascriptInterface(Bridge(), "SonduitBridge")
+    web = WeakReference(webView)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     // Asked up front: the audio engine is native code, which cannot ask.
-    val microphone = Manifest.permission.RECORD_AUDIO
-    if (ContextCompat.checkSelfPermission(this, microphone) != PackageManager.PERMISSION_GRANTED) {
-      ActivityCompat.requestPermissions(this, arrayOf(microphone), 1)
+    val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      wanted += Manifest.permission.POST_NOTIFICATIONS
+    }
+    val missing = wanted.filter {
+      ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    }
+    if (missing.isNotEmpty()) {
+      ActivityCompat.requestPermissions(this, missing.toTypedArray(), 1)
+    }
+  }
+
+  override fun onDestroy() {
+    if (isFinishing) SonduitService.stop(this)
+    super.onDestroy()
+  }
+
+  companion object {
+    private var web: WeakReference<WebView>? = null
+
+    /** The notification's button: the web screen disconnects, as if tapped there. */
+    fun disconnect() {
+      val view = web?.get() ?: return
+      view.post { view.evaluateJavascript("window.dispatchEvent(new Event('sonduit:disconnect'))", null) }
     }
   }
 }
