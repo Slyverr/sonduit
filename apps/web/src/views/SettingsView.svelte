@@ -1,12 +1,29 @@
 <script>
+  import { onMount } from 'svelte';
   import { t, locale } from 'svelte-i18n';
   import { Sun, Moon } from 'lucide-svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+  import SettingRow from '$lib/components/ui/SettingRow.svelte';
+  import Switch from '$lib/components/ui/Switch.svelte';
+  import * as shell from '$lib/shell.js';
   import { LOCALES, setLanguage } from '$lib/i18n/index.js';
   import { theme, setTheme } from '$lib/theme.svelte.js';
   import { APP_VERSION } from '$lib/config.js';
   import logo from '../assets/sonduit-logo.svg';
+
+  let { desktop = false } = $props();
+
+  let onTop = $state(false);
+  onMount(async () => {
+    // The tray menu can change it too, so it is read each time the screen opens.
+    if (desktop) onTop = await shell.alwaysOnTop();
+  });
+
+  function keepOnTop(value) {
+    onTop = value;
+    shell.setAlwaysOnTop(value);
+  }
 
   const themes = $derived([
     { id: 'dark', label: $t('settings.dark'), icon: Moon },
@@ -32,6 +49,14 @@
       </div>
     </div>
   </Card>
+
+  {#if desktop}
+    <Card class="card-list">
+      <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
+        <Switch checked={onTop} onCheckedChange={keepOnTop} />
+      </SettingRow>
+    </Card>
+  {/if}
 
   <Card class="card-list">
     <div class="row-main p-4">

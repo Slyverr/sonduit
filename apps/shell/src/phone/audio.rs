@@ -11,7 +11,7 @@ use oboe::{
 };
 use sonduit_client::{Microphone, Speaker};
 
-use crate::controls::Controls;
+use super::controls::Controls;
 
 /// The link's rate. Devices running at another are converted by the audio library.
 const RATE: i32 = 48_000;

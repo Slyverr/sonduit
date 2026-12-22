@@ -19,5 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Paired phones send their microphone to the computer and play its sound, over an encrypted
   connection.
 - NixOS and Home Manager modules run the host as a service from login.
+- A desktop app with a tray icon: pair phones, see which are connected, and set what each one may
+  do and how loud it is.
 - The app has Live, Devices and Settings screens with level meters, a volume for each direction, a
   sideways layout, light and dark themes, and English, French, Spanish and Arabic.

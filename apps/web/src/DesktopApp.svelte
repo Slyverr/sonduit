@@ -41,7 +41,7 @@
     {:else if activeTab === 'devices'}
       <DevicesView />
     {:else}
-      <SettingsView />
+      <SettingsView desktop />
     {/if}
   </Page>
 

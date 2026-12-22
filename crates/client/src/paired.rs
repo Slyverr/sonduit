@@ -1,11 +1,10 @@
 //! A host this phone is paired with: how it came to be, and what is kept between runs.
 
 use std::fs;
-use std::io::{self, Read, Write};
-use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
+use std::io::{self, Write};
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
-use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use sonduit_link::keys;
@@ -13,10 +12,7 @@ use sonduit_link::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
 use sonduit_link::session::Pairing;
 
-use crate::{Client, Microphone, Speaker};
-
-/// How long the computer may take to answer while pairing.
-const TIMEOUT: Duration = Duration::from_secs(5);
+use crate::{Client, Microphone, Speaker, http};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PairedHost {
@@ -112,18 +108,13 @@ fn resolve(address: &str) -> Result<SocketAddr, String> {
     .ok_or_else(|| format!("\"{address}\" is not an address"))
 }
 
-/// One JSON request over plain HTTP/1.1, which is all pairing needs.
+/// One JSON request, which is all pairing needs.
 fn post<T: serde::de::DeserializeOwned>(
   server: SocketAddr,
   host: &str,
   path: &str,
   body: &impl Serialize,
 ) -> Result<T, String> {
-  let unreachable = |e: io::Error| format!("cannot reach the computer at {server}: {e}");
-  let mut stream = TcpStream::connect_timeout(&server, TIMEOUT).map_err(unreachable)?;
-  stream
-    .set_read_timeout(Some(TIMEOUT))
-    .map_err(unreachable)?;
   let body = serde_json::to_string(body).map_err(|e| e.to_string())?;
   // The host checks this header, and only takes addresses and local names.
   let host = if host.parse::<IpAddr>().is_ok_and(|ip| ip.is_ipv6()) {
@@ -131,23 +122,13 @@ fn post<T: serde::de::DeserializeOwned>(
   } else {
     host.to_string()
   };
-  let request = format!(
-    "POST {path} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\n\
-     Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
-    body.len()
-  );
-  stream.write_all(request.as_bytes()).map_err(unreachable)?;
-  let mut answer = String::new();
-  stream.read_to_string(&mut answer).map_err(unreachable)?;
-
-  let (head, body) = answer
-    .split_once("\r\n\r\n")
-    .ok_or("that address is not a Sonduit host")?;
-  if head.split_whitespace().nth(1) != Some("200") {
-    return Err(match serde_json::from_str::<ApiError>(body) {
+  let answer = http::post(server, &host, path, &body)
+    .map_err(|e| format!("cannot reach the computer at {server}: {e}"))?;
+  if answer.status != 200 {
+    return Err(match serde_json::from_str::<ApiError>(&answer.body) {
       Ok(refused) => refused.error,
       Err(_) => "the computer refused to pair".to_string(),
     });
   }
-  serde_json::from_str(body).map_err(|_| "that address is not a Sonduit host".to_string())
+  serde_json::from_str(&answer.body).map_err(|_| "that address is not a Sonduit host".to_string())
 }

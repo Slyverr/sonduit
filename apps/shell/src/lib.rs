@@ -1,24 +1,25 @@
-//! The Android app behind the web screen: it pairs with a computer and keeps the link running.
+//! The app around the web screens: on Android it is the phone's side of the link, on Linux a
+//! window and tray icon for the host running on the same computer.
 
-mod audio;
-mod commands;
-mod controls;
-mod stream;
+#[cfg(not(target_os = "android"))]
+mod desktop;
+#[cfg(target_os = "android")]
+mod phone;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
-    .manage(commands::App::default())
-    .invoke_handler(tauri::generate_handler![
-      commands::platform,
-      commands::paired,
-      commands::pair,
-      commands::forget,
-      commands::connect,
-      commands::disconnect,
-      commands::set_audio,
-      commands::status,
-    ])
-    .run(tauri::generate_context!())
-    .expect("the app cannot start");
+  #[cfg(target_os = "android")]
+  phone::run();
+  #[cfg(not(target_os = "android"))]
+  desktop::run();
+}
+
+/// Which of the two sets of screens to show.
+#[tauri::command]
+fn platform() -> &'static str {
+  if cfg!(target_os = "android") {
+    "android"
+  } else {
+    "desktop"
+  }
 }

@@ -80,7 +80,9 @@
     "appearance": "Apariencia",
     "dark": "Oscuro",
     "light": "Claro",
-    "language": "Idioma"
+    "language": "Idioma",
+    "onTop": "Siempre visible",
+    "onTopDesc": "La ventana se queda sobre las demás"
   },
   "modals": {
     "supportTitle": "Apoyar Sonduit",

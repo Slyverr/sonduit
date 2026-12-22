@@ -80,7 +80,9 @@
     "appearance": "Appearance",
     "dark": "Dark",
     "light": "Light",
-    "language": "Language"
+    "language": "Language",
+    "onTop": "Keep on top",
+    "onTopDesc": "The window stays above other windows"
   },
   "modals": {
     "supportTitle": "Support Sonduit",

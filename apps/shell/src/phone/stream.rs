@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use sonduit_client::{Client, PairedHost, Stats};
 
-use crate::audio::Devices;
-use crate::controls::Controls;
+use super::audio::Devices;
+use super::controls::Controls;
 
 pub struct Stream {
   /// Dropped first, so the callbacks stop before the link does.
