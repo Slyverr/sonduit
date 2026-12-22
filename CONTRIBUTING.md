@@ -27,6 +27,7 @@ flakes, `nix develop` (or direnv) provides them; CI uses it, so it is the closes
 | Path | Contains |
 |------|----------|
 | `apps/` | Things you run: `host/` (binary `sonduit`), `web/` (Svelte 5 UI) |
+| `crates/` | Libraries: `link/` (protocol and encryption) |
 | `nix/`, `flake.nix` | Dev shell and package |
 
 ## Rules
