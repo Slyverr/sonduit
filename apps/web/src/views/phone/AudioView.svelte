@@ -8,9 +8,9 @@
   import { link } from '$lib/phone/link.svelte.js';
 
   const profiles = $derived([
-    { id: 'auto', label: $t('tuning.auto'), sub: $t('tuning.adaptive') },
-    { id: 'low', label: $t('tuning.low'), sub: $t('tuning.ms', { values: { v: 5 } }) },
-    { id: 'stable', label: $t('tuning.stable'), sub: $t('tuning.ms', { values: { v: 60 } }) },
+    { id: 'auto', label: $t('tuning.auto'), sub: $t('tuning.balanced') },
+    { id: 'low', label: $t('tuning.low'), sub: $t('tuning.fastest') },
+    { id: 'stable', label: $t('tuning.stable'), sub: $t('tuning.smoothest') },
   ]);
   const figures = $derived(link.status.link);
   const live = $derived(
