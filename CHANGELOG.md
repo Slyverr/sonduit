@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   volume is now the phone's media volume.
 - A short stall of the network no longer leaves the phone's speaker silent and then hurrying: the
   phone holds more sound for a while, and short gaps are covered.
+- The phone's speaker no longer crackles where Android takes the sound in larger pieces than were
+  buffered.
 
 ## [0.1.0] - 2026-12-22
 

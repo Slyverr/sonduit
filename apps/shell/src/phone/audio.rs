@@ -51,6 +51,8 @@ const PROBE_EVERY: u32 = 64;
 const RATE: i32 = 48_000;
 /// Microphone samples amplified at a time, on the stack: the recording itself cannot be changed.
 const BLOCK: usize = 480;
+/// Room the speaker's buffer may grow into, 100 ms. It starts at two bursts.
+const OUTPUT_CAPACITY: i32 = RATE / 10;
 
 /// Both devices, running until dropped.
 pub struct Devices {
@@ -99,12 +101,14 @@ impl Devices {
       // Media, not call audio: it plays on the loudspeaker at full quality, without the processing
       // meant for voices, and leaves Android's choice of microphone alone.
       .set_usage(Usage::Media)
+      .set_buffer_capacity_in_frames(OUTPUT_CAPACITY)
       .set_sharing_mode(options.sharing())
       .set_callback(Playback {
         speaker,
         controls,
         lost: Arc::clone(&lost),
         callbacks: 0,
+        xruns: 0,
       })
       .open_stream()
       .map_err(|e| format!("cannot open the speaker: {e}"))?;
@@ -207,6 +211,8 @@ struct Playback {
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
   callbacks: u32,
+  /// How often the device had run dry when last looked at.
+  xruns: i32,
 }
 
 impl AudioOutputCallback for Playback {
@@ -228,10 +234,21 @@ impl AudioOutputCallback for Playback {
       self.controls.speaker_delay.store(delay, Ordering::Relaxed);
     }
     self.callbacks = self.callbacks.wrapping_add(1);
+    let buffered = stream.get_buffer_size_in_frames().max(0);
+    self
+      .speaker
+      .set_device_buffer(buffered.unsigned_abs() as usize);
     // Read even when off, so switching on does not play old audio.
     self.speaker.read(frames);
-    let xruns = stream.get_xrun_count().map_or(0, |n| n.unsigned_abs());
-    testing::played(self.speaker.counts(), xruns);
+    // The device ran dry: Android takes more at a time than is buffered, which for the loudspeaker
+    // is often more than two bursts. One more until it stops.
+    let xruns = stream.get_xrun_count().unwrap_or(0);
+    if xruns > self.xruns {
+      self.xruns = xruns;
+      let larger = stream.get_buffer_size_in_frames() + stream.get_frames_per_burst();
+      let _ = stream.set_buffer_size_in_frames(larger);
+    }
+    testing::played(self.speaker.counts(), xruns.unsigned_abs());
     if self.controls.speaker.on() {
       self.controls.speaker.amplify(frames);
     } else {
