@@ -1,4 +1,8 @@
+blank_issues_enabled: true
 contact_links:
+  - name: Troubleshooting
+    url: https://github.com/Slyverr/sonduit/blob/main/docs/troubleshooting.md
+    about: Fixes for common problems, such as a phone that gets no answer or sound that cuts.
   - name: Security report
     url: https://github.com/Slyverr/sonduit/security/advisories/new
     about: Report a security problem privately.

@@ -1,22 +1,24 @@
 name: Feature request
-description: Suggest an improvement
-labels: ["enhancement"]
+description: Suggest an idea or an improvement
+labels: ["feature request"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem or use case
-      description: What are you trying to do that is hard or impossible today?
+      label: What are you trying to do?
+      description: The situation, and what is hard or impossible today.
+      placeholder: When I am in a call and leave my desk, I want to...
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed change
-      description: What you would like to happen.
+      label: What would help?
+      description: How you imagine it working, on the phone, the computer or both. A rough idea is fine.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
+      label: Anything else?
+      description: Optional. What you do for now, other apps that do this well, or sketches.
