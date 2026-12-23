@@ -34,6 +34,8 @@ pub struct App {
   /// The computer ended the last connection.
   dismissed: AtomicBool,
   tuning: Mutex<Tuning>,
+  /// Held while the stored pairings are read, changed and written.
+  pairings: Mutex<()>,
 }
 
 impl App {
@@ -89,6 +91,8 @@ pub struct Status {
   /// Android is refusing the audio devices, which keep being asked for.
   devices_refused: bool,
   round_trip_ms: f32,
+  /// Whether the link goes through USB tethering, once the computer has said.
+  over_usb: Option<bool>,
   /// How loud each direction has been since the last status, 0 to 1.
   microphone_level: f32,
   speaker_level: f32,
@@ -111,6 +115,12 @@ fn paired_hosts(app: &AppHandle) -> Result<PairedHosts, String> {
 
 /// Reads the pairings, applies `change` and stores them.
 fn change_hosts(app: &AppHandle, change: impl FnOnce(&mut PairedHosts)) -> Result<(), String> {
+  let state = app.state::<App>();
+  // Or an older list could be written over a newer one.
+  let _held = state
+    .pairings
+    .lock()
+    .unwrap_or_else(PoisonError::into_inner);
   let mut hosts = paired_hosts(app)?;
   change(&mut hosts);
   hosts.save(&pairing_file(app)?)
@@ -211,7 +221,7 @@ pub fn set_audio(
 #[tauri::command(async)]
 pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   testing::report();
-  {
+  let learned = {
     let mut stream = state.stream();
     // Android closed the devices, as when headphones are unplugged: open them again, and keep
     // trying if it will not give them back yet.
@@ -221,6 +231,15 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     {
       // A failure shows as the link staying down, and is tried again shortly.
       let _ = open(&app, &state, &mut stream);
+    }
+    stream.as_mut().and_then(Stream::new_addresses)
+  };
+  if let Some((id, addresses)) = learned {
+    // Without them the next link starts from the paired address, which still works.
+    if let Err(e) = change_hosts(&app, |hosts| {
+      hosts.learn(&id, &addresses);
+    }) {
+      eprintln!("{e}");
     }
   }
   let mut stats = state.stream().as_ref().map(Stream::stats);
@@ -240,6 +259,9 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     dismissed: state.dismissed.load(Ordering::Relaxed),
     devices_refused: running && state.refused.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
+    over_usb: linked
+      .then(|| state.stream().as_ref().and_then(Stream::over_usb))
+      .flatten(),
     microphone_level,
     speaker_level,
     microphone_silent: stats.is_some() && state.controls.microphone_silent.load(Ordering::Relaxed),
@@ -291,10 +313,11 @@ pub fn announce(app: AppHandle) -> Result<Option<String>, String> {
 
 /// The image behind a track's `cover:` art, empty when the computer no longer has it.
 #[tauri::command(async)]
-pub fn cover(app: AppHandle, art: String) -> Result<Response, String> {
+pub fn cover(app: AppHandle, state: State<'_, App>, art: String) -> Result<Response, String> {
   let hosts = paired_hosts(&app)?;
+  let via = state.stream().as_ref().and_then(Stream::server);
   let image = match hosts.selected() {
-    Some(host) => host.cover(&art)?,
+    Some(host) => host.cover(&art, via)?,
     None => None,
   };
   Ok(Response::new(image.unwrap_or_default()))

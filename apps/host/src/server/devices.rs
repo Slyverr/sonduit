@@ -15,16 +15,18 @@ pub(super) async fn list(_: ThisComputer, State(context): State<Arc<Context>>) -
       let link = hex::decode(&p.id)
         .ok()
         .and_then(|id| <[u8; 8]>::try_from(id).ok());
+      let connected = link.filter(|id| context.stats.connected(id));
       Device {
         id: p.id.clone(),
         name: p.name.clone(),
-        status: if link.is_some_and(|id| context.stats.connected(&id)) {
+        status: if connected.is_some() {
           DeviceStatus::Connected
         } else if context.stats.online(&p.id) {
           DeviceStatus::Online
         } else {
           DeviceStatus::Offline
         },
+        over_usb: connected.and_then(|id| context.stats.over_usb(&id)),
         allow_mic: p.allow_mic,
         allow_speaker: p.allow_speaker,
         allow_media: p.allow_media,

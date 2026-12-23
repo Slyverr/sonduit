@@ -1,6 +1,7 @@
 use std::sync::{Arc, RwLock};
 
 use clap::{Args, Parser, Subcommand};
+use sonduit::addresses;
 use sonduit::audio::{AudioBridge, AudioConfig};
 use sonduit::cli::{Client, commands};
 use sonduit::media;
@@ -120,6 +121,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       speaker_tx: bridge.speaker_tx.clone(),
       disconnect: disconnect_rx,
       media: media::watch(Arc::clone(&stats), Arc::clone(&covers)),
+      interfaces: addresses::watch(),
     },
   ));
   let context = Context {

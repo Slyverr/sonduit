@@ -12,6 +12,8 @@
     "connected": "Conectado",
     "offline": "Sin conexión",
     "encrypted": "Cifrado",
+    "usb": "USB",
+    "wifi": "Wi-Fi",
     "pair": "Vincular",
     "close": "Cerrar",
     "encTitle": "Cifrado punto a punto",

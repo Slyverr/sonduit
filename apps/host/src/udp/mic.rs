@@ -13,10 +13,16 @@ use crate::stats::LinkHub;
 
 /// How long the phone that holds the virtual mic may be silent before another one takes it.
 const HOLD: Duration = Duration::from_millis(500);
+/// How long a phone that changed path has its packets held for ones still on the old path, and
+/// how many.
+const SETTLING: Duration = Duration::from_millis(100);
+const SETTLING_DEPTH: usize = 8;
 
 pub(super) struct Mic {
   tx: mpsc::Sender<Bytes>,
   queues: HashMap<[u8; 8], ReorderQueue>,
+  /// The phones that changed path lately, and until when that counts.
+  settling: HashMap<[u8; 8], Instant>,
   owner: Option<([u8; 8], Instant)>,
 }
 
@@ -25,6 +31,7 @@ impl Mic {
     Self {
       tx,
       queues: HashMap::new(),
+      settling: HashMap::new(),
       owner: None,
     }
   }
@@ -32,6 +39,15 @@ impl Mic {
   /// A new connection numbers its packets from the start again.
   pub fn restart(&mut self, peer: &[u8; 8]) {
     self.queues.remove(peer);
+    self.settling.remove(peer);
+  }
+
+  /// The phone now sends from another address: packets on the two paths may overtake each other.
+  pub fn moved(&mut self, peer: [u8; 8]) {
+    self.settling.insert(peer, Instant::now() + SETTLING);
+    let queue = self.queues.entry(peer).or_default();
+    // Deepening lets nothing go.
+    queue.set_depth(SETTLING_DEPTH, |_| {});
   }
 
   /// Puts one packet, at the device's volume, in order and on to the virtual mic.
@@ -63,6 +79,14 @@ impl Mic {
     let mut deliver = |ordered| {
       let _ = tx.try_send(ordered);
     };
+    if self
+      .settling
+      .get(&peer)
+      .is_some_and(|until| Instant::now() >= *until)
+    {
+      self.settling.remove(&peer);
+      queue.set_depth(ReorderQueue::MAX_SLOTS, &mut deliver);
+    }
     let previous_seq = packet.seq.wrapping_sub(1);
     if !packet.previous.is_empty() && queue.needs_seq(previous_seq) {
       stats.on_recovered(&peer, previous_seq);

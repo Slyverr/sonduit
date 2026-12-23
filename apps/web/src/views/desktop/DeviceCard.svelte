@@ -6,6 +6,7 @@
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
   import GainSlider from '$lib/components/ui/GainSlider.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
+  import LinkKind from '$lib/components/LinkKind.svelte';
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
@@ -35,6 +36,9 @@
           <StatusDot tone={statusTone(device.status)} />
           <span>{$t(statusKey(device.status))}</span>
           <ShieldCheck class="w-3 h-3 text-success" />
+          {#if connected}
+            <LinkKind usb={device.overUsb} />
+          {/if}
         </div>
       </div>
     </button>

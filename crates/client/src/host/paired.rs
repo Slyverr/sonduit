@@ -10,10 +10,11 @@ use serde::{Deserialize, Serialize};
 use sonduit_link::crypto::cover::{COVER_PATH, CoverRef};
 use sonduit_link::crypto::keys;
 use sonduit_link::crypto::session::Pairing;
+use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::protocol::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
 
-use super::{http, presence};
+use super::{Route, http, presence, route};
 use crate::{Client, Microphone, Speaker};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +27,9 @@ pub struct PairedHost {
   host_key: String,
   /// This phone's hex secret key, made for this computer only.
   secret_key: String,
+  /// Where else the computer last said it can be reached.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  addresses: Vec<HostAddress>,
 }
 
 impl PairedHost {
@@ -55,40 +59,48 @@ impl PairedHost {
       address: address.to_string(),
       host_key: paired.public_key,
       secret_key: hex::encode(secret),
+      addresses: Vec::new(),
     })
   }
 
   /// Starts the link to this host.
   pub fn connect(&self) -> Result<(Client, Microphone, Speaker), String> {
-    let (server, pairing) = self.audio()?;
-    Client::start(server, pairing).map_err(|e| format!("cannot connect: {e}"))
+    let (route, pairing) = self.audio()?;
+    Client::start_route(route, pairing).map_err(|e| format!("cannot connect: {e}"))
   }
 
   /// Tells the computer the app is open. True when it asks the phone to connect; false also
   /// when it cannot be reached. Takes up to a second.
   pub fn announce(&self) -> Result<bool, String> {
-    let (server, pairing) = self.audio()?;
-    Ok(presence::announce(server, &pairing).unwrap_or(false))
+    let (route, pairing) = self.audio()?;
+    Ok(presence::announce(&route.resolved().candidates(), &pairing).unwrap_or(false))
   }
 
   /// Asks the computer to forget this phone too, when it can be reached. Takes up to a second.
   pub fn unpair(&self) {
-    if let Ok((server, pairing)) = self.audio() {
+    if let Ok((route, pairing)) = self.audio() {
       // Best effort: the pairing is dropped here whether or not the computer hears of it.
-      let _ = presence::unpair(server, &pairing);
+      let _ = presence::unpair(&route.resolved().candidates(), &pairing);
     }
   }
 
   /// The image behind a track's art, when that is a file on the computer (`cover:…`). `None` for
-  /// art of another kind, and when the computer has moved on to another cover.
-  pub fn cover(&self, art: &str) -> Result<Option<Vec<u8>>, String> {
+  /// art of another kind, and when the computer has moved on to another cover. `via` is the
+  /// address a running link reaches the computer at, if there is one.
+  pub fn cover(&self, art: &str, via: Option<IpAddr>) -> Result<Option<Vec<u8>>, String> {
     let Some(reference) = CoverRef::from_art(art) else {
       return Ok(None);
     };
     let path = format!("{COVER_PATH}{}", reference.token);
-    let server = resolve(&self.address)?;
-    let answer = http::get(server, &host_header(&self.address), &path)
-      .map_err(|e| format!("cannot fetch the cover: {e}"))?;
+    let (server, host) = match via {
+      Some(ip) => {
+        let server = SocketAddr::new(ip, self.port());
+        (server, server.to_string())
+      }
+      None => (resolve(&self.address)?, host_header(&self.address)),
+    };
+    let answer =
+      http::get(server, &host, &path).map_err(|e| format!("cannot fetch the cover: {e}"))?;
     Ok(
       (answer.status == 200)
         .then(|| reference.open(&answer.body))
@@ -96,15 +108,48 @@ impl PairedHost {
     )
   }
 
-  /// Where the host's audio server is, and the keys to talk to it.
-  fn audio(&self) -> Result<(SocketAddr, Pairing), String> {
+  /// Where else the computer can be reached, as it last said.
+  pub fn addresses(&self) -> &[HostAddress] {
+    &self.addresses
+  }
+
+  /// The port the computer's HTTP server listens on.
+  fn port(&self) -> u16 {
+    // Read from the text, as looking a name up can take seconds.
+    if self.address.parse::<IpAddr>().is_ok() {
+      return DEFAULT_PORT;
+    }
+    self
+      .address
+      .rsplit_once(':')
+      .and_then(|(_, port)| port.parse().ok())
+      .unwrap_or(DEFAULT_PORT)
+  }
+
+  /// Where the host's audio server may be, and the keys to talk to it.
+  fn audio(&self) -> Result<(Route, Pairing), String> {
     let damaged = || "the stored pairing is damaged: pair again".to_string();
     let secret = keys::from_hex(&self.secret_key).ok_or_else(damaged)?;
     let host = keys::from_hex(&self.host_key).ok_or_else(damaged)?;
     let pairing = Pairing::for_phone(secret, host).ok_or_else(damaged)?;
-    let mut server = resolve(&self.address)?;
-    server.set_port(server.port().saturating_add(AUDIO_PORT_OFFSET));
-    Ok((server, pairing))
+    let port = self.port().saturating_add(AUDIO_PORT_OFFSET);
+    let numeric =
+      self.address.parse::<IpAddr>().is_ok() || self.address.parse::<SocketAddr>().is_ok();
+    // A name is left for later only when there is somewhere else to start from.
+    let (paired, unresolved) = if numeric || self.addresses.is_empty() {
+      let mut server = resolve(&self.address)?;
+      server.set_port(port);
+      (Some(server), None)
+    } else {
+      (None, Some(self.address.clone()))
+    };
+    let route = Route {
+      paired,
+      unresolved,
+      port,
+      learned: self.addresses.clone(),
+    };
+    Ok((route, pairing))
   }
 
   /// The computer's public key, which tells it apart from the others.
@@ -137,6 +182,19 @@ impl PairedHosts {
     match self.hosts.iter_mut().find(|kept| kept.id() == host.id()) {
       Some(kept) => *kept = host,
       None => self.hosts.push(host),
+    }
+  }
+
+  /// Keeps what the computer `id` said it can be reached at; `false` when that changes nothing.
+  pub fn learn(&mut self, id: &str, addresses: &[HostAddress]) -> bool {
+    match self.hosts.iter_mut().find(|host| host.id() == id) {
+      Some(host) if !addresses.is_empty() => {
+        let merged = route::merge(&host.addresses, addresses);
+        let differs = host.addresses != merged;
+        host.addresses = merged;
+        differs
+      }
+      _ => false,
     }
   }
 
@@ -208,7 +266,7 @@ impl PairedHosts {
 }
 
 /// The socket address for a typed `address`: an IP or name, optionally with a port.
-fn resolve(address: &str) -> Result<SocketAddr, String> {
+pub(super) fn resolve(address: &str) -> Result<SocketAddr, String> {
   if let Ok(ip) = address.parse::<IpAddr>() {
     return Ok(SocketAddr::new(ip, DEFAULT_PORT));
   }

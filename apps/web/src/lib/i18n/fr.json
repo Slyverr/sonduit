@@ -12,6 +12,8 @@
     "connected": "Connecté",
     "offline": "Hors ligne",
     "encrypted": "Chiffré",
+    "usb": "USB",
+    "wifi": "Wi-Fi",
     "pair": "Associer",
     "close": "Fermer",
     "encTitle": "Chiffré de bout en bout",

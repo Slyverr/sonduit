@@ -86,3 +86,20 @@ fn a_stopped_sender_is_not_a_stall() {
   let after = t.on_packet(now + Duration::from_secs(2), 240, 0);
   assert!(after <= base + 48, "{base} -> {after}");
 }
+
+#[test]
+fn a_change_of_path_is_not_held_against_the_link() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (base, now) = feed(&mut t, t0, 400, 5, 0);
+
+  // 200 ms without a packet and one underrun, both from the path that failed.
+  let now = now + Duration::from_millis(200);
+  t.interrupted(now, 0);
+  let (after, now) = feed(&mut t, now, 1, 5, 1);
+  assert!(after <= base, "{base} -> {after}");
+
+  // Moving to a slower kind of link starts with room for it.
+  t.interrupted(now, 720);
+  assert!(t.target() >= 720);
+}

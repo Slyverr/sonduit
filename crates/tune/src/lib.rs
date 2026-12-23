@@ -19,6 +19,8 @@ const STALL_US: f64 = 25_000.0;
 const PAUSE_US: f64 = 500_000.0;
 /// Kept on top of a stall, for what the output device takes at once.
 const STALL_MARGIN: usize = 1440;
+/// How long after a change of path an underrun is still put down to it.
+const EXCUSE: Duration = Duration::from_millis(300);
 const STALL_HELD: Duration = Duration::from_secs(60);
 /// +4 ms per underrun, up to +20 ms.
 pub const PENALTY_STEP: usize = 192;
@@ -35,6 +37,8 @@ pub struct AutoTuner {
   stall: usize,
   stalled: Instant,
   last_underruns: u32,
+  /// Until when running dry is put down to a change of path.
+  excused: Option<Instant>,
   last_arrival: Option<Instant>,
   last_event: Instant,
   last_decay: Instant,
@@ -48,6 +52,7 @@ impl AutoTuner {
       stall: 0,
       stalled: now,
       last_underruns: 0,
+      excused: None,
       last_arrival: None,
       last_event: now,
       last_decay: now,
@@ -83,7 +88,11 @@ impl AutoTuner {
       self.last_decay = now;
     }
 
-    if underruns_total != self.last_underruns {
+    let excused = self.excused.is_some_and(|until| now < until);
+    if underruns_total != self.last_underruns && excused {
+      self.last_underruns = underruns_total;
+      self.excused = None;
+    } else if underruns_total != self.last_underruns {
       self.last_underruns = underruns_total;
       self.penalty = (self.penalty + PENALTY_STEP).min(PENALTY_MAX);
       self.last_event = now;
@@ -97,6 +106,19 @@ impl AutoTuner {
     }
 
     self.target()
+  }
+
+  /// The stream moved to another path: the break it left says nothing about the new one, so the
+  /// time since the last packet and the next underrun are not held against it. The target is
+  /// raised to `floor` at least, and comes down as after an underrun.
+  pub fn interrupted(&mut self, now: Instant, floor: usize) {
+    self.last_arrival = None;
+    self.excused = Some(now + EXCUSE);
+    let short = floor.saturating_sub(self.target());
+    if short > 0 {
+      self.penalty += short;
+      (self.last_event, self.last_decay) = (now, now);
+    }
   }
 
   pub fn target(&self) -> usize {

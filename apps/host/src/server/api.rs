@@ -44,6 +44,9 @@ pub struct Device {
   pub id: String,
   pub name: String,
   pub status: DeviceStatus,
+  /// While connected: through USB tethering or not, when that can be told.
+  #[serde(default)]
+  pub over_usb: Option<bool>,
   /// Whether its microphone reaches the computer's apps.
   pub allow_mic: bool,
   /// Whether it gets the computer's sound.

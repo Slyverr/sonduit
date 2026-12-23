@@ -9,7 +9,7 @@ mod host;
 mod stream;
 
 use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle, Thread};
@@ -17,12 +17,14 @@ use std::thread::{self, JoinHandle, Thread};
 use sonduit_dsp::playout::Playout;
 use sonduit_dsp::ring::{Producer, ring};
 use sonduit_link::crypto::session::Pairing;
+pub use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::media::encode_action;
 pub use sonduit_link::protocol::media::{MediaAction, MediaState, NowPlaying};
 use sonduit_link::protocol::packet::SAMPLE_RATE;
 pub use sonduit_link::quality::budget::Budget;
 
-pub use self::host::{PairedHost, PairedHosts, http};
+pub use self::host::{PairedHost, PairedHosts, Route, http};
+pub use self::stream::path::{Path, PathPolicy, Step};
 use self::stream::shared::Shared;
 pub use self::stream::{DeviceDelay, Profile, Stats, paths};
 use self::stream::{receiver, sender};
@@ -55,7 +57,12 @@ pub struct Speaker {
 impl Client {
   /// Starts connecting to the host whose audio server is at `server`.
   pub fn start(server: SocketAddr, pairing: Pairing) -> io::Result<(Self, Microphone, Speaker)> {
-    let socket = receiver::open(server)?;
+    Self::start_route(server.into(), pairing)
+  }
+
+  /// Starts connecting to a host that may answer at any of the route's addresses.
+  pub fn start_route(route: Route, pairing: Pairing) -> io::Result<(Self, Microphone, Speaker)> {
+    let (at, socket) = receiver::open_from(&route.candidates(), 0)?;
     let shared = Arc::new(Shared::default());
     let (captured, to_send) = ring(QUEUE);
     let (received, to_play) = ring(QUEUE);
@@ -72,7 +79,7 @@ impl Client {
     };
 
     let state = Arc::clone(&shared);
-    let link = receiver::Receiver::new(server, socket, pairing, received, state);
+    let link = receiver::Receiver::new(route, at, socket, pairing, received, state);
     client.workers.push(
       thread::Builder::new()
         .name("sonduit-receive".into())
@@ -98,6 +105,26 @@ impl Client {
 
   pub fn set_profile(&self, profile: Profile) {
     self.shared.set_profile(profile);
+  }
+
+  /// The address the computer last answered at.
+  pub fn server(&self) -> Option<IpAddr> {
+    self.shared.server()
+  }
+
+  /// Whether the link goes through USB tethering; `None` until the computer has said where it is.
+  pub fn over_usb(&self) -> Option<bool> {
+    let server = self.server()?;
+    self
+      .addresses()
+      .iter()
+      .find(|address| IpAddr::V4(address.ip) == server)
+      .map(|address| address.usb)
+  }
+
+  /// Where the computer says it can be reached; empty until it has.
+  pub fn addresses(&self) -> Vec<HostAddress> {
+    self.shared.addresses()
   }
 
   /// What the computer says is playing, once it has.

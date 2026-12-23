@@ -2,6 +2,7 @@
 
 mod latency;
 pub(crate) mod monitor;
+pub mod path;
 pub(crate) mod priority;
 pub(crate) mod receiver;
 pub(crate) mod sender;

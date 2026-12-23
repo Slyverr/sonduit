@@ -2,9 +2,11 @@
 //! computer wants a connection), or that it should be forgotten.
 
 use std::net::{SocketAddr, UdpSocket};
+use std::sync::Arc;
+use std::thread;
 use std::time::Duration;
 
-use sonduit_link::crypto::session::{Pairing, Session};
+use sonduit_link::crypto::session::{Hello, Pairing, Session};
 use sonduit_link::protocol::packet::{CONNECT_REQUEST, PRESENCE, UNPAIR};
 
 use crate::stream::receiver;
@@ -15,9 +17,8 @@ const HANDSHAKE: [u64; 3] = [100, 200, 400];
 const ANSWER: Duration = Duration::from_millis(400);
 
 /// True when the computer asks this phone to connect. `false` also when it does not answer.
-pub(crate) fn announce(server: SocketAddr, pairing: &Pairing) -> std::io::Result<bool> {
-  let socket = receiver::open(server)?;
-  let Some(session) = handshake(&socket, pairing)? else {
+pub(crate) fn announce(servers: &[SocketAddr], pairing: &Pairing) -> std::io::Result<bool> {
+  let Some((socket, session)) = reach(servers, pairing) else {
     return Ok(false);
   };
   let mut frame = Vec::new();
@@ -37,9 +38,8 @@ pub(crate) fn announce(server: SocketAddr, pairing: &Pairing) -> std::io::Result
 
 /// Asks the computer to forget this phone. Nothing answers, so it is sent a few times; a computer
 /// that cannot be reached keeps the phone in its list.
-pub(crate) fn unpair(server: SocketAddr, pairing: &Pairing) -> std::io::Result<()> {
-  let socket = receiver::open(server)?;
-  let Some(session) = handshake(&socket, pairing)? else {
+pub(crate) fn unpair(servers: &[SocketAddr], pairing: &Pairing) -> std::io::Result<()> {
+  let Some((socket, session)) = reach(servers, pairing) else {
     return Ok(());
   };
   let mut frame = Vec::new();
@@ -50,17 +50,44 @@ pub(crate) fn unpair(server: SocketAddr, pairing: &Pairing) -> std::io::Result<(
   Ok(())
 }
 
-fn handshake(socket: &UdpSocket, pairing: &Pairing) -> std::io::Result<Option<Session>> {
+/// Shakes hands with the computer at the first of `servers`, in their order, where it answers. All
+/// are tried at once, so this takes no longer than one does.
+fn reach(servers: &[SocketAddr], pairing: &Pairing) -> Option<(Arc<UdpSocket>, Session)> {
+  // One `HELLO` for all, so the computer makes one session however many of them reach it.
   let hello = pairing.hello();
+  thread::scope(|scope| {
+    let tries: Vec<_> = servers
+      .iter()
+      .map(|&server| {
+        let hello = &hello;
+        scope.spawn(move || handshake(server, pairing, hello))
+      })
+      .collect();
+    tries
+      .into_iter()
+      .find_map(|attempt| attempt.join().ok().flatten())
+  })
+}
+
+/// `None` when there is no way to `server`, or the computer does not answer there.
+fn handshake(
+  server: SocketAddr,
+  pairing: &Pairing,
+  hello: &Hello,
+) -> Option<(Arc<UdpSocket>, Session)> {
+  let socket = receiver::open(server).ok()?;
   let mut reply = [0; 128];
   for wait in HANDSHAKE {
-    socket.send(&hello.wire)?;
-    socket.set_read_timeout(Some(Duration::from_millis(wait)))?;
+    // A refusal, such as nothing listening yet, is like silence: the next turn tries again.
+    let _ = socket.send(&hello.wire);
+    socket
+      .set_read_timeout(Some(Duration::from_millis(wait)))
+      .ok()?;
     if let Ok(len) = socket.recv(&mut reply)
-      && let Some(session) = pairing.finish(&hello, &reply[..len])
+      && let Some(session) = pairing.finish(hello, &reply[..len])
     {
-      return Ok(Some(session));
+      return Some((socket, session));
     }
   }
-  Ok(None)
+  None
 }
