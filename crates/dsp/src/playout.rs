@@ -22,8 +22,6 @@ pub struct Playout {
   queue: Consumer,
   rate: u32,
   playing: bool,
-  /// Set by running dry: playing resumes at half the target, which makes the gap shorter.
-  rebuffering: bool,
   /// Smoothed distance from the target, in samples.
   fill_error: f64,
   /// Fraction of a sample already played, while playing slightly fast or slow.
@@ -46,7 +44,6 @@ impl Playout {
       queue,
       rate,
       playing: false,
-      rebuffering: false,
       fill_error: 0.0,
       phase: 0.0,
       since_squeeze: 0,
@@ -93,19 +90,15 @@ impl Playout {
     }
 
     if !self.playing {
-      let need = if self.rebuffering {
-        (target / 2).max(128)
-      } else {
-        target
-      };
-      if self.queue.len() < need {
+      // The whole target, also after running dry: resuming with less would run dry again.
+      if self.queue.len() < target {
         for sample in out.iter_mut() {
           self.last = self.concealer.cover();
           *sample = self.last;
         }
         return;
       }
-      (self.playing, self.rebuffering) = (true, false);
+      self.playing = true;
       jumped = true;
     }
     if jumped {
@@ -194,7 +187,7 @@ impl Playout {
     self.queue.skip(read);
 
     if played < out.len() {
-      (self.playing, self.rebuffering) = (false, true);
+      self.playing = false;
       self.underruns += 1;
     }
     played
