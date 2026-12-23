@@ -138,7 +138,11 @@ struct Call {
   newest: i16,
   newest_at: Instant,
   speaker_gap: Duration,
+  /// The samples of the packets played: what covers a speaker that ran dry is left out, as it
+  /// repeats earlier sound, fading.
   played: Vec<i16>,
+  loudest_played: i16,
+  dry: bool,
 }
 
 async fn call(primary_usb: bool, prepare: impl FnOnce(&Relay, &Relay)) -> Call {
@@ -179,6 +183,8 @@ async fn call(primary_usb: bool, prepare: impl FnOnce(&Relay, &Relay)) -> Call {
     newest_at: Instant::now(),
     speaker_gap: Duration::ZERO,
     played: Vec::new(),
+    loudest_played: 0,
+    dry: false,
   }
 }
 
@@ -206,8 +212,21 @@ impl Call {
       self.mic.push((Instant::now(), level));
     }
     let mut out = [0; PACKET];
+    let [underruns, ..] = self.speaker.counts();
     self.speaker.read(&mut out);
-    self.played.extend_from_slice(&out);
+    let ran_dry = self.speaker.counts()[0] != underruns;
+    self.dry |= ran_dry;
+    let before = self.loudest_played;
+    for sample in out {
+      if !self.dry || sample >= self.loudest_played {
+        self.loudest_played = self.loudest_played.max(sample);
+        self.played.push(sample);
+      }
+    }
+    // Packets are louder each than the last, so a louder sample means they are playing again.
+    if !ran_dry && self.loudest_played > before {
+      self.dry = false;
+    }
     let loudest = out.into_iter().max().unwrap_or(0);
     if loudest > self.newest {
       (self.newest, self.newest_at) = (loudest, Instant::now());
