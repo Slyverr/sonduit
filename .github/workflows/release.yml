@@ -26,7 +26,7 @@ jobs:
         run: |
           cargo build --release -p sonduit
           mkdir out
-          tar -czf "out/sonduit-host-${GITHUB_REF_NAME//\//-}-linux-x86_64.tar.gz" -C target/release sonduit -C ../.. LICENSE README.md
+          tar -czf "out/sonduit-host-${GITHUB_REF_NAME//\//-}-linux-x86_64.tar.gz" -C target/release sonduit -C ../.. LICENSE README.md docs
       - uses: actions/upload-artifact@v7
         with:
           name: host
