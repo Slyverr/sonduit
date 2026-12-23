@@ -1,23 +1,15 @@
-<!-- The same shape as a commit body: a paragraph, a list, then anything else. -->
+## What and why
 
-<!-- What was wrong or missing, and how this solves it. -->
-
-## Changes
-
--
-
-## Notes
-
-<!-- Trade-offs, limits, anything that needs a close look. Delete if there is nothing to add. -->
+<!-- What was wrong or missing, and what this does about it. Add a screenshot if a screen changed. -->
+<!-- Link the issue if there is one: Fixes #12 -->
 
 ## Checks
 
-<!-- What you ran or tried, and the result. -->
+<!-- What you ran or tried, on which computer and phone, and anything you could not try. CI runs the format, lint and tests again. -->
 
-- [ ] Format, lint and tests pass
-- [ ] README and contributing guide updated if setup, usage or commands changed
-- [ ] Changelog updated if users will notice
+## Release
 
-Release needed: none / patch / minor / major
-
-<!-- Fixes #12 -->
+<!--
+Keep one: None (users won't notice), Patch (a bug or security fix) or Minor (new, changed or breaking behavior).
+For a patch or minor, add a line to CHANGELOG.md under [Unreleased].
+-->

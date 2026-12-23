@@ -1,0 +1,28 @@
+name: Packaging request
+description: Ask for another way to install Sonduit, such as AppImage, Flatpak or a distribution's package
+labels: ["packaging"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sonduit comes as a `.deb`, a Nix package, a command-line archive and an APK: see [Install](https://github.com/Slyverr/sonduit/blob/main/docs/install.md). If one of these fails for you, open a bug report instead.
+  - type: input
+    id: format
+    attributes:
+      label: Which package or store?
+      placeholder: AppImage, Flatpak, RPM, AUR, F-Droid...
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Where would you install it?
+      description: Your Linux distribution and its version, or your phone and its Android version. Add the processor if it is not x86_64.
+      placeholder: Fedora 43
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why don't the current ones work for you?
+      description: Optional, but it helps choose what to package first. Say so too if you could help build or test it.

@@ -1,37 +1,93 @@
 name: Bug report
-description: Something does not work as it should
+description: Something is broken, sounds wrong or won't connect
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: Thanks for reporting. Check the open issues first, and report security problems privately.
+      value: |
+        Thanks for reporting. Fill in what you can; a rough report is better than none. [Troubleshooting](https://github.com/Slyverr/sonduit/blob/main/docs/troubleshooting.md) covers the common connection and sound problems.
+        Report security problems [privately](https://github.com/Slyverr/sonduit/security/advisories/new), not here.
   - type: textarea
     id: problem
     attributes:
       label: What happened?
-      description: What you saw, and what you expected instead.
+      description: What you saw or heard, and what you expected instead. You can drop screenshots or a recording here.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
       label: Steps to reproduce
-      description: The smallest set of steps that shows the problem.
+      description: Skip this if you don't know what triggers it. If it only happens sometimes, say how often.
+      placeholder: |
+        1. Connect the phone
+        2. Turn the screen off
+        3. After about a minute, the sound stops
+  - type: input
+    id: computer-version
+    attributes:
+      label: Sonduit version on the computer
+      description: At the bottom of Settings, or from `sonduit --version` for the command-line version.
+      placeholder: "0.4.0"
     validations:
       required: true
   - type: input
-    id: version
+    id: phone-version
     attributes:
-      label: Version
+      label: Sonduit version on the phone
+      description: At the bottom of Settings. Write "not installed" if you did not get that far.
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it on the computer?
+      options:
+        - Debian package (.deb)
+        - Nix package
+        - NixOS or Home Manager module
+        - Command-line archive (.tar.gz)
+        - Built from source
+        - Other, or not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How does the phone reach the computer?
+      description: The status line says Wi-Fi or USB once connected.
+      options:
+        - Wi-Fi
+        - USB tethering
+        - Both, or switching between them
+        - It does not connect
+        - Not sure
+  - type: input
+    id: distribution
+    attributes:
+      label: Linux distribution
+      description: With its version, and your desktop (GNOME, KDE...) if the problem is in the desktop app.
+      placeholder: Ubuntu 24.04, GNOME
     validations:
       required: true
   - type: input
-    id: environment
+    id: phone
     attributes:
-      label: Environment
-      description: "Computer: distribution and PipeWire version. Phone: model and Android version."
+      label: Phone model and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
-      label: Logs or screenshots
-      description: Remove tokens, addresses and anything private first.
+      label: Computer logs
+      description: |
+        Optional, but often what finds the cause. Pasted text is formatted for you.
+
+        - **Desktop app:** quit it from the tray, run `RUST_LOG=sonduit=debug sonduit-app` in a terminal, and make the problem happen again.
+        - **Command line:** the same, with `RUST_LOG=sonduit=debug sonduit serve`.
+        - **Service:** `journalctl --user -u sonduit --since "10 minutes ago"`
+
+        Remove device names, addresses and anything else private. Never post `state.json`: it holds a private key.
+      render: text

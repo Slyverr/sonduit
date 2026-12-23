@@ -131,7 +131,9 @@ breaking change adds `BREAKING CHANGE: what users must do`.
 
 ## Reporting problems
 
-Use the issue forms. Say what you expected, what happened, how to reproduce it, and your version.
+Use the [issue forms](https://github.com/Slyverr/sonduit/issues/new/choose): one for bugs, one for
+ideas and one for packaging requests. For a bug, say what you expected, what happened, how to
+reproduce it if you know, and the versions on the computer and the phone.
 Report security issues [privately](https://github.com/Slyverr/sonduit/security/advisories/new),
 never in a public issue.
 
