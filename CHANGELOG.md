@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   buttons with icons mute either side and disconnect. Its header names the computer and says
   whether the link goes over USB or Wi-Fi.
 
+### Fixed
+
+- The keyboard focus ring is one rounded box instead of a ragged outline.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
