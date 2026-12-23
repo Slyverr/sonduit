@@ -2,9 +2,10 @@
 //! callback, however unevenly the packets arrive.
 //!
 //! It holds back until enough is queued, steers the fill level towards the target by playing at
-//! most 0.15% fast or slow, works a backlog off one pitch period at a time, and cuts only what
-//! is beyond the limit. Running dry fades out instead of clicking.
+//! most 0.15% fast or slow, works a lasting backlog off one pitch period at a time, and cuts only
+//! what is beyond the limit. Running dry is covered with the sound that came before.
 
+use crate::conceal::Concealer;
 use crate::ring::Consumer;
 use crate::stretch;
 
@@ -14,6 +15,8 @@ const MAX_RATE: u32 = 48_000;
 const SQUEEZE: usize = 1152;
 /// Samples over which a jump in the signal is smoothed.
 const RAMP: usize = 64;
+/// Splices a second while working a backlog off: more is heard as hurrying.
+const SPLICES: usize = 20;
 
 pub struct Playout {
   queue: Consumer,
@@ -26,8 +29,13 @@ pub struct Playout {
   /// Fraction of a sample already played, while playing slightly fast or slow.
   phase: f64,
   since_squeeze: usize,
+  /// The least queued since the last splice. Packets that only arrive bunched leave it low.
+  low: usize,
   last: i16,
+  concealer: Concealer,
   underruns: u32,
+  splices: u32,
+  cuts: u32,
 }
 
 impl Playout {
@@ -42,8 +50,12 @@ impl Playout {
       fill_error: 0.0,
       phase: 0.0,
       since_squeeze: 0,
+      low: usize::MAX,
       last: 0,
+      concealer: Concealer::new(rate),
       underruns: 0,
+      splices: 0,
+      cuts: 0,
     }
   }
 
@@ -57,6 +69,16 @@ impl Playout {
     self.underruns
   }
 
+  /// How often a pitch period has been dropped to work a backlog off.
+  pub fn splices(&self) -> u32 {
+    self.splices
+  }
+
+  /// How often a backlog beyond the limit has been cut.
+  pub fn cuts(&self) -> u32 {
+    self.cuts
+  }
+
   /// Fills `out` with the next samples. `target` is how many to keep queued and `limit` the
   /// backlog beyond which the oldest are cut.
   pub fn fill(&mut self, out: &mut [i16], target: usize, limit: usize) {
@@ -66,6 +88,7 @@ impl Playout {
     let backlog = self.queue.len();
     if backlog > limit {
       self.queue.skip(backlog - limit);
+      self.cuts += 1;
       jumped = true;
     }
 
@@ -76,7 +99,10 @@ impl Playout {
         target
       };
       if self.queue.len() < need {
-        out.fill(0);
+        for sample in out.iter_mut() {
+          self.last = self.concealer.cover();
+          *sample = self.last;
+        }
         return;
       }
       (self.playing, self.rebuffering) = (true, false);
@@ -100,14 +126,20 @@ impl Playout {
     }
   }
 
-  /// Works a backlog off by dropping one pitch period, at most once per 10 ms of output: the
-  /// listener hears slightly faster audio instead of a cut.
+  /// Works a backlog off by dropping one pitch period: the listener hears slightly faster audio
+  /// instead of a cut. Only a backlog that stayed since the last one counts.
   fn squeeze(&mut self, output: usize, target: usize) {
     self.since_squeeze = self.since_squeeze.saturating_add(output);
-    let interval = self.rate as usize / 100;
+    let margin = self.rate as usize / 100;
     let needed = stretch::needed(self.rate).min(SQUEEZE);
     let queued = self.queue.len();
-    if self.since_squeeze < interval || queued <= target + interval || queued < needed {
+    self.low = self.low.min(queued);
+    if self.since_squeeze < self.rate as usize / SPLICES {
+      return;
+    }
+    let low = std::mem::replace(&mut self.low, usize::MAX);
+    if low <= target + margin || queued < needed {
+      self.since_squeeze = 0;
       return;
     }
     let mut window = [0; SQUEEZE];
@@ -123,6 +155,7 @@ impl Playout {
     self.queue.overwrite(period, &blend[..period]);
     self.queue.skip(period);
     self.since_squeeze = 0;
+    self.splices += 1;
     self.fill_error = 0.0;
   }
 
@@ -138,9 +171,10 @@ impl Playout {
     for sample in out.iter_mut() {
       let left = queued - read;
       if left == 0 {
-        self.last = ((i32::from(self.last) * 217) >> 8) as i16;
+        self.last = self.concealer.cover();
       } else if exact || left == 1 {
         self.last = self.queue.at(read);
+        self.concealer.heard(self.last);
         self.phase = 0.0;
         read += 1;
         played += 1;
@@ -148,6 +182,7 @@ impl Playout {
         let from = f64::from(self.queue.at(read));
         let to = f64::from(self.queue.at(read + 1));
         self.last = (from + (to - from) * self.phase) as i16;
+        self.concealer.heard(self.last);
         self.phase += speed;
         let advance = self.phase as usize;
         read += advance.min(left);

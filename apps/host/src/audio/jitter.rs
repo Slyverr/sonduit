@@ -1,8 +1,7 @@
 //! The jitter buffer between the phone's mic packets and the virtual mic.
 
+use sonduit_dsp::conceal::Concealer;
 use std::time::{Duration, Instant};
-
-use super::conceal::Concealer;
 
 const JITTER_RING_CAP: usize = 16_384; // power-of-2 (~341ms @ 48kHz)
 const JITTER_RING_MASK: usize = JITTER_RING_CAP - 1;
@@ -298,7 +297,7 @@ impl MicJitterBuffer {
           return false;
         }
         for slot in out.iter_mut() {
-          self.last_sample = self.concealer.next();
+          self.last_sample = self.concealer.cover();
           *slot = self.last_sample;
         }
         return true;
@@ -337,7 +336,7 @@ impl MicJitterBuffer {
           fade_count += 1;
         } else {
           underrun = true;
-          self.last_sample = self.concealer.next();
+          self.last_sample = self.concealer.cover();
           *slot = self.last_sample;
         }
       }
@@ -369,7 +368,7 @@ impl MicJitterBuffer {
           fade_count += 1;
         } else {
           underrun = true;
-          self.last_sample = self.concealer.next();
+          self.last_sample = self.concealer.cover();
           *slot = self.last_sample;
         }
       }

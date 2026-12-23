@@ -1,8 +1,8 @@
 //! What trying the app on a phone needs: a switch for a failure that cannot be caused from outside,
-//! and a reading of what the microphone captures. Only the `testing` feature compiles any of it;
+//! a reading of what the microphone captures, and what has troubled playback. Only the `testing` feature compiles any of it;
 //! otherwise these calls do nothing.
 
-pub use imp::{captured, devices_fail, report};
+pub use imp::{captured, devices_fail, played, report};
 
 #[cfg(feature = "testing")]
 mod imp {
@@ -40,7 +40,17 @@ mod imp {
     PEAK.fetch_max(peak.into(), Ordering::Relaxed);
   }
 
-  /// Writes the captured peak to the phone's log once a second: `adb logcat -s sonduit-test`.
+  /// Underruns, splices and cuts of the playback buffer, and the device's own glitches.
+  static PLAYED: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
+
+  /// Notes the playback counts. Runs on the audio thread, so it only keeps numbers.
+  pub fn played([underruns, splices, cuts]: [u32; 3], xruns: u32) {
+    for (kept, now) in PLAYED.iter().zip([underruns, splices, cuts, xruns]) {
+      kept.store(now, Ordering::Relaxed);
+    }
+  }
+
+  /// Writes the captured peak and the playback counts to the phone's log once a second: `adb logcat -s sonduit-test`.
   pub fn report() {
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
     let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
@@ -48,7 +58,11 @@ mod imp {
       return;
     }
     *last = Some(Instant::now());
-    let line = format!("captured peak {}", PEAK.swap(0, Ordering::Relaxed));
+    let [underruns, splices, cuts, xruns] = PLAYED.each_ref().map(|n| n.load(Ordering::Relaxed));
+    let line = format!(
+      "captured peak {} underruns {underruns} splices {splices} cuts {cuts} xruns {xruns}",
+      PEAK.swap(0, Ordering::Relaxed)
+    );
     let _ = Command::new("log")
       .args(["-t", "sonduit-test", &line])
       .status();
@@ -62,6 +76,8 @@ mod imp {
   }
 
   pub fn captured(_: &[i16]) {}
+
+  pub fn played(_: [u32; 3], _: u32) {}
 
   pub fn report() {}
 }
