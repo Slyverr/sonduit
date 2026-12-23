@@ -61,6 +61,13 @@ pub(crate) fn open(server: SocketAddr) -> io::Result<Arc<UdpSocket>> {
   Ok(Arc::new(sock))
 }
 
+/// A socket to nowhere, for a link that has no address it can reach yet: sending on it fails.
+pub(crate) fn unconnected() -> io::Result<Arc<UdpSocket>> {
+  let sock = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?;
+  sock.set_read_timeout(Some(WAKE))?;
+  Ok(Arc::new(sock))
+}
+
 /// A socket to the first of `servers` there is a way to, looking from `from` on and around, with
 /// its position. A network that is gone has no way to its addresses.
 pub(crate) fn open_from(
