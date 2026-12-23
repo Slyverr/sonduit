@@ -11,7 +11,7 @@ nix profile add github:Slyverr/sonduit#desktop     # the desktop app, which incl
 ```
 
 Older Nix calls `add` `install`. A bare address follows the `main` branch; add a release to stay on
-it, for example `github:Slyverr/sonduit/v0.3.0`.
+it, for example `github:Slyverr/sonduit/v0.4.0`.
 
 ## Run it as a service
 
