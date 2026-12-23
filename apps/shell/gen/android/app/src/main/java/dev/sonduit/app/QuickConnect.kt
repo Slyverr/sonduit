@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.core.app.NotificationCompat
 
 /**
  * A notification whose button connects to the selected computer. It only opens the app, so nothing
@@ -22,20 +21,12 @@ object QuickConnect {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       manager.createNotificationChannel(NotificationChannel(CHANNEL, connect, NotificationManager.IMPORTANCE_LOW))
     }
-    val open = PendingIntent.getActivity(
-      context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-    )
     val press = PendingIntent.getActivity(
       context, NOTIFICATION, Intent(context, MainActivity::class.java).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE,
     )
-    val notification = NotificationCompat.Builder(context, CHANNEL)
-      .setSmallIcon(R.drawable.ic_stat_sonduit)
-      .setContentTitle(title)
-      .setContentText(text)
-      .setContentIntent(open)
+    val button = Button(connect, connect, R.drawable.ic_n_power, Tone.ON, press)
+    val notification = NotificationViews.build(context, CHANNEL, title, text, listOf(button))
       .setOngoing(true)
-      .setOnlyAlertOnce(true)
-      .addAction(0, connect, press)
       .build()
     manager.notify(NOTIFICATION, notification)
   }

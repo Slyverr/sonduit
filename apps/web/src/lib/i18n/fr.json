@@ -120,8 +120,16 @@
     "fundBtn": "Soutenir sur {name}"
   },
   "background": {
-    "connected": "Connecté à {host}",
-    "connecting": "Recherche de {host}…",
+    "mic": "Micro",
+    "speaker": "Son",
+    "muted": "Coupé",
+    "end": "Quitter",
+    "micMuted": "Micro coupé",
+    "speakerMuted": "Haut-parleur coupé",
+    "muteMic": "Couper le micro",
+    "unmuteMic": "Activer le micro",
+    "muteSpeaker": "Couper le son",
+    "unmuteSpeaker": "Activer le son",
     "quick": "Se connecter à {host}"
   },
   "dock": {

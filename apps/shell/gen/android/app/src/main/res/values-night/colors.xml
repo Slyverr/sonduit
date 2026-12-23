@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sonduit_notif_ctl_fg">#ffe5e7eb</color>
+    <color name="sonduit_notif_danger_bg">#33fb7185</color>
+    <color name="sonduit_notif_danger_fg">#fffda4af</color>
+    <color name="sonduit_notif_off_bg">#1fffffff</color>
+    <color name="sonduit_notif_off_fg">#ffb6bec9</color>
+    <color name="sonduit_notif_on_bg">#3338bdf8</color>
+    <color name="sonduit_notif_on_fg">#ff7dd3fc</color>
+</resources>

@@ -40,8 +40,12 @@ login** keeps it ready.
 
 ## On the phone
 
-A link stays up with the screen off or another app in front, behind a notification with a Disconnect
-button. The **Audio** screen has:
+A link stays up with the screen off or another app in front, behind a notification. Its header
+names the computer and says whether the link goes over USB or Wi-Fi. Expand it for **Mic**,
+**Speaker** and **End**; a channel blocked on the computer shows as muted and cannot be pressed. While
+the computer shows what is playing, it has the cover, the track and previous, play or pause, and next.
+
+The **Audio** screen has:
 
 - **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi).
 - **Smart audio**: pauses for calls and other apps.

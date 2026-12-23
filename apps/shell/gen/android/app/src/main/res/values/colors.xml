@@ -8,4 +8,11 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="ic_launcher_background">#FF0B0E14</color>
+    <color name="sonduit_notif_ctl_fg">#ff1f2937</color>
+    <color name="sonduit_notif_danger_bg">#1fe11d48</color>
+    <color name="sonduit_notif_danger_fg">#ffe11d48</color>
+    <color name="sonduit_notif_off_bg">#0f000000</color>
+    <color name="sonduit_notif_off_fg">#ff5b6472</color>
+    <color name="sonduit_notif_on_bg">#290284c7</color>
+    <color name="sonduit_notif_on_fg">#ff0284c7</color>
 </resources>

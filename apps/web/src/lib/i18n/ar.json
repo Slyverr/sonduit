@@ -120,8 +120,16 @@
     "fundBtn": "ادعمنا على {name}"
   },
   "background": {
-    "connected": "متصل بـ {host}",
-    "connecting": "جارٍ البحث عن {host}…",
+    "mic": "المايك",
+    "speaker": "السماعة",
+    "muted": "مكتوم",
+    "end": "إنهاء",
+    "micMuted": "الميكروفون مكتوم",
+    "speakerMuted": "السماعة مكتومة",
+    "muteMic": "كتم الميكروفون",
+    "unmuteMic": "تشغيل الميكروفون",
+    "muteSpeaker": "كتم السماعة",
+    "unmuteSpeaker": "تشغيل السماعة",
     "quick": "الاتصال بـ {host}"
   },
   "dock": {

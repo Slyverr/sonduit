@@ -7,8 +7,11 @@ const bridge = () => window.SonduitBridge;
 /** The pairing link the app was opened with, once. */
 export const takePairLink = () => bridge()?.takePairLink();
 
-/** Keeps a link running in the background, behind a notification with a disconnect button. */
-export const showLink = (title, text, disconnect) => bridge()?.showLink(title, text, disconnect);
+/**
+ * Keeps a link running in the background, behind a notification with mute, disconnect and, when
+ * the computer offers them, media buttons. `notice` is what it shows.
+ */
+export const showLink = (notice) => bridge()?.showLink(JSON.stringify(notice));
 export const hideLink = () => bridge()?.hideLink();
 
 /** A notification that offers to connect, also with the app closed. */

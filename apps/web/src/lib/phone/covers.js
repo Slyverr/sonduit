@@ -12,7 +12,8 @@ export function coverCache(fetch, address = URL.createObjectURL, release = URL.r
   async function load(wanted) {
     const image = await fetch(wanted).catch(() => null);
     if (wanted !== art || !image?.byteLength) return;
-    shown = address(new Blob([image]));
+    const next = await address(new Blob([image]));
+    if (wanted === art) shown = next;
   }
 
   return (media) => {

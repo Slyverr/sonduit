@@ -18,7 +18,7 @@
   import PairSheet from './modals/PairSheet.svelte';
   import { createBackStack } from '$lib/back.js';
   import { link } from '$lib/phone/link.svelte.js';
-  import { showsMedia } from '$lib/phone/view.js';
+  import { linkNotice, playerNotice, showsMedia } from '$lib/phone/view.js';
   import {
     hideLink,
     hideQuickConnect,
@@ -77,13 +77,42 @@
     showQuickConnect($t('app.name'), text, $t('common.connect'));
   });
 
+  // One string, so Android is only told of a change: the status is read many times a second, and it
+  // drops updates that come too fast, the one after a button press among them.
+  const notification = $derived.by(() => {
+    if (link.state === 'disconnected') return '';
+    const { text, via, mic, speaker } = linkNotice({
+      state: link.state,
+      overUsb: link.status.overUsb,
+      prefs: link.prefs,
+      micBlocked: link.micBlocked,
+      speakerBlocked: link.speakerBlocked,
+    });
+    const button = ({ label, description, ...rest }) => ({ label: $t(label), description: $t(description), ...rest });
+    const media = playerNotice(link.state, link.status.media);
+    return JSON.stringify({
+      title: link.host,
+      text: link.notices.length ? $t(link.notices[0]) : text ? $t(text) : '',
+      header: [link.host, via && $t(via)].filter(Boolean).join(' · '),
+      mic: button(mic),
+      speaker: button(speaker),
+      end: $t('background.end'),
+      disconnect: $t('common.disconnect'),
+      media: media && {
+        ...media,
+        title: media.titleKey ? $t(media.titleKey) : media.title,
+        subtitle: media.subtitleKey ? $t(media.subtitleKey) : media.subtitle,
+        previous: $t('dock.previous'),
+        playPause: $t(media.playing ? 'dock.pause' : 'dock.play'),
+        next: $t('dock.next'),
+      },
+    });
+  });
+  // Apart from the rest: a cover is large, and the string above is rebuilt on every look at the link.
+  const art = $derived(link.state === 'connected' && link.status.media?.canSee ? (link.status.media.track?.art ?? '') : '');
   $effect(() => {
-    if (link.state === 'disconnected') return hideLink();
-    const values = { values: { host: link.host } };
-    const state =
-      link.state === 'connected' ? $t('background.connected', values) : $t('background.connecting', values);
-    const text = link.notices.length ? $t(link.notices[0]) : state;
-    showLink($t('app.name'), text, $t('common.disconnect'));
+    if (!notification) return hideLink();
+    showLink({ ...JSON.parse(notification), art });
   });
 
   const smartAudio = $derived(link.status.running && link.prefs.smartAudio);
@@ -93,10 +122,12 @@
   });
 </script>
 
-<!-- The notification's disconnect button. -->
+<!-- The notification's buttons come in as events. -->
 <svelte:window
   onpopstate={back.popped}
   onsonduit:disconnect={() => link.disconnect()}
+  onsonduit:toggle={(event) => link.toggle(event.detail)}
+  onsonduit:media={(event) => link.pressMedia(event.detail)}
   onsonduit:pairlink={openPairLink}
   onsonduit:quickconnect={quickConnect}
   onsonduit:smartaudio={(event) => link.heard(event.detail)}
