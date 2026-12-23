@@ -41,7 +41,7 @@
     "ms": "{v} ms",
     "askedHint": "L’ordinateur demande à se connecter",
     "blocked": "Bloqué par l’ordinateur",
-    "noAnswerHint": "Sans réponse · vérifiez ou réassociez",
+    "noAnswerHint": "Sans réponse · vérifiez le pare-feu",
     "devicesHint": "Audio du téléphone indisponible · nouvel essai"
   },
   "devices": {
@@ -57,6 +57,7 @@
     "noPairedHint": "Associez un téléphone pour commencer.",
     "forgetDevice": "Oublier l’appareil",
     "pairIdleTitle": "Associer un tél.",
+    "firewallHint": "Échec ? Ouvrez TCP {tcp} et UDP {udp}",
     "pin": "Code",
     "expiresIn": "Expire dans {s} s",
     "cancelPairing": "Annuler l’association",
@@ -99,6 +100,10 @@
     "language": "Langue",
     "autostart": "Démarrer à la connexion",
     "autostartDesc": "S’ouvre dans la zone de notification",
+    "checkUpdate": "Mises à jour",
+    "upToDate": "À jour",
+    "newVersion": "Obtenir v{v}",
+    "checkFailed": "Échec · réessayer",
     "onTop": "Toujours au premier plan",
     "onTopDesc": "La fenêtre reste au-dessus des autres",
     "quickConnect": "Notification de connexion",

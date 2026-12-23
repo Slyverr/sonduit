@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The desktop app comes with the host and starts it: installing and opening the app is enough. Quit
   stops the host it started.
 - Settings of the desktop app can start it at login, in the tray.
+- Settings can check whether a newer version is published, when asked.
+- When a phone cannot connect, the apps say to check the firewall, and which ports.
 
 ### Changed
 

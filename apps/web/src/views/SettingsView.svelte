@@ -7,6 +7,8 @@
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
   import * as shell from '$lib/shell.js';
+  import Button from '$lib/components/ui/Button.svelte';
+  import { findUpdate } from '$lib/update.js';
   import { LOCALES, setLanguage } from '$lib/i18n/index.js';
   import { theme, setTheme } from '$lib/theme.svelte.js';
   import { APP_VERSION } from '$lib/config.js';
@@ -33,6 +35,17 @@
     atLogin = value;
     // Shown as it is, not as asked, when it cannot be written.
     await shell.setStartAtLogin(value).catch(async () => (atLogin = await shell.startAtLogin()));
+  }
+
+  // 'idle', 'checking', 'latest', 'failed', or the newer release.
+  let update = $state('idle');
+
+  async function checkUpdate() {
+    update = 'checking';
+    update = await findUpdate(APP_VERSION).then(
+      (found) => found ?? 'latest',
+      () => 'failed'
+    );
   }
 
   const themes = $derived([
@@ -80,6 +93,13 @@
         <div class="t-title">{$t('app.name')}</div>
         <div class="t-sub t-mono">v{APP_VERSION}</div>
       </div>
+      {#if typeof update === 'object'}
+        <a class="pill shrink-0" href={update.url}>{$t('settings.newVersion', { values: { v: update.version } })}</a>
+      {:else}
+        <Button size="sm" variant="secondary" class="shrink-0" onclick={checkUpdate} disabled={update === 'checking'}>
+          {update === 'latest' ? $t('settings.upToDate') : update === 'failed' ? $t('settings.checkFailed') : $t('settings.checkUpdate')}
+        </Button>
+      {/if}
     </div>
   </Card>
 </div>
