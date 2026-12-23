@@ -54,7 +54,7 @@
     @apply p-4 flex flex-col items-center gap-1 text-center;
   }
   .row-press {
-    @apply w-full text-left cursor-pointer transition hover:bg-secondary/60 active:bg-secondary;
+    @apply w-full text-start cursor-pointer transition hover:bg-secondary/60 active:bg-secondary;
   }
 
   /* ── Icon tile & status dot ───────────────────────────────── */

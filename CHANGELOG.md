@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A short stall of the network no longer leaves the phone's speaker silent and then hurrying: the
   phone holds more sound for a while, and short gaps are covered. Stable holds the most.
 - The Audio screen says what each latency choice is for, not a delay the phone may not reach.
+- In Arabic, setting titles line up with their descriptions and times read in the right order.
 - The phone's speaker no longer crackles where Android takes the sound in larger pieces than were
   buffered.
 
