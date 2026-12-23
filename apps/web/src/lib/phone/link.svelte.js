@@ -27,7 +27,15 @@ const IDLE = {
   link: null,
 };
 
-const withCover = coverCache(shell.cover);
+/** A `data:` address, which the notification can read too; a `blob:` one only the web view can. */
+const dataAddress = (blob) =>
+  new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(blob);
+  });
+const withCover = coverCache(shell.cover, dataAddress, () => {});
 const NO_ANSWER_MS = 8000;
 /** Between looks at the link: fast enough for moving bars, or for what else changes. */
 const METERING_MS = 80;
@@ -107,6 +115,15 @@ class PhoneLink {
     const blocked = { mic: this.micBlocked, speaker: this.speakerBlocked };
     const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.#held, blocked);
     return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
+  }
+
+  /** Flips the `'mic'` or `'speaker'` switch, as Live's does; not one the computer has blocked. */
+  toggle(channel) {
+    const [pref, blocked] =
+      channel === 'mic' ? ['micEnabled', this.micBlocked] : ['spkEnabled', this.speakerBlocked];
+    if (blocked) return;
+    this.prefs[pref] = !this.prefs[pref];
+    return this.apply();
   }
 
   /** Starts or stops making way for what else the phone is doing. */

@@ -120,8 +120,16 @@
     "fundBtn": "Apoyar en {name}"
   },
   "background": {
-    "connected": "Conectado a {host}",
-    "connecting": "Buscando {host}…",
+    "mic": "Micro",
+    "speaker": "Altavoz",
+    "muted": "Silencio",
+    "end": "Salir",
+    "micMuted": "Micrófono silenciado",
+    "speakerMuted": "Altavoz silenciado",
+    "muteMic": "Silenciar micro",
+    "unmuteMic": "Activar micro",
+    "muteSpeaker": "Silenciar altavoz",
+    "unmuteSpeaker": "Activar altavoz",
     "quick": "Conectar con {host}"
   },
   "dock": {

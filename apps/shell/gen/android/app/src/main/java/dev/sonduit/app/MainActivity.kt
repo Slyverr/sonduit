@@ -10,6 +10,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.os.Build
 import java.lang.ref.WeakReference
+import org.json.JSONObject
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -36,8 +37,9 @@ class MainActivity : TauriActivity() {
 
     /** A link is up: keep it running in the background, behind this notification. */
     @JavascriptInterface
-    fun showLink(title: String, text: String, disconnect: String) {
-      runOnUiThread { SonduitService.show(this@MainActivity, LinkNotice(title, text, disconnect)) }
+    fun showLink(notice: String) {
+      val parsed = runCatching { JSONObject(notice) }.getOrNull() ?: return
+      runOnUiThread { SonduitService.show(this@MainActivity, parsed) }
     }
 
     @JavascriptInterface
@@ -147,6 +149,12 @@ class MainActivity : TauriActivity() {
 
     /** The notification's button: the web screen disconnects, as if tapped there. */
     fun disconnect() = dispatch("sonduit:disconnect")
+
+    /** A notification's mute button: the web screen flips that channel's switch. */
+    fun toggle(channel: String) = dispatch("sonduit:toggle", "'$channel'")
+
+    /** A notification's player button. */
+    fun media(action: String) = dispatch("sonduit:media", "'$action'")
 
     /** Raises `event` on the web screen; `detail` is JavaScript. */
     private fun dispatch(event: String, detail: String = "null") {

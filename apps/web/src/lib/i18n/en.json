@@ -120,8 +120,16 @@
     "fundBtn": "Support on {name}"
   },
   "background": {
-    "connected": "Connected to {host}",
-    "connecting": "Looking for {host}…",
+    "mic": "Mic",
+    "speaker": "Speaker",
+    "muted": "Muted",
+    "end": "End",
+    "micMuted": "Mic muted",
+    "speakerMuted": "Speaker muted",
+    "muteMic": "Mute mic",
+    "unmuteMic": "Unmute mic",
+    "muteSpeaker": "Mute speaker",
+    "unmuteSpeaker": "Unmute speaker",
     "quick": "Connect to {host}"
   },
   "dock": {

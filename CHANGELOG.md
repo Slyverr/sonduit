@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The phone's notification shows what the computer is playing, with its cover and previous, play
+  or pause, and next, as far as the computer lets the phone see and control it. Mic, Speaker and End
+  buttons with icons mute either side and disconnect. Its header names the computer and says
+  whether the link goes over USB or Wi-Fi.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

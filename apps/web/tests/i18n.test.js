@@ -19,6 +19,8 @@ const maps = Object.fromEntries(LOCALES.map((l) => [l, new Map(flat(data[l]))]))
 
 // Characters allowed per kind of string. Order matters: first match wins.
 const BUDGETS = [
+  // Three buttons share the notification's width.
+  [/^background\.(mic|speaker|muted|end)$/, 9, 'notification button'],
   [/^nav\./, 12, 'tab label'],
   [/^live\.phone$/, 12, 'route endpoint'], // sits next to a host name in one line
   [/^smart\./, 60, 'status notice'],
