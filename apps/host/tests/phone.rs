@@ -390,3 +390,20 @@ async fn a_name_is_looked_up_while_the_learned_addresses_are_tried() {
   speak(&mut host, &mut microphone, 1000).await;
   assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
 }
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_is_looked_up_when_no_learned_address_can_be_reached() {
+  let mut host = host().await;
+  let route = Route {
+    paired: None,
+    unresolved: Some(format!("127.0.0.1:{}", host.addr.port() - 2)),
+    port: host.addr.port(),
+    // Connecting to the broadcast address is refused at once, whatever networks there are.
+    learned: vec![HostAddress {
+      ip: Ipv4Addr::BROADCAST,
+      usb: true,
+    }],
+  };
+  let (client, mut microphone, _speaker) = Client::start_route(route, host.phone()).unwrap();
+  speak(&mut host, &mut microphone, 1000).await;
+  assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
+}

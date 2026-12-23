@@ -62,7 +62,13 @@ impl Client {
 
   /// Starts connecting to a host that may answer at any of the route's addresses.
   pub fn start_route(route: Route, pairing: Pairing) -> io::Result<(Self, Microphone, Speaker)> {
-    let (at, socket) = receiver::open_from(&route.candidates(), 0)?;
+    let (at, socket) = match receiver::open_from(&route.candidates(), 0) {
+      Ok(found) => found,
+      // There is no way to any address known so far, but the name may lead somewhere else: the
+      // receiver moves on to it once it is looked up.
+      Err(_) if route.unresolved.is_some() => (0, receiver::unconnected()?),
+      Err(e) => return Err(e),
+    };
     let shared = Arc::new(Shared::default());
     let (captured, to_send) = ring(QUEUE);
     let (received, to_play) = ring(QUEUE);
