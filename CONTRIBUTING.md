@@ -31,7 +31,8 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Lint (phone) | `cargo clippy --target aarch64-linux-android -- -D warnings`, as for Build (phone), after `bun run build` in `apps/web` |
 | Format (phone) | `cargo fmt`, in `apps/shell` |
 
-The test app installs next to the released one as "Sonduit Test". It is built with the `testing`
+The test app installs next to the released one as "Sonduit Next". On the computer,
+`SONDUIT_VARIANT=Next` does the same for a desktop app under development. It is built with the `testing`
 feature, which a release never has:
 
 - its screens can be inspected from Chrome (`chrome://inspect`);

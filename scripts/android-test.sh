@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the test app and installs it on the phone plugged in. It sits next to the released app as
-# "Sonduit Test", signed with the debug key, and has what trying it needs (CONTRIBUTING.md).
+# "Sonduit Next", signed with the debug key, and has what trying it needs (CONTRIBUTING.md).
 #
 # Run inside `nix develop .#android`.
 set -euo pipefail
@@ -22,6 +22,14 @@ case $processor in
     exit 1
     ;;
 esac
+
+# Its logo, also for the web build that the app build runs.
+export SONDUIT_LOGO=src/assets/sonduit-logo-next.svg
+# What it calls itself: the minor release after the last one.
+export SONDUIT_VERSION="$(awk -F'"' '/"version":/ { split($4, v, "."); print v[1] "." v[2] + 1 ".0-next"; exit }' apps/web/package.json)"
+# A quick build over the smallest, fastest one: a test is built again and again. Releases are not
+# built this way.
+export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_INCREMENTAL=true
 
 (cd apps/web && bun install --frozen-lockfile && bun run build)
 (cd apps/shell && SONDUIT_TEST=1 cargo tauri android build --apk --target "$target" --split-per-abi --features testing)

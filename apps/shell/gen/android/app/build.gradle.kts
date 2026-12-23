@@ -18,13 +18,16 @@ val tauriProperties = Properties().apply {
 val testing = System.getenv("SONDUIT_TEST") == "1"
 
 android {
+    // Its own icon, which a release does not carry.
+    if (testing) sourceSets.getByName("main").res.srcDir("src/next/res")
     compileSdk = 36
     namespace = "dev.sonduit.app"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "dev.sonduit.app"
-        if (testing) applicationIdSuffix = ".test"
-        manifestPlaceholders["appLabel"] = if (testing) "Sonduit Test" else "@string/app_name"
+        if (testing) applicationIdSuffix = ".next"
+        manifestPlaceholders["appLabel"] = if (testing) "Sonduit Next" else "@string/app_name"
+        manifestPlaceholders["appIcon"] = if (testing) "@mipmap/ic_launcher_next" else "@mipmap/ic_launcher"
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
