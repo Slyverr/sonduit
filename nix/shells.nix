@@ -51,6 +51,8 @@
         ];
         # The tray library is loaded at run time, not linked.
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator ];
+        # TLS for the web view, which the update check needs; a package's wrapper sets this itself.
+        GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
       };
 
       # For the phone app: `nix develop .#android`.

@@ -41,7 +41,7 @@
     "ms": "{v} ms",
     "askedHint": "The computer asks to connect",
     "blocked": "Blocked on the computer",
-    "noAnswerHint": "No answer · check it or pair again",
+    "noAnswerHint": "No answer · check its firewall or pair again",
     "devicesHint": "Phone audio unavailable · retrying"
   },
   "devices": {
@@ -57,6 +57,7 @@
     "noPairedHint": "Pair a phone to start.",
     "forgetDevice": "Forget device",
     "pairIdleTitle": "Pair a phone",
+    "firewallHint": "Can’t connect? Open TCP {tcp} and UDP {udp}",
     "pin": "PIN",
     "expiresIn": "Expires in {s}s",
     "cancelPairing": "Cancel pairing",
@@ -99,6 +100,10 @@
     "language": "Language",
     "autostart": "Start at login",
     "autostartDesc": "Opens in the tray when you log in",
+    "checkUpdate": "Check for updates",
+    "upToDate": "Up to date",
+    "newVersion": "Get v{v}",
+    "checkFailed": "Couldn’t check",
     "onTop": "Keep on top",
     "onTopDesc": "The window stays above other windows",
     "quickConnect": "Quick-connect notification",

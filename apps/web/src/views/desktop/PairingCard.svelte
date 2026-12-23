@@ -1,15 +1,20 @@
 <script>
+  import { onMount } from 'svelte';
   import { t } from 'svelte-i18n';
   import { AlertCircle, Check, Copy, Info, X } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
+  import * as shell from '$lib/shell.js';
 
   const session = $derived(pairing.session);
   // One tick ahead, so the bar reaches the end as the PIN expires.
   const progress = $derived(session ? Math.max(0, (session.left - 1) / session.expiresIn) : 0);
   let copied = $state('');
+  // Audio uses the pairing port plus two.
+  let port = $state(0);
+  onMount(async () => (port = Number(new URL(await shell.hostUrl()).port)));
 
   async function copy(address) {
     await navigator.clipboard.writeText(address);
@@ -56,6 +61,10 @@
         </Button>
       </div>
     {/each}
+
+    {#if port}
+      <span class="t-caption">{$t('devices.firewallHint', { values: { tcp: port, udp: port + 2 } })}</span>
+    {/if}
 
     <div class="vu-track">
       <div class="vu-fill drain bg-primary" style:transform="scaleX({progress})"></div>

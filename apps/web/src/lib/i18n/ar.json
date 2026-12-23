@@ -41,7 +41,7 @@
     "ms": "⁦{v} ms⁩",
     "askedHint": "الحاسوب يطلب الاتصال",
     "blocked": "محظور من الحاسوب",
-    "noAnswerHint": "لا رد · تحقق منه أو أعد الاقتران",
+    "noAnswerHint": "لا رد · تحقق من الجدار الناري",
     "devicesHint": "صوت الهاتف غير متاح · تتم إعادة المحاولة"
   },
   "devices": {
@@ -57,6 +57,7 @@
     "noPairedHint": "أقرن هاتفًا للبدء.",
     "forgetDevice": "نسيان الجهاز",
     "pairIdleTitle": "إقران هاتف",
+    "firewallHint": "تعذّر الاتصال؟ افتح TCP {tcp} و UDP {udp}",
     "pin": "الرمز",
     "expiresIn": "ينتهي خلال {s} ث",
     "cancelPairing": "إلغاء الاقتران",
@@ -99,6 +100,10 @@
     "language": "اللغة",
     "autostart": "التشغيل عند تسجيل الدخول",
     "autostartDesc": "يفتح في شريط النظام عند الدخول",
+    "checkUpdate": "البحث عن تحديث",
+    "upToDate": "أحدث إصدار",
+    "newVersion": "تنزيل v{v}",
+    "checkFailed": "تعذّر التحقق",
     "onTop": "إبقاء في المقدمة",
     "onTopDesc": "تبقى النافذة فوق النوافذ الأخرى",
     "quickConnect": "إشعار الاتصال السريع",

@@ -41,7 +41,7 @@
     "ms": "{v} ms",
     "askedHint": "El equipo pide conectarse",
     "blocked": "Bloqueado en el equipo",
-    "noAnswerHint": "Sin respuesta · revisa o vincula de nuevo",
+    "noAnswerHint": "Sin respuesta · revise el cortafuegos",
     "devicesHint": "Audio del teléfono no disponible · reintentando"
   },
   "devices": {
@@ -57,6 +57,7 @@
     "noPairedHint": "Vincula un móvil para empezar.",
     "forgetDevice": "Olvidar dispositivo",
     "pairIdleTitle": "Vincular un móvil",
+    "firewallHint": "¿No conecta? Abra TCP {tcp} y UDP {udp}",
     "pin": "PIN",
     "expiresIn": "Caduca en {s} s",
     "cancelPairing": "Cancelar vinculación",
@@ -99,6 +100,10 @@
     "language": "Idioma",
     "autostart": "Abrir al iniciar sesión",
     "autostartDesc": "Se abre en la bandeja al iniciar sesión",
+    "checkUpdate": "Buscar novedades",
+    "upToDate": "Actualizado",
+    "newVersion": "Obtener v{v}",
+    "checkFailed": "Error · reintentar",
     "onTop": "Siempre visible",
     "onTopDesc": "La ventana se queda sobre las demás",
     "quickConnect": "Notificación de conexión",

@@ -16,7 +16,7 @@
       { "title": "Sonduit", "width": 440, "height": 580, "minWidth": 360, "minHeight": 480, "center": true }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://127.0.0.1:*"
+      "csp": "default-src 'self'; img-src 'self' data: blob: https: http:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://127.0.0.1:* https://api.github.com"
     }
   },
   "bundle": {
