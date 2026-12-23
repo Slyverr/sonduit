@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Sonduit Next": the logo's wave in warm colours, to tell the build under development apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="18.96" android:translateY="18.96" android:scaleX="0.73" android:scaleY="0.73">
+        <path
+            android:pathData="M9,64C14,54 20,32 36,32C46,32 55,46.5 57,53"
+            android:strokeWidth="5.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear" android:startX="9" android:startY="0" android:endX="87" android:endY="0"
+                    android:startColor="#FFFBBF24" android:endColor="#FFF43F8E" />
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M87,32C82,42 76,64 60,64C50,64 41,49.5 39,43"
+            android:strokeWidth="5.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear" android:startX="9" android:startY="0" android:endX="87" android:endY="0"
+                    android:startColor="#FFFBBF24" android:endColor="#FFF43F8E" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

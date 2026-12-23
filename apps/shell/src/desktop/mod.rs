@@ -34,6 +34,9 @@ pub fn run() {
         instance.on_start(move || show(&handle));
       }
       tray::create(app)?;
+      if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_title(&instance::name());
+      }
       Ok(())
     })
     .on_window_event(|window, event| {

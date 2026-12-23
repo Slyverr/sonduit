@@ -6,7 +6,7 @@ const API = REPOSITORY_URL.replace('https://github.com/', 'https://api.github.co
 
 /** Compares `x.y.z` versions, with or without a leading `v`. */
 export function isNewer(candidate, current) {
-  const parts = (version) => version.replace(/^v/, '').split('.').map(Number);
+  const parts = (version) => version.replace(/^v|-.*$/g, '').split('.').map(Number);
   const [a, b] = [parts(candidate), parts(current)];
   const differs = [0, 1, 2].find((i) => a[i] !== b[i]);
   return differs !== undefined && a[differs] > b[differs];

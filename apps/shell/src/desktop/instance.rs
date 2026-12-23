@@ -7,11 +7,23 @@ use std::thread;
 
 pub struct Instance(Option<UnixListener>);
 
+/// What this copy of the app is called. `SONDUIT_VARIANT=Next` makes a build under development
+/// "Sonduit Next", which runs beside the installed one.
+pub fn name() -> String {
+  match std::env::var("SONDUIT_VARIANT") {
+    Ok(variant) if !variant.is_empty() => format!("Sonduit {variant}"),
+    _ => "Sonduit".to_string(),
+  }
+}
+
 fn socket_path() -> PathBuf {
   std::env::var_os("XDG_RUNTIME_DIR")
     .filter(|dir| !dir.is_empty())
     .map_or_else(std::env::temp_dir, PathBuf::from)
-    .join("sonduit-app.sock")
+    .join(format!(
+      "{}-app.sock",
+      name().to_lowercase().replace(' ', "-")
+    ))
 }
 
 /// `None` when the app is already running; it has then been asked to show its window.

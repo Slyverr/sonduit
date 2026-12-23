@@ -9,5 +9,7 @@ describe('isNewer', () => {
     expect(isNewer('0.10.0', '0.9.9')).toBe(true);
     expect(isNewer('v0.1.1', '0.1.1')).toBe(false);
     expect(isNewer('v0.1.0', '0.2.0')).toBe(false);
+    expect(isNewer('v0.1.1', '0.2.0-next')).toBe(false);
+    expect(isNewer('v0.3.0', '0.2.0-next')).toBe(true);
   });
 });
