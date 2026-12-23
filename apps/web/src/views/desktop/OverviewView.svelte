@@ -1,12 +1,13 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { ChevronRight, Monitor, Plus, ShieldCheck, Smartphone } from 'lucide-svelte';
+  import { ChevronRight, Monitor, Play, Plus, ShieldCheck, Smartphone } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
+  import * as shell from '$lib/shell.js';
 
   let { onOpenDevices } = $props();
 
@@ -19,6 +20,21 @@
         ? $t('desktop.nPairedOffline', { values: { n: host.devices.length } })
         : $t('desktop.nonePaired')
   );
+
+  let starting = $state(false);
+  let failed = $state(false);
+
+  async function start() {
+    starting = true;
+    failed = false;
+    try {
+      await shell.startHost();
+      await host.refresh();
+    } catch {
+      failed = true;
+    }
+    starting = false;
+  }
 
   function pair() {
     onOpenDevices();
@@ -50,10 +66,17 @@
         {$t('devices.pairIdleTitle')}
       </Button>
     {:else}
-      <div class="notice flex flex-col gap-1">
-        {$t('desktop.startService')}
-        <code class="block font-mono font-semibold" dir="ltr">sonduit serve</code>
-      </div>
+      <Button size="lg" class="w-full" onclick={start} disabled={starting}>
+        <Play class="w-4 h-4" />
+        {$t('desktop.start')}
+      </Button>
+      <!-- What to run by hand, to see why it would not start. -->
+      {#if failed}
+        <div class="notice flex flex-col gap-1">
+          {$t('desktop.startService')}
+          <code class="block font-mono font-semibold" dir="ltr">sonduit serve</code>
+        </div>
+      {/if}
     {/if}
   </Card>
 

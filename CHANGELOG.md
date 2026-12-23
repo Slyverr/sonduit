@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The desktop app comes with the host and starts it: installing and opening the app is enough. Quit
+  stops the host it started.
+- Settings of the desktop app can start it at login, in the tray.
+
+### Changed
+
+- The desktop app's Devices page is one column: offline phones take one line, and pairing is a
+  button.
+
 ## [0.1.1] - 2026-12-23
 
 ### Fixed

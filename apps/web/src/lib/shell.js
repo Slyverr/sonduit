@@ -20,4 +20,7 @@ export const setAudio = (microphone, speaker, microphoneGain, speakerGain) =>
 export const hostUrl = () => invoke('host_url');
 export const openUrl = (url) => invoke('open_url', { url });
 export const alwaysOnTop = () => invoke('always_on_top');
+export const startHost = () => invoke('start_host');
+export const startAtLogin = () => invoke('start_at_login');
+export const setStartAtLogin = (on) => invoke('set_start_at_login', { on });
 export const setAlwaysOnTop = (onTop) => invoke('set_always_on_top', { onTop });

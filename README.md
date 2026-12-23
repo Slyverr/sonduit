@@ -44,7 +44,9 @@ The other options, such as the port and a separate "Sonduit Speaker" output, are
 ### The desktop app
 
 A window and tray icon on the computer: pair phones, see what is connected, and set each device's
-permissions and volume. It talks to the running host, so install and start that first.
+permissions and volume. It comes with the host and starts it, so it is all the computer needs; the
+firewall ports above still have to be open. Quitting from the tray stops the host it started, and
+Settings can start it at login.
 
 On Debian or Ubuntu, install the release's `Sonduit_…_amd64.deb`. With Nix:
 
