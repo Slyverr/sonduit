@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - The desktop app comes with the host and starts it: installing and opening the app is enough. Quit
@@ -66,6 +68,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Slyverr/sonduit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Slyverr/sonduit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Slyverr/sonduit/releases/tag/v0.1.0
