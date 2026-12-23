@@ -1,20 +1,35 @@
 //! The desktop app: a window for the host running on this computer. Closing it leaves a tray
-//! icon, and starting it again shows the window of the app already running.
+//! icon, and starting it again shows the window of the app already running. It starts the host
+//! when none is running, and quitting stops the one it started.
 
+mod autostart;
 mod host;
 mod instance;
 mod tray;
 
-use tauri::{AppHandle, Manager, WindowEvent};
+use std::thread;
+
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 pub fn run() {
   let Some(instance) = instance::claim() else {
     return;
   };
   let mut instance = Some(instance);
+  // Started at login: only the tray icon, no window.
+  let hidden = std::env::args().any(|arg| arg == "--hidden");
   tauri::Builder::default()
+    .manage(host::Service::default())
     .setup(move |app| {
       let handle = app.handle().clone();
+      if hidden && let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+      }
+      let starter = app.handle().clone();
+      thread::spawn(move || {
+        // The window says when this fails, and offers to try again.
+        let _ = starter.state::<host::Service>().start();
+      });
       if let Some(instance) = instance.take() {
         instance.on_start(move || show(&handle));
       }
@@ -30,12 +45,20 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       crate::platform,
       host::host_url,
+      host::start_host,
+      autostart::start_at_login,
+      autostart::set_start_at_login,
       tray::always_on_top,
       tray::set_always_on_top,
       open_url,
     ])
-    .run(tauri::generate_context!())
-    .expect("the app cannot start");
+    .build(tauri::generate_context!())
+    .expect("the app cannot start")
+    .run(|app, event| {
+      if matches!(event, RunEvent::Exit) {
+        app.state::<host::Service>().stop();
+      }
+    });
 }
 
 fn show(app: &AppHandle) {

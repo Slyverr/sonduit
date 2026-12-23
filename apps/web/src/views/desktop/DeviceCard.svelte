@@ -1,6 +1,6 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { Mic, MicOff, ShieldCheck, Smartphone, Trash2, Unplug, Volume2, VolumeX } from 'lucide-svelte';
+  import { ChevronDown, Mic, MicOff, ShieldCheck, Smartphone, Trash2, Unplug, Volume2, VolumeX } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
@@ -18,12 +18,16 @@
   const connected = $derived(device.status === 'connected');
   // Speech sits well below full scale, so the meter is stretched to show it.
   const level = $derived(Math.min(1, device.micLevel * 3));
+  // Open for a connected phone, one line otherwise, until the user says.
+  let chosen = $state(null);
+  const open = $derived(chosen ?? connected);
   const change = (changes) => host.change(device.id, changes);
 </script>
 
 <Card class="card-list">
   <div class="row">
-    <div class="row-main">
+    <button class="row-main flex-1 text-start cursor-pointer" aria-expanded={open} onclick={() => (chosen = !open)}>
+      <ChevronDown class="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200 {open ? '' : '-rotate-90 rtl:rotate-90'}" />
       <IconTile icon={Smartphone} tone={statusTone(device.status)} size="lg" ring={connected} />
       <div class="text-stack">
         <div class="t-heading truncate">{device.name}</div>
@@ -33,7 +37,7 @@
           <ShieldCheck class="w-3 h-3 text-success" />
         </div>
       </div>
-    </div>
+    </button>
     <div class="flex items-center gap-1 shrink-0">
       {#if device.status === 'online'}
         <Button size="sm" variant="secondary" disabled={host.asked[device.id]} onclick={() => host.connect(device.id)}>
@@ -58,6 +62,7 @@
     </div>
   </div>
 
+  {#if open}
   <div class="flex flex-col">
     <ChannelCard
       icon={Mic}
@@ -104,4 +109,5 @@
   <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
     <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
   </SettingRow>
+  {/if}
 </Card>

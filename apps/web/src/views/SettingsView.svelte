@@ -16,14 +16,23 @@
   let { desktop = false, children } = $props();
 
   let onTop = $state(false);
+  let atLogin = $state(false);
   onMount(async () => {
     // The tray menu can change it too, so it is read each time the screen opens.
-    if (desktop) onTop = await shell.alwaysOnTop();
+    if (!desktop) return;
+    onTop = await shell.alwaysOnTop();
+    atLogin = await shell.startAtLogin();
   });
 
   function keepOnTop(value) {
     onTop = value;
     shell.setAlwaysOnTop(value);
+  }
+
+  async function startAtLogin(value) {
+    atLogin = value;
+    // Shown as it is, not as asked, when it cannot be written.
+    await shell.setStartAtLogin(value).catch(async () => (atLogin = await shell.startAtLogin()));
   }
 
   const themes = $derived([
@@ -53,6 +62,9 @@
 
   {#if desktop}
     <Card class="card-list">
+      <SettingRow title={$t('settings.autostart')} desc={$t('settings.autostartDesc')} toggle>
+        <Switch checked={atLogin} onCheckedChange={startAtLogin} />
+      </SettingRow>
       <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
         <Switch checked={onTop} onCheckedChange={keepOnTop} />
       </SettingRow>

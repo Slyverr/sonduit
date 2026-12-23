@@ -1,7 +1,7 @@
 # The desktop app: a window and tray icon for the host running on this computer.
 { lib, rustPlatform, callPackage, pkg-config, wrapGAppsHook3, makeDesktopItem, copyDesktopItems
 , webkitgtk_4_1, gtk3, libsoup_3, librsvg, openssl, glib-networking, libayatana-appindicator
-, xdg-utils }:
+, xdg-utils, sonduit }:
 let
   web = callPackage ./web.nix { };
 in
@@ -29,10 +29,12 @@ rustPlatform.buildRustPackage {
     })
   ];
   postInstall = "install -Dm644 apps/shell/icons/icon.png $out/share/icons/hicolor/512x512/apps/sonduit.png";
-  # The tray library is loaded at run time, and links are opened with xdg-open.
+  # The tray library is loaded at run time, links are opened with xdg-open, and the app starts the
+  # host of its own version.
   preFixup = ''
     gappsWrapperArgs+=(
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libayatana-appindicator ]}
+      --prefix PATH : ${lib.makeBinPath [ sonduit ]}
       --suffix PATH : ${lib.makeBinPath [ xdg-utils ]}
     )
   '';

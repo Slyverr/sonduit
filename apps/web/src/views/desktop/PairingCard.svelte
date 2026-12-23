@@ -1,11 +1,9 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Check, Copy, Info, Smartphone, X } from 'lucide-svelte';
+  import { AlertCircle, Check, Copy, Info, X } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
-  import IconTile from '$lib/components/ui/IconTile.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
-  import { host } from '$lib/desktop/host.svelte.js';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
 
   const session = $derived(pairing.session);
@@ -61,21 +59,6 @@
 
     <div class="vu-track">
       <div class="vu-fill drain bg-primary" style:transform="scaleX({progress})"></div>
-    </div>
-  </Card>
-{:else}
-  <Card class="card-pad">
-    <div class="row p-0">
-      <div class="row-main">
-        <IconTile icon={Smartphone} tone="primary" size="lg" />
-        <div class="text-stack">
-          <div class="t-heading truncate">{$t('devices.pairIdleTitle')}</div>
-          <div class="t-sub line-clamp-2">{$t('devices.pairIdleBody')}</div>
-        </div>
-      </div>
-      <Button class="shrink-0" onclick={() => pairing.start()} disabled={host.health === null}>
-        {$t('common.pair')}
-      </Button>
     </div>
   </Card>
 {/if}
