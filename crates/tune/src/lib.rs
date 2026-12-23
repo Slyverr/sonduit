@@ -17,8 +17,8 @@ pub const MAX_TARGET: usize = 5760;
 const STALL_US: f64 = 25_000.0;
 /// Later than this the sender stopped, which no buffer is for.
 const PAUSE_US: f64 = 500_000.0;
-/// Kept on top of a stall.
-const STALL_MARGIN: usize = 480;
+/// Kept on top of a stall, for what the output device takes at once.
+const STALL_MARGIN: usize = 1440;
 const STALL_HELD: Duration = Duration::from_secs(60);
 /// +4 ms per underrun, up to +20 ms.
 pub const PENALTY_STEP: usize = 192;

@@ -45,7 +45,9 @@ fn running_dry_is_covered_then_fades_out_and_counts_an_underrun() {
   }
   assert_eq!(next(&mut playout, LIMIT), [0; BLOCK]);
 
-  // Half the target is enough to resume.
+  // Half the target is not enough to resume.
+  producer.push(std::iter::repeat_n(1000, TARGET / 2));
+  assert_eq!(next(&mut playout, LIMIT), [0; BLOCK]);
   producer.push(std::iter::repeat_n(1000, TARGET / 2));
   assert_eq!(next(&mut playout, LIMIT)[BLOCK - 1], 1000);
 }
