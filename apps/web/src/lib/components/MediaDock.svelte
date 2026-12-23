@@ -35,10 +35,11 @@
 
     <div class="min-w-0 flex-1">
       {#key title + subtitle}
-        <div class="np-text">
-          <div class="t-title truncate">{title}</div>
+        <!-- A title is in its own language, whatever the app's: cut at its own end, placed at ours. -->
+        <div class="np-text flex flex-col items-start">
+          <div class="t-title truncate max-w-full" dir="auto">{title}</div>
           {#if subtitle}
-            <div class="t-sub truncate">{subtitle}</div>
+            <div class="t-sub truncate max-w-full" dir="auto">{subtitle}</div>
           {/if}
         </div>
       {/key}
