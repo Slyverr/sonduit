@@ -163,3 +163,9 @@ input[type="range"].s-slider::-webkit-slider-thumb {
 input[type="range"].s-slider::-webkit-slider-thumb:active {
   transform: scale(1.12);
 }
+
+/* The web view's own ring traces every child's shape; ours is one box. */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

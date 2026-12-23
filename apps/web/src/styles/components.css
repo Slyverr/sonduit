@@ -43,7 +43,7 @@
     @apply flex items-center justify-between gap-3 p-4;
   }
   .row-main {
-    @apply flex items-center gap-3 min-w-0;
+    @apply flex items-center gap-3 min-w-0 rounded-xl;
   }
   /* Title over a one-line description: the parent sets the rhythm, children carry no margins. */
   .text-stack {
