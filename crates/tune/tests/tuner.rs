@@ -60,5 +60,29 @@ fn penalty_is_bounded() {
     t.on_packet(now, 240, k);
   }
   assert!(t.target() <= MAX_TARGET);
-  assert!(max_cap_for(t.target()) <= 9600);
+  assert!(max_cap_for(t.target()) <= 13_440);
+}
+
+#[test]
+fn a_stall_is_covered_at_once_remembered_then_forgotten() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (base, now) = feed(&mut t, t0, 400, 5, 0);
+  let late = now + Duration::from_millis(95);
+  let covered = t.on_packet(late, 240, 0);
+  assert!(covered >= 90 * 48, "target {covered}");
+  // Half a minute later it is still held.
+  let (held, now) = feed(&mut t, late, 6000, 5, 0);
+  assert_eq!(held, covered);
+  let (after, _) = feed(&mut t, now, 100_000, 5, 0);
+  assert!(after <= base + 96, "{base} -> {after}");
+}
+
+#[test]
+fn a_stopped_sender_is_not_a_stall() {
+  let t0 = Instant::now();
+  let mut t = AutoTuner::new(t0);
+  let (base, now) = feed(&mut t, t0, 400, 5, 0);
+  let after = t.on_packet(now + Duration::from_secs(2), 240, 0);
+  assert!(after <= base + 48, "{base} -> {after}");
 }

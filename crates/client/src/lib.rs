@@ -144,6 +144,15 @@ impl Speaker {
     self.shared.output_delay.store(delay_us, Ordering::Relaxed);
   }
 
+  /// How often playing ran dry, dropped a pitch period to catch up, and cut a backlog.
+  pub fn counts(&self) -> [u32; 3] {
+    [
+      self.playout.underruns(),
+      self.playout.splices(),
+      self.playout.cuts(),
+    ]
+  }
+
   /// Fills `out` with the next audio to play, silence while there is none. Never blocks.
   pub fn read(&mut self, out: &mut [i16]) {
     let adaptive = self.shared.target.load(Ordering::Relaxed);

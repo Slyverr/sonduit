@@ -30,7 +30,7 @@ fn stays_silent_until_the_target_is_queued() {
 }
 
 #[test]
-fn running_dry_fades_out_and_counts_an_underrun() {
+fn running_dry_is_covered_then_fades_out_and_counts_an_underrun() {
   let (mut producer, mut playout) = playout();
   producer.push(std::iter::repeat_n(1000, TARGET));
   for _ in 0..4 {
@@ -38,7 +38,12 @@ fn running_dry_fades_out_and_counts_an_underrun() {
   }
   let out = next(&mut playout, LIMIT);
   assert_eq!(playout.underruns(), 1);
-  assert_eq!(out[BLOCK - 1], 0);
+  assert!(out[BLOCK - 1] > 500, "covered: {}", out[BLOCK - 1]);
+  // 30 ms later there is nothing left to say.
+  for _ in 0..6 {
+    next(&mut playout, LIMIT);
+  }
+  assert_eq!(next(&mut playout, LIMIT), [0; BLOCK]);
 
   // Half the target is enough to resume.
   producer.push(std::iter::repeat_n(1000, TARGET / 2));
@@ -64,12 +69,26 @@ fn a_limit_below_the_target_still_plays() {
 fn a_backlog_shrinks_faster_than_it_is_played() {
   let (mut producer, mut playout) = playout();
   producer.push(std::iter::repeat_n(0, 4000));
-  for _ in 0..4 {
+  for _ in 0..12 {
     next(&mut playout, LIMIT);
   }
   assert!(
-    playout.buffered() < 4000 - 4 * BLOCK,
+    playout.buffered() < 4000 - 12 * BLOCK,
     "{}",
     playout.buffered()
   );
+}
+
+#[test]
+fn packets_that_only_bunch_up_are_not_spliced() {
+  let (mut producer, mut playout) = playout();
+  producer.push(std::iter::repeat_n(1000, TARGET));
+  // Every 20 ms, 20 ms of audio at once.
+  for i in 0..200 {
+    if i % 4 == 0 {
+      producer.push(std::iter::repeat_n(1000, 4 * BLOCK));
+    }
+    next(&mut playout, LIMIT);
+  }
+  assert_eq!((playout.splices(), playout.underruns()), (0, 0));
 }

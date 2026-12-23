@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Smart audio no longer pauses the microphone because another app's recording was silenced.
 - The computer's sound plays on the phone's loudspeaker instead of quietly on its earpiece. Its
   volume is now the phone's media volume.
+- A short stall of the network no longer leaves the phone's speaker silent and then hurrying: the
+  phone holds more sound for a while, and short gaps are covered.
 
 ## [0.1.0] - 2026-12-22
 

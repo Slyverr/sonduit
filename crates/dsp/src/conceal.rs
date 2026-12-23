@@ -1,4 +1,4 @@
-//! Covers a gap in the mic stream: the last pitch period carries on and fades out, so a late packet
+//! Covers a gap in a stream: the last pitch period carries on and fades out, so a late packet
 //! is heard as a brief softening rather than a click into silence.
 
 /// How long a gap is covered before it is left silent.
@@ -6,7 +6,7 @@ const FADE_MS: usize = 30;
 /// How long each repetition takes to settle after the join with what came before it.
 const SEAM_MS: usize = 4;
 
-pub(super) struct Concealer {
+pub struct Concealer {
   rate: u32,
   /// The last audio heard, as a ring ending just before `at`.
   history: Box<[i16]>,
@@ -26,9 +26,9 @@ impl Concealer {
     let fade = rate as usize * FADE_MS / 1000;
     Self {
       rate,
-      history: vec![0; sonduit_dsp::needed(rate)].into_boxed_slice(),
+      history: vec![0; crate::needed(rate)].into_boxed_slice(),
       at: 0,
-      tail: vec![0; sonduit_dsp::needed(rate)].into_boxed_slice(),
+      tail: vec![0; crate::needed(rate)].into_boxed_slice(),
       period: 1,
       step: 0,
       // Nothing heard yet, so nothing to carry on.
@@ -51,7 +51,7 @@ impl Concealer {
   }
 
   /// The next sample of a gap.
-  pub fn next(&mut self) -> i16 {
+  pub fn cover(&mut self) -> i16 {
     if !self.active() {
       return 0;
     }
@@ -60,7 +60,7 @@ impl Concealer {
       self.tail[..older.len()].copy_from_slice(older);
       self.tail[older.len()..].copy_from_slice(newer);
       let end = self.tail.len() - 1;
-      self.period = sonduit_dsp::period(&self.tail, self.rate).clamp(1, end);
+      self.period = crate::period(&self.tail, self.rate).clamp(1, end);
       self.step = i32::from(self.tail[end]) - i32::from(self.tail[end - self.period]);
     }
     let phase = self.made % self.period;

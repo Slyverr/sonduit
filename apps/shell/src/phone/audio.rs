@@ -230,6 +230,8 @@ impl AudioOutputCallback for Playback {
     self.callbacks = self.callbacks.wrapping_add(1);
     // Read even when off, so switching on does not play old audio.
     self.speaker.read(frames);
+    let xruns = stream.get_xrun_count().map_or(0, |n| n.unsigned_abs());
+    testing::played(self.speaker.counts(), xruns);
     if self.controls.speaker.on() {
       self.controls.speaker.amplify(frames);
     } else {
