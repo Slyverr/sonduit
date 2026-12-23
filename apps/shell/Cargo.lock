@@ -3037,7 +3037,7 @@ dependencies = [
 
 [[package]]
 name = "sonduit-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "oboe",
  "serde",
@@ -3050,7 +3050,7 @@ dependencies = [
 
 [[package]]
 name = "sonduit-client"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hex",
  "serde",
@@ -3062,11 +3062,11 @@ dependencies = [
 
 [[package]]
 name = "sonduit-dsp"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "sonduit-link"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.4",
@@ -3079,7 +3079,7 @@ dependencies = [
 
 [[package]]
 name = "sonduit-tune"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "soup3"

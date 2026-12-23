@@ -3,7 +3,7 @@
 [package]
 name = "sonduit-app"
 description = "Use your phone as a microphone and speaker for your Linux desktop"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
