@@ -47,6 +47,8 @@ pub struct Microphone {
 /// Where audio to play comes from: mono, at [`SAMPLE_RATE`].
 pub struct Speaker {
   playout: Playout,
+  /// What the output device may take at once, which is the least worth keeping queued.
+  pull: usize,
   shared: Arc<Shared>,
 }
 
@@ -84,6 +86,7 @@ impl Client {
     };
     let speaker = Speaker {
       playout: Playout::new(to_play, SAMPLE_RATE),
+      pull: 0,
       shared,
     };
     Ok((client, microphone, speaker))
@@ -144,6 +147,12 @@ impl Speaker {
     self.shared.output_delay.store(delay_us, Ordering::Relaxed);
   }
 
+  /// The size of the output device's buffer, in samples. Less than that queued runs dry whenever
+  /// the device takes it all at once.
+  pub fn set_device_buffer(&mut self, samples: usize) {
+    self.pull = samples;
+  }
+
   /// How often playing ran dry, dropped a pitch period to catch up, and cut a backlog.
   pub fn counts(&self) -> [u32; 3] {
     [
@@ -157,7 +166,8 @@ impl Speaker {
   pub fn read(&mut self, out: &mut [i16]) {
     let adaptive = self.shared.target.load(Ordering::Relaxed);
     let (target, limit) = self.shared.profile().speaker_buffer(adaptive);
-    self.playout.fill(out, target, limit);
+    let target = target.max(self.pull);
+    self.playout.fill(out, target, limit.max(2 * target));
     self
       .shared
       .underruns
