@@ -2,6 +2,7 @@
 
 mod common;
 
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -14,7 +15,8 @@ use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
 use sonduit::udp;
 use sonduit_client::{
-  Client, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, PairedHosts, Speaker,
+  Client, HostAddress, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, PairedHosts,
+  Route, Speaker,
 };
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, watch};
@@ -139,7 +141,7 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
     .publish(format!("file://{}", picture.display()))
     .await;
   let phone = paired.clone();
-  let fetched = tokio::task::spawn_blocking(move || phone.cover(&art)).await;
+  let fetched = tokio::task::spawn_blocking(move || phone.cover(&art, None)).await;
   assert_eq!(fetched.unwrap(), Ok(Some(b"\x89PNG and the rest".to_vec())));
   std::fs::remove_file(picture).unwrap();
 
@@ -271,6 +273,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
         now: watch::channel(None).1,
         actions: tokio::sync::mpsc::channel(1).0,
       },
+      interfaces: watch::channel(Vec::new()).1,
     },
   ));
   tokio::spawn(server::serve(
@@ -305,4 +308,85 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
   stats.request_connect(&id);
   assert_eq!(announce().await.unwrap(), Ok(true));
   assert_eq!(announce().await.unwrap(), Ok(false), "asked once");
+}
+
+/// Waits for the computer to say where it can be reached.
+async fn learned(client: &Client) -> Vec<HostAddress> {
+  let started = Instant::now();
+  while client.addresses().is_empty() {
+    assert!(started.elapsed() < PATIENCE, "no addresses");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+  }
+  client.addresses()
+}
+
+const LOOPBACK: HostAddress = HostAddress {
+  ip: Ipv4Addr::LOCALHOST,
+  usb: true,
+};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_learns_where_else_the_computer_is() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+
+  assert_eq!(learned(&client).await, [LOOPBACK]);
+  assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
+  assert_eq!(client.over_usb(), Some(true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_tries_the_other_addresses_when_one_is_silent() {
+  let mut host = host().await;
+  let route = Route {
+    // Nothing listens here, as at an address from another network.
+    paired: Some(SocketAddr::from(([127, 0, 0, 1], 9))),
+    unresolved: None,
+    port: host.addr.port(),
+    learned: vec![HostAddress {
+      usb: false,
+      ..LOOPBACK
+    }],
+  };
+  let (client, mut microphone, _speaker) = Client::start_route(route, host.phone()).unwrap();
+  speak(&mut host, &mut microphone, 1000).await;
+  assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_reaches_the_computer_at_a_learned_address_to_say_goodbye() {
+  let host = host().await;
+  let mut stored = serde_json::to_value(host.paired()).unwrap();
+  // The paired address is now dead; the learned one, on the same port, is not.
+  stored["address"] = format!("sonduit.invalid:{}", host.addr.port() - 2).into();
+  stored["addresses"] = serde_json::to_value([LOOPBACK]).unwrap();
+  let paired: PairedHost = serde_json::from_value(stored).unwrap();
+
+  tokio::task::spawn_blocking(move || paired.unpair())
+    .await
+    .unwrap();
+  let started = Instant::now();
+  while host.trusts_phone() {
+    assert!(started.elapsed() < PATIENCE, "still listed");
+    tokio::time::sleep(Duration::from_millis(20)).await;
+  }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_is_looked_up_while_the_learned_addresses_are_tried() {
+  let mut host = host().await;
+  let route = Route {
+    paired: None,
+    unresolved: Some(format!("127.0.0.1:{}", host.addr.port() - 2)),
+    port: host.addr.port(),
+    // An address kept for documentation, where nothing answers.
+    learned: vec![HostAddress {
+      ip: Ipv4Addr::new(192, 0, 2, 1),
+      usb: true,
+    }],
+  };
+  let (client, mut microphone, _speaker) = Client::start_route(route, host.phone()).unwrap();
+  speak(&mut host, &mut microphone, 1000).await;
+  assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
 }

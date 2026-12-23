@@ -1,21 +1,23 @@
 //! What the threads of a link, and the app's audio callbacks, tell each other.
 
-use std::net::UdpSocket;
+use std::net::{IpAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use sonduit_link::crypto::session::Session;
+use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::media::MediaState;
 use sonduit_link::protocol::wire::LinkReport;
 
 use crate::stream::latency::Profile;
 
 /// Speaker samples to keep queued until the network has been measured (15 ms).
-const FIRST_TARGET: usize = 720;
+pub(crate) const FIRST_TARGET: usize = 720;
 
-/// The keys of one connection and the socket they were agreed on.
+/// The keys of one connection and the socket it uses now. Moving to another path keeps the keys,
+/// and with them the count of control frames, so no number is used twice.
 pub(crate) struct Connection {
-  pub session: Session,
+  pub session: Arc<Session>,
   pub socket: Arc<UdpSocket>,
 }
 
@@ -53,6 +55,10 @@ pub(crate) struct Shared {
   measured: Mutex<Stats>,
   /// What the computer last said is playing.
   media: Mutex<Option<MediaState>>,
+  /// The address of the current connection.
+  server: Mutex<Option<IpAddr>>,
+  /// Where the computer last said it can be reached.
+  addresses: Mutex<Vec<HostAddress>>,
 }
 
 impl Default for Shared {
@@ -71,6 +77,8 @@ impl Default for Shared {
       output_delay: AtomicU32::new(0),
       measured: Mutex::default(),
       media: Mutex::default(),
+      server: Mutex::default(),
+      addresses: Mutex::default(),
     }
   }
 }
@@ -125,6 +133,29 @@ impl Shared {
 
   pub fn set_media(&self, media: Option<MediaState>) {
     *self.media.lock().unwrap_or_else(PoisonError::into_inner) = media;
+  }
+
+  pub fn server(&self) -> Option<IpAddr> {
+    *self.server.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  pub fn set_server(&self, server: Option<IpAddr>) {
+    *self.server.lock().unwrap_or_else(PoisonError::into_inner) = server;
+  }
+
+  pub fn addresses(&self) -> Vec<HostAddress> {
+    self
+      .addresses
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .clone()
+  }
+
+  pub fn set_addresses(&self, addresses: Vec<HostAddress>) {
+    *self
+      .addresses
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner) = addresses;
   }
 
   pub fn measured(&self, stats: Stats) {

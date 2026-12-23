@@ -19,6 +19,7 @@ const IDLE = {
   dismissed: false,
   devicesRefused: false,
   roundTripMs: 0,
+  overUsb: null,
   microphoneLevel: 0,
   microphoneSilent: false,
   speakerLevel: 0,

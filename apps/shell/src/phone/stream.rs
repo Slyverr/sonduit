@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use sonduit_client::{Client, MediaAction, MediaState, PairedHost, Profile, Stats};
+use std::net::IpAddr;
+
+use sonduit_client::{Client, HostAddress, MediaAction, MediaState, PairedHost, Profile, Stats};
 
 use super::audio::{Devices, Options};
 use super::controls::Controls;
@@ -36,6 +38,9 @@ pub struct Stream {
   devices: Devices,
   client: Client,
   options: Options,
+  /// The computer's id, and where it can be reached as last stored.
+  host: String,
+  stored: Vec<HostAddress>,
 }
 
 impl Stream {
@@ -55,6 +60,8 @@ impl Stream {
       devices,
       client,
       options: tuning.devices,
+      host: host.id().to_string(),
+      stored: host.addresses().to_vec(),
     })
   }
 
@@ -77,6 +84,25 @@ impl Stream {
 
   pub fn press(&self, action: MediaAction) {
     self.client.press(action);
+  }
+
+  /// The computer's id and addresses, when it has said others than those stored.
+  pub fn new_addresses(&mut self) -> Option<(String, Vec<HostAddress>)> {
+    let said = self.client.addresses();
+    if said.is_empty() || said == self.stored {
+      return None;
+    }
+    self.stored.clone_from(&said);
+    Some((self.host.clone(), said))
+  }
+
+  /// The address the computer answers at.
+  pub fn server(&self) -> Option<IpAddr> {
+    self.client.server()
+  }
+
+  pub fn over_usb(&self) -> Option<bool> {
+    self.client.over_usb()
   }
 
   /// A device was taken away.

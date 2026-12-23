@@ -12,6 +12,8 @@
     "connected": "Connected",
     "offline": "Offline",
     "encrypted": "Encrypted",
+    "usb": "USB",
+    "wifi": "Wi-Fi",
     "pair": "Pair",
     "close": "Close",
     "encTitle": "End-to-end encrypted",

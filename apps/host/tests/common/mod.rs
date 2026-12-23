@@ -8,6 +8,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use bytes::Bytes;
+use sonduit::addresses::Interface;
 use sonduit::media::MediaLink;
 use sonduit::security::{SecurityStore, TrustedPeer};
 use sonduit::stats::LinkHub;
@@ -35,16 +36,28 @@ pub struct Host {
   phone_secret: [u8; 32],
   host_public: [u8; 32],
   server: JoinHandle<()>,
+  interfaces: Vec<Interface>,
 }
 
+/// A host on loopback, which stands in for a USB tether.
 pub async fn host() -> Host {
+  host_announcing(vec![Interface {
+    ip: [127, 0, 0, 1].into(),
+    prefix: 8,
+    usb: true,
+  }])
+  .await
+}
+
+/// A host that says it has `interfaces`.
+pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
   let (phone_secret, public) = keys::generate();
   let mut store = SecurityStore::in_memory();
   let pin = store.open_pairing(Duration::from_secs(60));
   let id = store.pair(&pin, "Phone", &hex::encode(public)).unwrap().id;
   let host_public = keys::from_hex(&store.public_key_hex()).unwrap();
   let security = Arc::new(RwLock::new(store));
-  let server = serve(0, Arc::clone(&security)).await;
+  let server = serve(0, Arc::clone(&security), interfaces.clone()).await;
   Host {
     addr: server.addr,
     mic: server.mic,
@@ -57,6 +70,7 @@ pub async fn host() -> Host {
     host_public,
     security,
     server: server.task,
+    interfaces,
   }
 }
 
@@ -70,7 +84,11 @@ struct Server {
   task: JoinHandle<()>,
 }
 
-async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
+async fn serve(
+  port: u16,
+  security: Arc<RwLock<SecurityStore>>,
+  interfaces: Vec<Interface>,
+) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
@@ -87,6 +105,7 @@ async fn serve(port: u16, security: Arc<RwLock<SecurityStore>>) -> Server {
       speaker_tx: speaker.clone(),
       disconnect: disconnect_rx,
       media: MediaLink { now, actions },
+      interfaces: watch::channel(interfaces).1,
     },
   ));
   // The server subscribes to the speaker channel when it starts running.
@@ -131,7 +150,12 @@ impl Host {
     self.server.abort();
     // Waiting for the task to end is what frees the port.
     let _ = (&mut self.server).await;
-    let server = serve(self.addr.port(), Arc::clone(&self.security)).await;
+    let server = serve(
+      self.addr.port(),
+      Arc::clone(&self.security),
+      self.interfaces.clone(),
+    )
+    .await;
     (self.mic, self.speaker) = (server.mic, server.speaker);
     (self.disconnect, self.server) = (server.disconnect, server.task);
     (self.playing, self.pressed) = (server.playing, server.pressed);

@@ -17,15 +17,17 @@ use bytes::Bytes;
 use sonduit_link::crypto::session::{
   ACCEPT_LEN, FRAME_AUDIO, FRAME_CTRL, FRAME_HELLO, ReplayWindow, Session, frame_sid,
 };
+use sonduit_link::protocol::addresses::encode_addresses;
 use sonduit_link::protocol::packet::{self, Direction, parse_audio};
 use sonduit_link::protocol::wire::{FRAME_PING, decode_ping};
 use tokio::net::UdpSocket;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tracing::info;
 
 use self::media::{Media, Permissions};
 use self::mic::Mic;
 use self::speaker::{Listener, Speaker};
+use crate::addresses::{self, Interface};
 use crate::media::MediaLink;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
@@ -48,6 +50,8 @@ pub struct Links {
   pub disconnect: broadcast::Receiver<String>,
   /// The desktop's media players.
   pub media: MediaLink,
+  /// The computer's network interfaces, as they are now.
+  pub interfaces: watch::Receiver<Vec<Interface>>,
 }
 
 /// Binds the audio port, tuned for voice.
@@ -85,6 +89,7 @@ struct Server {
   mic: Mic,
   speaker: Speaker,
   media: Media,
+  interfaces: watch::Receiver<Vec<Interface>>,
   wire: Vec<u8>,
 }
 
@@ -101,6 +106,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
     mic: Mic::new(links.mic_tx),
     speaker: Speaker::default(),
     media: Media::new(links.media),
+    interfaces: links.interfaces,
     wire: Vec::with_capacity(2048),
   };
   let mut prune = tokio::time::interval(Duration::from_secs(2));
@@ -120,7 +126,10 @@ pub async fn serve(sock: UdpSocket, links: Links) {
       },
       Ok(id) = disconnect.recv() => server.disconnect(&id).await,
       () = server.media.changed() => server.send_media(None).await,
-      _ = media_refresh.tick() => server.send_media(None).await,
+      _ = media_refresh.tick() => {
+        server.send_media(None).await;
+        server.send_addresses(None).await;
+      }
       _ = prune.tick() => server.connections.retain(|_, c| {
         c.touched.elapsed() < if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
       }),
@@ -158,9 +167,16 @@ impl Server {
     if !window.accept(opened.seq) {
       return;
     }
+    // A late frame from the path the phone has left does not turn the downlink back to it.
+    let newest = window.newest() == Some(opened.seq);
     let (control, plain) = (opened.control, opened.plain);
     conn.confirmed = true;
-    conn.addr = from;
+    if newest && conn.addr != from {
+      conn.addr = from;
+      if conn.audio {
+        self.mic.moved(conn.peer);
+      }
+    }
     conn.touched = Instant::now();
     let peer = conn.peer;
 
@@ -180,6 +196,7 @@ impl Server {
           .retain(|other, c| *other == sid || c.peer != peer || !c.audio);
         self.mic.restart(&peer);
         self.send_media(Some(sid)).await;
+        self.send_addresses(Some(sid)).await;
       }
     }
     self.mark_seen(peer);
@@ -207,6 +224,8 @@ impl Server {
         && let Some(conn) = self.connections.get(&sid)
       {
         let pong = self.stats.on_ping(&peer, &ping, received_us);
+        let over_usb = addresses::over_usb(&self.interfaces.borrow(), from.ip());
+        self.stats.set_over_usb(&peer, over_usb);
         conn.session.seal_ctrl(&pong, &mut self.wire);
         let _ = self.sock.send_to(&self.wire, from).await;
       }
@@ -259,6 +278,23 @@ impl Server {
           .media
           .send(&self.sock, &conn.session, addr, allowed)
           .await;
+      }
+    }
+  }
+
+  /// Tells every streaming phone, or only the one on connection `only`, where this computer can
+  /// be reached. Sent over and over, so a change or a lost frame is made up for.
+  async fn send_addresses(&mut self, only: Option<[u8; 8]>) {
+    let offered = addresses::offered(&self.interfaces.borrow());
+    if offered.is_empty() {
+      return;
+    }
+    let mut plain = Vec::new();
+    encode_addresses(&offered, &mut plain);
+    for (sid, conn) in &self.connections {
+      if conn.audio && only.is_none_or(|only| only == *sid) {
+        conn.session.seal_ctrl(&plain, &mut self.wire);
+        let _ = self.sock.send_to(&self.wire, conn.addr).await;
       }
     }
   }

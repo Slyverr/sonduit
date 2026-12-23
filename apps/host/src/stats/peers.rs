@@ -34,6 +34,8 @@ struct PeerLink {
   rtt_us: u32,
   last_ping_us: u64,
   last_mic_us: u64,
+  /// Whether its packets come through USB tethering, when that can be told.
+  over_usb: Option<bool>,
   /// RMS of the latest mic frame, 0..1.
   mic_level: f32,
   /// Silence between mic packets: what makes the jitter buffer run dry.
@@ -120,6 +122,15 @@ impl LinkHub {
     guard
       .get(id)
       .is_some_and(|p| p.last_ping_us != 0 && now.saturating_sub(p.last_ping_us) < CONNECTED_US)
+  }
+
+  pub fn set_over_usb(&self, id: &[u8; 8], over_usb: Option<bool>) {
+    self.with_peer(id, |p| p.over_usb = over_usb);
+  }
+
+  pub fn over_usb(&self, id: &[u8; 8]) -> Option<bool> {
+    let guard = self.peers.lock().unwrap_or_else(|e| e.into_inner());
+    guard.get(id).and_then(|p| p.over_usb)
   }
 
   /// An open app said it is around.
@@ -270,6 +281,7 @@ impl LinkHub {
                 json!({
                     "id": hex::encode(id),
                     "name": name(id),
+                    "overUsb": p.over_usb,
                     "rttMs": ms(p.rtt_us),
                     "pings": p.pings,
                     "pingAgeMs": if p.last_ping_us == 0 { Value::Null } else { json!(now.saturating_sub(p.last_ping_us) / 1000) },

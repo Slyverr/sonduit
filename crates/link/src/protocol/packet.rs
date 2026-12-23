@@ -30,6 +30,8 @@ pub const DISCONNECT: u8 = 0x13;
 pub const MEDIA_STATE: u8 = 0x14;
 /// A media button pressed on the phone (see [`crate::protocol::media`]).
 pub const MEDIA_ACTION: u8 = 0x15;
+/// Where the computer can be reached (see [`crate::protocol::addresses`]). Older phones ignore it.
+pub const HOST_ADDRESSES: u8 = 0x16;
 
 const HEADER: usize = 5;
 const FEC_HEADER: usize = 7;

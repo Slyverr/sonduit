@@ -10,6 +10,7 @@
   import GainSlider from '$lib/components/ui/GainSlider.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import InfoPopover from '$lib/components/ui/InfoPopover.svelte';
+  import LinkKind from '$lib/components/LinkKind.svelte';
   import MediaDock from '$lib/components/MediaDock.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
@@ -82,6 +83,10 @@
               {#if connected}
                 <span class="text-border">·</span>
                 <span class="t-mono shrink-0">{$t('live.ms', { values: { v: Math.round(link.status.roundTripMs) } })}</span>
+                {#if link.status.overUsb != null}
+                  <span class="text-border">·</span>
+                  <LinkKind usb={link.status.overUsb} />
+                {/if}
               {/if}
             </div>
           </div>

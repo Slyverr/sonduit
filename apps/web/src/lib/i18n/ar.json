@@ -12,6 +12,8 @@
     "connected": "متصل",
     "offline": "غير متصل",
     "encrypted": "مشفّر",
+    "usb": "USB",
+    "wifi": "Wi-Fi",
     "pair": "اقتران",
     "close": "إغلاق",
     "encTitle": "تشفير من طرف إلى طرف",

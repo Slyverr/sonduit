@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- USB tethering: a paired phone learns the computer's addresses and tries the USB one first, falling
+  back to the others. Both apps show whether the link goes over USB or Wi-Fi.
+- A running link moves to USB when the cable is plugged in, and to another address when the one in
+  use fails, in the same session: about 0.2 s of silence after a pulled cable, none on plugging in.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

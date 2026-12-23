@@ -293,6 +293,11 @@ pub struct ReplayWindow {
 }
 
 impl ReplayWindow {
+  /// The highest sequence number accepted.
+  pub fn newest(&self) -> Option<u32> {
+    self.newest
+  }
+
   pub fn accept(&mut self, seq: u32) -> bool {
     let Some(newest) = self.newest else {
       (self.newest, self.seen) = (Some(seq), 1);
