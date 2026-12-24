@@ -44,7 +44,8 @@
     "askedHint": "El equipo pide conectarse",
     "blocked": "Bloqueado en el equipo",
     "noAnswerHint": "Sin respuesta · revise el cortafuegos",
-    "devicesHint": "Audio del teléfono no disponible · reintentando"
+    "devicesHint": "Audio del teléfono no disponible · reintentando",
+    "micPermissionHint": "Micrófono sin permiso en ajustes de Android"
   },
   "devices": {
     "noDesktops": "Sin equipos vinculados",

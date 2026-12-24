@@ -1,8 +1,8 @@
 //! The phone's microphone and speaker, through AAudio. The callbacks run on real-time threads,
 //! so they only move samples.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use oboe::{
   AudioInputCallback, AudioInputStreamSafe, AudioOutputCallback, AudioOutputStreamSafe,
@@ -54,11 +54,15 @@ const BLOCK: usize = 480;
 /// Room the speaker's buffer may grow into, 100 ms. It starts at two bursts.
 const OUTPUT_CAPACITY: i32 = RATE / 10;
 
-/// Both devices, running until dropped.
+/// The devices, running until dropped. The microphone is open only while it is wanted.
 pub struct Devices {
-  input: AudioStreamAsync<Input, Capture>,
+  input: Option<AudioStreamAsync<Input, Capture>>,
   output: AudioStreamAsync<Output, Playback>,
   lost: Arc<AtomicBool>,
+  /// Kept here, as the microphone is opened again each time it is switched on.
+  microphone: Arc<Mutex<Microphone>>,
+  controls: Arc<Controls>,
+  options: Options,
 }
 
 impl Devices {
@@ -69,28 +73,6 @@ impl Devices {
     options: Options,
   ) -> Result<Self, String> {
     let lost = Arc::new(AtomicBool::new(false));
-    let mut input = AudioStreamBuilder::default()
-      .set_direction::<Input>()
-      .set_performance_mode(PerformanceMode::LowLatency)
-      .set_format::<i16>()
-      .set_channel_count::<Mono>()
-      .set_sample_rate(RATE)
-      .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
-      .set_input_preset(if options.echo_cancel {
-        InputPreset::VoiceCommunication
-      } else {
-        InputPreset::Generic
-      })
-      .set_sharing_mode(options.sharing())
-      .set_callback(Capture {
-        microphone,
-        controls: Arc::clone(&controls),
-        lost: Arc::clone(&lost),
-        callbacks: 0,
-        silence: 0,
-      })
-      .open_stream()
-      .map_err(|e| format!("cannot open the microphone (is it allowed?): {e}"))?;
     let mut output = AudioStreamBuilder::default()
       .set_direction::<Output>()
       .set_performance_mode(PerformanceMode::LowLatency)
@@ -105,7 +87,7 @@ impl Devices {
       .set_sharing_mode(options.sharing())
       .set_callback(Playback {
         speaker,
-        controls,
+        controls: Arc::clone(&controls),
         lost: Arc::clone(&lost),
         callbacks: 0,
         xruns: 0,
@@ -113,22 +95,77 @@ impl Devices {
       .open_stream()
       .map_err(|e| format!("cannot open the speaker: {e}"))?;
 
-    // Two bursts of buffering: one can be late without a gap.
-    let burst = input.get_frames_per_burst().max(1);
-    let _ = input.set_buffer_size_in_frames(burst * 2);
     let burst = output.get_frames_per_burst().max(1);
     let _ = output.set_buffer_size_in_frames(burst * 2);
-    input
-      .start()
-      .map_err(|e| format!("cannot start the microphone: {e}"))?;
     output
       .start()
       .map_err(|e| format!("cannot start the speaker: {e}"))?;
-    Ok(Self {
-      input,
+    let mut devices = Self {
+      input: None,
       output,
       lost,
-    })
+      microphone: Arc::new(Mutex::new(microphone)),
+      controls,
+      options,
+    };
+    if !devices.controls.microphone_closed.load(Ordering::Relaxed) {
+      devices.input = Some(devices.open_input()?);
+    }
+    Ok(devices)
+  }
+
+  /// Opens or closes the microphone to match what is wanted. A failure counts as a lost device, so
+  /// both are asked for again.
+  pub fn apply_microphone(&mut self) {
+    if self.controls.microphone_closed.load(Ordering::Relaxed) {
+      if let Some(mut input) = self.input.take() {
+        let _ = input.stop();
+        self
+          .controls
+          .microphone_silent
+          .store(false, Ordering::Relaxed);
+      }
+    } else if self.input.is_none() {
+      match self.open_input() {
+        Ok(input) => self.input = Some(input),
+        Err(e) => {
+          eprintln!("{e}");
+          self.lost.store(true, Ordering::Relaxed);
+        }
+      }
+    }
+  }
+
+  fn open_input(&self) -> Result<AudioStreamAsync<Input, Capture>, String> {
+    let mut input = AudioStreamBuilder::default()
+      .set_direction::<Input>()
+      .set_performance_mode(PerformanceMode::LowLatency)
+      .set_format::<i16>()
+      .set_channel_count::<Mono>()
+      .set_sample_rate(RATE)
+      .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
+      .set_input_preset(if self.options.echo_cancel {
+        InputPreset::VoiceCommunication
+      } else {
+        InputPreset::Generic
+      })
+      .set_sharing_mode(self.options.sharing())
+      .set_callback(Capture {
+        microphone: Arc::clone(&self.microphone),
+        controls: Arc::clone(&self.controls),
+        lost: Arc::clone(&self.lost),
+        callbacks: 0,
+        silence: 0,
+      })
+      .open_stream()
+      .map_err(|e| format!("cannot open the microphone (is it allowed?): {e}"))?;
+    // Two bursts of buffering: one can be late without a gap.
+    let burst = input.get_frames_per_burst().max(1);
+    let _ = input.set_buffer_size_in_frames(burst * 2);
+    input
+      .start()
+      .map_err(|e| format!("cannot start the microphone: {e}"))?;
+    Ok(input)
   }
 
   pub fn lost(&self) -> bool {
@@ -138,13 +175,16 @@ impl Devices {
 
 impl Drop for Devices {
   fn drop(&mut self) {
-    let _ = self.input.stop();
+    if let Some(input) = &mut self.input {
+      let _ = input.stop();
+    }
     let _ = self.output.stop();
   }
 }
 
 struct Capture {
-  microphone: Microphone,
+  /// Only one recording at a time holds it, so the audio thread never waits for the lock.
+  microphone: Arc<Mutex<Microphone>>,
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
   callbacks: u32,
@@ -194,12 +234,16 @@ impl AudioInputCallback for Capture {
       .store(silent, Ordering::Relaxed);
     let channel = &self.controls.microphone;
     if channel.on() {
+      let mut microphone = self
+        .microphone
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
       let mut block = [0; BLOCK];
       for chunk in frames.chunks(BLOCK) {
         let block = &mut block[..chunk.len()];
         block.copy_from_slice(chunk);
         channel.amplify(block);
-        self.microphone.write(block);
+        microphone.write(block);
       }
     }
     DataCallbackResult::Continue

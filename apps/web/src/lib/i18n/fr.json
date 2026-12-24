@@ -44,7 +44,8 @@
     "askedHint": "L’ordinateur demande à se connecter",
     "blocked": "Bloqué par l’ordinateur",
     "noAnswerHint": "Sans réponse · vérifiez le pare-feu",
-    "devicesHint": "Audio du téléphone indisponible · nouvel essai"
+    "devicesHint": "Audio du téléphone indisponible · nouvel essai",
+    "micPermissionHint": "Micro non autorisé dans les réglages Android"
   },
   "devices": {
     "noDesktops": "Aucun ordinateur associé",

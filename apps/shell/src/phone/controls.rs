@@ -64,6 +64,9 @@ impl Channel {
 pub struct Controls {
   pub microphone: Channel,
   pub speaker: Channel,
+  /// The microphone is not wanted: it is closed, so that Android does not show it as in use. A
+  /// pause by smart audio leaves it open, to notice when the sound comes back.
+  pub microphone_closed: AtomicBool,
   /// The microphone has given nothing but zeros for a while, as a silenced recording does.
   pub microphone_silent: AtomicBool,
   /// What the devices add, as Android last reported it, in microseconds.

@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The phone closes its microphone while it is switched off, so Android no longer shows it as in use.
+- Without the microphone permission the phone's speaker still works, and the app says to allow it.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

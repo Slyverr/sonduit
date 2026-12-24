@@ -6,7 +6,7 @@ import {
   normalizeSmart,
   smartNotices,
 } from '../audio-policy.js';
-import { watchAudio } from '../native.js';
+import { microphoneAllowed, watchAudio } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
 import { coverCache } from './covers.js';
@@ -59,6 +59,8 @@ class PhoneLink {
   /** Connecting for so long that the computer is probably not going to answer. */
   unanswered = $state(false);
   #connectingSince = 0;
+  /** The user has allowed the app to record. */
+  micAllowed = $state(microphoneAllowed());
   /** What else the phone is doing with audio, as smart audio last heard. */
   smart = $state(SMART_IDLE);
   /** `smart` as far as our own capture bears it out. */
@@ -73,6 +75,9 @@ class PhoneLink {
       : this.unanswered
         ? ['live.noAnswerHint']
         : []),
+    ...(!this.micAllowed && this.prefs.micEnabled && !this.micBlocked
+      ? ['live.micPermissionHint']
+      : []),
     ...(this.flash ? [this.flash] : []),
     ...(this.state === 'connected' ? smartNotices(this.#held, this.#allowedSwitches()) : []),
   ]);
@@ -114,7 +119,9 @@ class PhoneLink {
     savePrefs(localStorage, this.prefs);
     const blocked = { mic: this.micBlocked, speaker: this.speakerBlocked };
     const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.#held, blocked);
-    return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain));
+    // Closed only when switched off or refused: a pause by smart audio listens on.
+    const record = this.prefs.micEnabled && !this.micBlocked && this.micAllowed;
+    return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain, record));
   }
 
   /** Flips the `'mic'` or `'speaker'` switch, as Live's does; not one the computer has blocked. */
@@ -235,6 +242,7 @@ class PhoneLink {
       const status = await shell.status();
       const before = this.#holds();
       this.status = { ...status, media: withCover(status.media) };
+      this.micAllowed = microphoneAllowed();
       if (before !== this.#holds()) this.apply();
       this.#watchForAnswer();
     });
@@ -242,7 +250,7 @@ class PhoneLink {
 
   /** What the status says is holding a channel back, to notice it changing. */
   #holds() {
-    return `${this.micBlocked} ${this.speakerBlocked} ${this.#held.mic}`;
+    return `${this.micBlocked} ${this.speakerBlocked} ${this.#held.mic} ${this.micAllowed}`;
   }
 
   #watchForAnswer() {

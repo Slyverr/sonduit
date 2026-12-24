@@ -213,9 +213,17 @@ pub fn set_audio(
   speaker: bool,
   microphone_gain: f32,
   speaker_gain: f32,
+  record: bool,
 ) {
   state.controls.microphone.set(microphone, microphone_gain);
   state.controls.speaker.set(speaker, speaker_gain);
+  state
+    .controls
+    .microphone_closed
+    .store(!record, Ordering::Relaxed);
+  if let Some(stream) = state.stream().as_mut() {
+    stream.apply_microphone();
+  }
 }
 
 #[tauri::command(async)]

@@ -4,6 +4,9 @@ import * as shell from './shell.js';
 
 const bridge = () => window.SonduitBridge;
 
+/** Whether Android lets the app record. Without the bridge there is nothing to ask. */
+export const microphoneAllowed = () => bridge()?.microphoneAllowed() ?? true;
+
 /** The pairing link the app was opened with, once. */
 export const takePairLink = () => bridge()?.takePairLink();
 
