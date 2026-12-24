@@ -28,7 +28,8 @@ listen to it on the phone. The two connect directly over your own network, with 
 - **Encrypted.** Audio and controls are encrypted between the phone and the computer.
 - **Works in the background.** The link stays up with the screen off or another app in front.
 - **Media controls.** See what the computer is playing, then pause or skip it from the phone.
-- **Tuned to your network.** Choose the lowest delay, the smoothest sound, or a balance of both.
+- **Tuned to your network.** Choose the lowest delay, the smoothest sound, or a balance of both. The mic adds
+  about 50 ms over Wi-Fi and 40 ms over USB (one computer and phone, as the app reports it).
 - **You stay in charge.** Set what each phone may use, and how loud it is, from the desktop app.
 
 ## Install
