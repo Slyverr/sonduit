@@ -24,6 +24,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      packaging: ${{ steps.filter.outputs.packaging }}
     steps:
       - uses: actions/checkout@v7
       - id: filter
@@ -44,6 +45,15 @@ jobs:
               - '!.envrc'
               - '!.github/ISSUE_TEMPLATE/**'
               - '!.github/FUNDING.yml'
+            packaging:
+              - 'nix/**'
+              - 'flake.nix'
+              - 'flake.lock'
+              - '**/Cargo.toml'
+              - '**/Cargo.lock'
+              - 'apps/web/package.json'
+              - 'apps/web/bun.lock'
+              - '.github/workflows/ci.yml'
 
   checks:
     needs: changes
@@ -60,6 +70,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # Pull requests use what main saved: saving their own fills the repository's cache limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
       - name: Host
@@ -67,6 +79,9 @@ jobs:
       - name: UI
         run: nix develop -c sh -ec 'cd apps/web; bun install --frozen-lockfile; bun run lint; bun test tests/; bun run build'
       - name: Package
+        # Slow, and rarely broken by code alone: a pull request builds it only when it touches what
+        # packaging reads. A push to main always does.
+        if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
         run: nix flake check && nix build --no-link
 
   # The Android app, which the job above cannot build.
@@ -84,6 +99,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # Pull requests use what main saved: saving their own fills the repository's cache limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: apps/shell
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
@@ -114,10 +131,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # Pull requests use what main saved: saving their own fills the repository's cache limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: apps/shell
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
       - name: Lint
         run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy -- -D warnings'
       - name: Package
+        if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
         run: nix build --no-link .#desktop
