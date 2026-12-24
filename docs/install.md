@@ -34,7 +34,11 @@ Release builds are for x86_64. On other processors use Nix, or [build it](../CON
 ## The phone
 
 Download `sonduit-v….apk` from the release on the phone and open it; Android asks you to allow
-installing from that source. The `-arm64` and `-armv7` files are smaller, for one processor type each.
+installing from that source. That file works on 64-bit and 32-bit ARM phones. The smaller `-arm64` file
+is enough for most newer phones, and `-armv7` is for 32-bit ones.
+
+[Obtainium](https://github.com/ImranR98/Obtainium) can install and update the app from the releases:
+add `https://github.com/Slyverr/sonduit` in it.
 
 ## Updating
 
