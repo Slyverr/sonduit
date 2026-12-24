@@ -5,6 +5,7 @@
 mod autostart;
 mod host;
 mod instance;
+mod system;
 mod tray;
 
 use std::thread;
@@ -22,6 +23,7 @@ pub fn run() {
     .manage(host::Service::default())
     .setup(move |app| {
       let handle = app.handle().clone();
+      autostart::follow_appimage();
       if hidden && let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
       }
@@ -77,6 +79,6 @@ fn show(app: &AppHandle) {
 fn open_url(url: String) {
   if url.starts_with("https://") || url.starts_with("http://") {
     // A desktop without xdg-open has no browser to open it with.
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    let _ = system::command("xdg-open").arg(url).spawn();
   }
 }

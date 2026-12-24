@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 use sonduit_client::http;
 use sonduit_link::protocol::pairing::DEFAULT_PORT;
 
+use super::system;
+
 /// The host's port: the usual one, unless `SONDUIT_PORT` says otherwise.
 fn port() -> u16 {
   std::env::var("SONDUIT_PORT")
@@ -40,7 +42,7 @@ impl Service {
       .as_mut()
       .is_none_or(|c| !matches!(c.try_wait(), Ok(None)))
     {
-      let started = Command::new(program())
+      let started = system::command(program())
         .args(["--port", &port().to_string(), "serve"])
         .spawn()
         .map_err(|e| format!("cannot start the host: {e}"))?;

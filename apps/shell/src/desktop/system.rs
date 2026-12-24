@@ -1,0 +1,63 @@
+//! Starting programs outside the app. An AppImage's launcher points the library, program and data
+//! paths into the AppImage, which the system's own programs must not inherit.
+
+use std::env;
+use std::ffi::{OsStr, OsString};
+use std::path::Path;
+use std::process::Command;
+
+/// Lists of folders, from which the AppImage's own are taken out.
+const LISTS: [&str; 3] = ["LD_LIBRARY_PATH", "PATH", "XDG_DATA_DIRS"];
+/// Set by the AppImage's GTK hook, for the app alone.
+const GTK: [&str; 9] = [
+  "GDK_PIXBUF_MODULE_FILE",
+  "GIO_MODULE_DIR",
+  "GI_TYPELIB_PATH",
+  "GSETTINGS_SCHEMA_DIR",
+  "GTK_DATA_PREFIX",
+  "GTK_EXE_PREFIX",
+  "GTK_IM_MODULE_FILE",
+  "GTK_PATH",
+  "GTK_THEME",
+];
+
+/// A command that runs as it would outside the app.
+pub fn command(program: impl AsRef<OsStr>) -> Command {
+  let mut command = Command::new(program);
+  let Some(appdir) = env::var_os("APPDIR").filter(|dir| !dir.is_empty()) else {
+    return command;
+  };
+  for name in LISTS {
+    let Some(list) = env::var_os(name) else {
+      continue;
+    };
+    match outside(&list, Path::new(&appdir)) {
+      Some(kept) => command.env(name, kept),
+      None => command.env_remove(name),
+    };
+  }
+  for name in GTK {
+    command.env_remove(name);
+  }
+  command
+}
+
+/// The folders of a list that are not inside `appdir`, `None` when none is left.
+fn outside(list: &OsStr, appdir: &Path) -> Option<OsString> {
+  let kept =
+    env::split_paths(list).filter(|dir| !dir.as_os_str().is_empty() && !dir.starts_with(appdir));
+  env::join_paths(kept).ok().filter(|kept| !kept.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn the_appimage_folders_are_left_out() {
+    let appdir = Path::new("/tmp/app");
+    let list = OsStr::new("/tmp/app/usr/lib/:/usr/lib::/tmp/apple");
+    assert_eq!(outside(list, appdir), Some("/usr/lib:/tmp/apple".into()));
+    assert_eq!(outside(OsStr::new("/tmp/app/usr/bin:"), appdir), None);
+  }
+}

@@ -54,11 +54,13 @@ jobs:
           # The package carries the host, which the app starts.
           cargo build --release -p sonduit
           cd apps/shell
-          cargo tauri build --bundles deb
+          cargo tauri build --bundles deb,appimage
       - uses: actions/upload-artifact@v7
         with:
           name: desktop
-          path: apps/shell/target/release/bundle/deb/*.deb
+          path: |
+            apps/shell/target/release/bundle/deb/*.deb
+            apps/shell/target/release/bundle/appimage/*.AppImage
 
   android:
     runs-on: ubuntu-24.04
