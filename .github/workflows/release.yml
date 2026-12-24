@@ -125,4 +125,6 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME."
             exit 1
           fi
+          printf '\n**Which APK?** If unsure, install `sonduit-%s.apk`. Most newer phones can use the smaller `-arm64` one.\n' \
+            "$GITHUB_REF_NAME" >> notes.md
           gh release create "$GITHUB_REF_NAME" out/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

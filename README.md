@@ -55,7 +55,9 @@ nix profile add github:Slyverr/sonduit#desktop
 ### On the phone
 
 Download `sonduit-v….apk` from the [same release](https://github.com/Slyverr/sonduit/releases/latest)
-and open it. Android will ask you to allow the installation.
+and open it. Android will ask you to allow the installation. Most newer phones can use the smaller
+`-arm64.apk` instead. To get updates straight from GitHub, add this repository to
+[Obtainium](https://github.com/ImranR98/Obtainium).
 
 ## Getting started
 
