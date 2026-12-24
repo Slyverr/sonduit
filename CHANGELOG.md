@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-24
+
 ### Fixed
 
 - The phone closes its microphone while it is switched off, so Android no longer shows it as in use.
@@ -95,7 +97,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/Slyverr/sonduit/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Slyverr/sonduit/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Slyverr/sonduit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Slyverr/sonduit/compare/v0.1.1...v0.2.0
