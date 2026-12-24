@@ -27,6 +27,9 @@
         "depends": ["libpipewire-0.3-0", "pipewire-bin", "iproute2"],
         "recommends": ["playerctl"],
         "files": { "/usr/bin/sonduit": "../../target/release/sonduit" }
+      },
+      "appimage": {
+        "files": { "/usr/bin/sonduit": "../../target/release/sonduit" }
       }
     }
   }

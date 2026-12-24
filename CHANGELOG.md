@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The desktop app also comes as an AppImage, for distributions that do not install `.deb` packages.
+
 ## [0.4.1] - 2026-12-24
 
 ### Fixed

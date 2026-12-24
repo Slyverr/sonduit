@@ -14,6 +14,17 @@ sudo apt install ./Sonduit_*_amd64.deb
 It holds the desktop app and the host it starts, and pulls in the PipeWire tools.
 [playerctl](https://github.com/altdesktop/playerctl) lets the phone see and control what is playing.
 
+## AppImage
+
+For other x86_64 distributions, `Sonduit_…_amd64.AppImage` from the same release is the desktop
+app with its host in one file. It uses the system's PipeWire, so it needs PipeWire with its `pw-cli`
+and `pw-link` tools, `ip`, glibc 2.39 or newer, and optionally `playerctl`.
+
+```sh
+chmod +x Sonduit_*_amd64.AppImage
+./Sonduit_*_amd64.AppImage
+```
+
 ## NixOS and Nix
 
 See [nix.md](nix.md).
