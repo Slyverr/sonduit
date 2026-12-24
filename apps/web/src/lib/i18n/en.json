@@ -44,7 +44,8 @@
     "askedHint": "The computer asks to connect",
     "blocked": "Blocked on the computer",
     "noAnswerHint": "No answer · check its firewall or pair again",
-    "devicesHint": "Phone audio unavailable · retrying"
+    "devicesHint": "Phone audio unavailable · retrying",
+    "micPermissionHint": "Microphone not allowed in Android settings"
   },
   "devices": {
     "noDesktops": "No desktops paired yet",

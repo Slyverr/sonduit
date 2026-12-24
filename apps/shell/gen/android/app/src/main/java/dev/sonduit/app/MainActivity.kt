@@ -68,6 +68,12 @@ class MainActivity : TauriActivity() {
       runOnUiThread { if (on) smartAudio().start() else smart?.stop() }
     }
 
+    /** Whether the user has allowed recording. */
+    @JavascriptInterface
+    fun microphoneAllowed(): Boolean =
+      ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+
     /** The pairing link the app was opened with, once. */
     @JavascriptInterface
     fun takePairLink(): String = pairLink.also { pairLink = "" }
