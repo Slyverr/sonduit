@@ -17,7 +17,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 |------|---------|
 | Run (host) | `cargo run -- serve` |
 | Run (desktop) | `cargo tauri dev`, in `apps/shell` inside `nix develop .#desktop`, after `bun run build` in `apps/web` |
-| Package (desktop) | `nix build .#desktop`; after changing web dependencies, put the hash it reports in `nix/web.nix` |
+| Package (desktop) | `nix build .#desktop`; after changing web dependencies, run `scripts/update-web-hash.sh` |
 | Lint (desktop) | `cargo clippy -- -D warnings`, as for Run (desktop) |
 | Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
 | Try on a phone | `scripts/android-test.sh`, inside `nix develop .#android`, with the phone plugged in |

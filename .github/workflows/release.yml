@@ -22,6 +22,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
+          save-if: ${{ github.ref_type != 'tag' }}
       - name: Build
         run: |
           cargo build --release -p sonduit
@@ -41,16 +43,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libpipewire-0.3-dev libclang-dev pkg-config
       - uses: oven-sh/setup-bun@v2
+      # A ready-made Tauri CLI, instead of compiling it on every release.
+      - uses: cargo-bins/cargo-binstall@v1.31.0
       # What was compiled is kept, also by a failed run, so the next one only builds what changed.
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
+          save-if: ${{ github.ref_type != 'tag' }}
           workspaces: |
             .
             apps/shell
       - name: Build
         run: |
-          cargo install tauri-cli --version 2.13.0 --locked
+          cargo binstall tauri-cli --version 2.13.0 --no-confirm --locked
           # The package carries the host, which the app starts.
           cargo build --release -p sonduit
           cd apps/shell
@@ -75,6 +81,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
+          save-if: ${{ github.ref_type != 'tag' }}
           workspaces: apps/shell
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
