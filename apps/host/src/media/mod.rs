@@ -1,3 +1,4 @@
+// Temporary: measures CI on a code-only change.
 //! The desktop's media players, through `playerctl`: what is playing, and pressing its buttons.
 
 pub mod covers;
