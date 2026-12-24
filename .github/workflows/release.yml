@@ -61,12 +61,13 @@ jobs:
           cargo build --release -p sonduit
           cd apps/shell
           cargo tauri build --bundles deb,appimage
+          # Side by side: the artifact keeps folders, and a release attaches only files.
+          mkdir out
+          cp target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage out/
       - uses: actions/upload-artifact@v7
         with:
           name: desktop
-          path: |
-            apps/shell/target/release/bundle/deb/*.deb
-            apps/shell/target/release/bundle/appimage/*.AppImage
+          path: apps/shell/out/
 
   android:
     runs-on: ubuntu-24.04
