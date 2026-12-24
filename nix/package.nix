@@ -8,6 +8,8 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ../Cargo.lock;
   nativeBuildInputs = [ makeWrapper pkg-config rustPlatform.bindgenHook ];
   buildInputs = [ pipewire ];
+  # CI runs the tests; here they would compile the whole tree a second time.
+  doCheck = false;
   # The host creates its devices with pw-cli and pw-link, lists its addresses with ip and drives
   # media players with playerctl.
   postInstall = ''

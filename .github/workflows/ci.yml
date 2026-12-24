@@ -53,6 +53,10 @@ jobs:
               - '**/Cargo.lock'
               - 'apps/web/package.json'
               - 'apps/web/bun.lock'
+              - 'apps/web/vite.config.js'
+              - 'apps/shell/tauri.conf.json'
+              - 'apps/shell/build.rs'
+              - 'apps/shell/icons/**'
               - '.github/workflows/ci.yml'
 
   checks:
@@ -105,7 +109,9 @@ jobs:
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
       # Maven Central limits how often a runner may ask, so what was fetched is kept.
-      - uses: actions/cache@v6
+      # Restored everywhere, saved by main only, for the same limit as above.
+      - uses: actions/cache/restore@v6
+        id: gradle
         with:
           path: |
             ~/.gradle/caches
@@ -115,6 +121,13 @@ jobs:
       - name: App
         # The app embeds the built screen, so even linting it needs that first.
         run: nix develop .#android -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo fmt --check; cargo clippy --target aarch64-linux-android -- -D warnings; cargo tauri android build --debug --apk --target aarch64'
+      - if: github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/shell/gen/android/**/*.gradle*', 'apps/shell/gen/android/**/gradle-wrapper.properties', 'apps/shell/Cargo.lock') }}
 
   # The desktop app, which needs the system's web view.
   desktop:

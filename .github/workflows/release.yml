@@ -22,8 +22,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
-          save-if: ${{ github.ref_type != 'tag' }}
+          # Only main's cache is within reach of later runs; others just fill the repository's limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: |
           cargo build --release -p sonduit
@@ -49,8 +49,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
-          save-if: ${{ github.ref_type != 'tag' }}
+          # Only main's cache is within reach of later runs; others just fill the repository's limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: |
             .
             apps/shell
@@ -81,8 +81,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          # A tag's cache is out of reach of every later tag, and only fills the repository's limit.
-          save-if: ${{ github.ref_type != 'tag' }}
+          # Only main's cache is within reach of later runs; others just fill the repository's limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: apps/shell
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
