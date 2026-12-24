@@ -150,7 +150,7 @@ jobs:
           # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
           key: ${{ hashFiles('flake.lock') }}
       - name: Lint
-        run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy -- -D warnings'
+        run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy --all-targets -- -D warnings; cargo test'
       - name: Package
         if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
         run: nix build --no-link .#desktop
