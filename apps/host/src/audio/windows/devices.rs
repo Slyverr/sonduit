@@ -10,6 +10,8 @@ use super::Result;
 /// VB-CABLE's driver, which is in the name of its output. What is played there, apps record from
 /// "CABLE Output". The output's own name is another one while the cable is being installed.
 const CABLE: &str = "VB-Audio Virtual Cable";
+/// Newer cables have a second output, "CABLE In 16ch", which leads to the same place.
+const PLAIN: &str = "CABLE Input";
 
 pub struct Devices {
   enumerator: DeviceEnumerator,
@@ -60,17 +62,27 @@ impl Devices {
     self.enumerator.get_default_device(Direction::Render).ok()
   }
 
-  /// The output that carries the phone's mic to apps.
+  /// The output that carries the phone's mic to apps: of several, the cable's plain one.
   pub fn mic_output(&self) -> Result<Option<Device>> {
     let outputs = self.enumerator.get_device_collection(Direction::Render)?;
+    let mut found = None;
     for output in &outputs {
       let output = output?;
-      let name = output.get_friendlyname()?;
-      let wanted = self.mic_output.as_deref().unwrap_or(CABLE);
-      if name.to_lowercase().contains(&wanted.to_lowercase()) {
+      if !self.carries_mic(&output)? {
+        continue;
+      }
+      if output.get_friendlyname()?.starts_with(PLAIN) {
         return Ok(Some(output));
       }
+      found.get_or_insert(output);
     }
-    Ok(None)
+    Ok(found)
+  }
+
+  /// Whether what is played there ends up in the microphone that apps record.
+  pub fn carries_mic(&self, output: &Device) -> Result<bool> {
+    let wanted = self.mic_output.as_deref().unwrap_or(CABLE);
+    let name = output.get_friendlyname()?;
+    Ok(name.to_lowercase().contains(&wanted.to_lowercase()))
   }
 }
