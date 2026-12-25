@@ -6,7 +6,7 @@ pub use imp::{captured, devices_fail, played, report};
 
 #[cfg(feature = "testing")]
 mod imp {
-  use std::process::Command;
+  use std::ffi::{CStr, CString, c_char, c_int};
   use std::sync::atomic::{AtomicU32, Ordering};
   use std::sync::{Mutex, PoisonError};
   use std::time::{Duration, Instant};
@@ -14,23 +14,32 @@ mod imp {
   /// The loudest sample captured since the last report.
   static PEAK: AtomicU32 = AtomicU32::new(0);
 
+  // Asked of Android directly: starting `getprop` and `log` this often troubles what is measured.
+  unsafe extern "C" {
+    fn __system_property_get(name: *const c_char, value: *mut c_char) -> c_int;
+    fn __android_log_write(priority: c_int, tag: *const c_char, text: *const c_char) -> c_int;
+  }
+
+  fn write(tag: &CStr, line: &str) {
+    const INFO: c_int = 4;
+
+    let Ok(text) = CString::new(line) else { return };
+    // Safety: both are nul-terminated and outlive the call.
+    unsafe { __android_log_write(INFO, tag.as_ptr(), text.as_ptr()) };
+  }
+
   /// `adb shell setprop debug.sonduit.fail 1` makes the audio devices fail, as when Android takes
   /// them away and will not give them back.
   pub fn devices_fail() -> bool {
-    // Asked on every status, and asking starts a program: the answer is kept for a moment.
-    static KNOWN: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((at, fail)) = *known
-      && at.elapsed() < Duration::from_millis(500)
-    {
-      return fail;
-    }
-    let fail = Command::new("getprop")
-      .arg("debug.sonduit.fail")
-      .output()
-      .is_ok_and(|o| o.stdout.starts_with(b"1"));
-    *known = Some((Instant::now(), fail));
-    fail
+    /// The room Android asks for, `PROP_VALUE_MAX`.
+    const LONGEST: usize = 92;
+
+    let mut value: [c_char; LONGEST] = [0; LONGEST];
+    // Safety: the name ends in a nul, and `value` has the room the call may fill.
+    let length =
+      unsafe { __system_property_get(c"debug.sonduit.fail".as_ptr(), value.as_mut_ptr()) };
+
+    length > 0 && value[0] as u8 == b'1'
   }
 
   /// Notes what the microphone captured, before the switch and the volume. Runs on the audio
@@ -63,9 +72,7 @@ mod imp {
       "captured peak {} underruns {underruns} splices {splices} cuts {cuts} xruns {xruns}",
       PEAK.swap(0, Ordering::Relaxed)
     );
-    let _ = Command::new("log")
-      .args(["-t", "sonduit-test", &line])
-      .status();
+    write(c"sonduit-test", &line);
   }
 }
 
