@@ -66,6 +66,38 @@
         GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
       };
 
+      # For building the host and the desktop app for Windows, and running the host in Wine:
+      # `nix develop .#windows`.
+      devShells.windows = pkgs.mkShell {
+        packages = with pkgs; [
+          # rustup rather than nixpkgs' Rust: it provides the Windows target's standard library.
+          rustup
+          pkgsCross.mingw-msvcrt-x86_64.stdenv.cc
+          wineWow64Packages.stable
+          # The desktop app and its installer.
+          cargo-tauri
+          bun
+          nsis
+          # Tauri's bundler looks for the Linux tray library also when bundling for Windows.
+          pkg-config
+          libayatana-appindicator
+          gtk3
+        ];
+
+        shellHook = ''
+          export CARGO_BUILD_TARGET=x86_64-pc-windows-gnu
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
+          export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-L native=${pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.pthreads}/lib"
+          # Wine's sockets are slow with many threads on them: tests of timing would fail for that alone.
+          export RUST_TEST_THREADS=1
+          # Apart from the user's own Wine programs, and without its chatter.
+          export WINEPREFIX="''${XDG_CACHE_HOME:-$HOME/.cache}/sonduit-wine" WINEDEBUG="''${WINEDEBUG:--all}"
+          rustup show active-toolchain >/dev/null 2>&1 || rustup default stable
+          rustup target add x86_64-pc-windows-gnu
+        '';
+      };
+
       # For the phone app: `nix develop .#android`.
       devShells.android = androidPkgs.mkShell {
         packages = with androidPkgs; [

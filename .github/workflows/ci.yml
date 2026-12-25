@@ -88,6 +88,34 @@ jobs:
         if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
         run: nix flake check && nix build --no-link
 
+  # Windows, built on Linux and tested in Wine.
+  windows:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          # Pull requests use what main saved: saving their own fills the repository's cache limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            .
+            apps/shell
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
+      - name: Host
+        run: nix develop .#windows -c sh -ec 'cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace'
+      # The app takes in the built screens and the host.
+      - name: Desktop
+        run: nix develop .#windows -c sh -ec 'cargo build --release -p sonduit; (cd apps/web; bun install --frozen-lockfile; bun run build); cd apps/shell; cargo clippy --all-targets -- -D warnings'
+
   # The Android app, which the job above cannot build.
   android:
     needs: changes
