@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- AppImage managers can find and install new versions: the AppImage says where its updates are, and a
+  `.zsync` file next to it lets them download only what changed.
+
 ### Changed
 
 - Less delay in **Auto**: the buffers follow how late packets really come. One short network stall no longer keeps

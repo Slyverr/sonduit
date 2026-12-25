@@ -25,6 +25,11 @@ chmod +x Sonduit_*_amd64.AppImage
 ./Sonduit_*_amd64.AppImage
 ```
 
+From 0.6.0 on it carries its update information, so tools such as
+[AppManager](https://github.com/kem-a/AppManager) and
+[AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can keep it up to date. They
+use the `.zsync` file of the release; you do not need to download it.
+
 ## NixOS and Nix
 
 See [nix.md](nix.md).
