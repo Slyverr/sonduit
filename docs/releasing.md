@@ -53,7 +53,7 @@ Only maintainers bump versions, tag and push.
 2. In one commit, `chore(release): prepare vX.Y.Z`: set the version in `Cargo.toml` (`[workspace.package]`),
    `apps/shell/Cargo.toml` and `apps/web/package.json`, refresh both `Cargo.lock` files, and move
    the `[Unreleased]` entries under `[X.Y.Z] - YYYY-MM-DD`, leaving `[Unreleased]` empty; update
-   the version links at the bottom of the changelog.
+   the version links at the bottom of the changelog and the example version in [nix.md](nix.md).
 3. Tag that commit `vX.Y.Z` and push the tag.
 
 The tag is what publishes: release automation runs on version tags only, never because of a commit
