@@ -1,20 +1,23 @@
 //! Pairing over the real HTTP server, the way the command line and a phone use it.
 
-use std::sync::{Arc, RwLock};
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex, RwLock};
 
 use sonduit::cli::Client;
 use sonduit::security::SecurityStore;
 use sonduit::server::api::{
-  DeviceChanges, DeviceStatus, Devices, Health, PairRequest, Paired, PairingStarted, PairingStatus,
+  DeviceChanges, DeviceStatus, Devices, Health, PairingStarted, PairingStatus,
 };
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
-use tokio::net::TcpListener;
+use sonduit_client::PairedHost;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::broadcast;
 
-async fn host() -> (Client, broadcast::Receiver<String>) {
+async fn host() -> (Client, broadcast::Receiver<String>, SocketAddr) {
   let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-  let port = listener.local_addr().unwrap().port();
+  let addr = listener.local_addr().unwrap();
   let (disconnect, disconnect_rx) = broadcast::channel(4);
   let context = Context {
     security: Arc::new(RwLock::new(SecurityStore::in_memory())),
@@ -29,34 +32,79 @@ async fn host() -> (Client, broadcast::Receiver<String>) {
     Vec::new(),
     std::future::pending(),
   ));
-  (Client::new(port), disconnect_rx)
+  (Client::new(addr.port()), disconnect_rx, addr)
+}
+
+async fn pair(at: SocketAddr, pin: &str, key: Option<String>) -> Result<PairedHost, String> {
+  let pin = pin.to_string();
+  tokio::task::spawn_blocking(move || {
+    PairedHost::pair(&at.to_string(), &pin, "Phone", key.as_deref())
+  })
+  .await
+  .unwrap()
+}
+
+/// Stands between a phone and `host`: hears everything, and changes each message with `change`.
+async fn in_the_middle(
+  host: SocketAddr,
+  change: impl Fn(String) -> String + Send + Sync + 'static,
+) -> (SocketAddr, Arc<Mutex<String>>) {
+  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let at = listener.local_addr().unwrap();
+  let heard = Arc::new(Mutex::new(String::new()));
+  let log = Arc::clone(&heard);
+  tokio::spawn(async move {
+    while let Ok((mut phone, _)) = listener.accept().await {
+      let request = change(message(&mut phone).await);
+      let mut server = TcpStream::connect(host).await.unwrap();
+      server.write_all(request.as_bytes()).await.unwrap();
+      let answer = change(message(&mut server).await);
+      phone.write_all(answer.as_bytes()).await.unwrap();
+      let mut log = log.lock().unwrap();
+      log.push_str(&request);
+      log.push_str(&answer);
+    }
+  });
+  (at, heard)
+}
+
+/// One HTTP message, headers and all.
+async fn message(from: &mut TcpStream) -> String {
+  let mut text = String::new();
+  let mut buffer = [0; 4096];
+  loop {
+    if let Some((head, body)) = text.split_once("\r\n\r\n") {
+      let length = head
+        .lines()
+        .find_map(|line| {
+          line
+            .to_ascii_lowercase()
+            .strip_prefix("content-length: ")
+            .map(|n| n.parse().unwrap())
+        })
+        .unwrap_or(0);
+      if body.len() >= length {
+        return text;
+      }
+    }
+    let read = from.read(&mut buffer).await.unwrap();
+    assert_ne!(read, 0, "cut off: {text}");
+    text.push_str(std::str::from_utf8(&buffer[..read]).unwrap());
+  }
 }
 
 #[tokio::test]
 async fn a_phone_pairs_with_the_pin_and_can_be_forgotten() {
-  let (client, mut disconnect) = host().await;
+  let (client, mut disconnect, at) = host().await;
   let health: Health = client.get("/api/health").await.unwrap();
   assert_eq!(health.name, "desk");
 
   let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
-  let request = |pin: &str| PairRequest {
-    name: "Phone".to_string(),
-    pin: pin.to_string(),
-    public_key: hex::encode(sonduit_link::crypto::keys::generate().1),
-  };
-  let refused = client
-    .post::<Paired>("/api/pair/complete", &request(""))
-    .await
-    .unwrap_err();
-  assert_eq!(refused, "wrong PIN");
-
-  let paired: Paired = client
-    .post("/api/pair/complete", &request(&started.pin))
-    .await
-    .unwrap();
+  assert_eq!(pair(at, "", None).await.unwrap_err(), "wrong PIN");
+  let paired = pair(at, &started.pin, None).await.unwrap();
   assert_eq!(
-    (paired.host_name.as_str(), paired.device_id),
-    ("desk", health.device_id)
+    (paired.name.as_str(), paired.id()),
+    ("desk", started.public_key.as_str())
   );
   let status: PairingStatus = client.get("/api/pair/status").await.unwrap();
   assert_eq!(
@@ -103,6 +151,108 @@ async fn a_phone_pairs_with_the_pin_and_can_be_forgotten() {
   client.delete(&format!("/api/devices/{id}")).await.unwrap();
   assert_eq!(disconnect.recv().await.unwrap(), id);
   assert!(client.delete(&format!("/api/devices/{id}")).await.is_err());
+}
+
+#[tokio::test]
+async fn listening_in_shows_neither_the_pin_nor_the_phone() {
+  let (client, _disconnect, host) = host().await;
+  let (at, heard) = in_the_middle(host, |message| message).await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  pair(at, &started.pin, Some(started.public_key))
+    .await
+    .unwrap();
+
+  let heard = heard.lock().unwrap();
+  assert!(heard.contains("/api/pair/finish"), "{heard}");
+  // Hex may hold the same six digits by chance, so only fields that say what they are count.
+  assert!(!heard.contains("\"pin\""), "{heard}");
+  assert!(!heard.contains(&format!("\"{}\"", started.pin)), "{heard}");
+  assert!(
+    !heard.contains("Phone") && !heard.contains("desk"),
+    "{heard}"
+  );
+}
+
+#[tokio::test]
+async fn a_key_swapped_in_the_middle_pairs_nobody() {
+  let (client, _disconnect, host) = host().await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  let own = hex::encode(sonduit_link::crypto::keys::generate().1);
+  let theirs = started.public_key.clone();
+  let (at, heard) = in_the_middle(host, move |message| message.replace(&theirs, &own)).await;
+
+  // With a scanned code the phone knows the key beforehand, and stops before proving anything.
+  let scanned = pair(at, &started.pin, Some(started.public_key)).await;
+  assert_eq!(
+    scanned.unwrap_err(),
+    "this is not the computer the code came from"
+  );
+  assert!(!heard.lock().unwrap().contains("/api/pair/finish"));
+
+  // With a typed PIN the host sees that they do not mean the same key.
+  assert_eq!(pair(at, &started.pin, None).await.unwrap_err(), "wrong PIN");
+  let list: Devices = client.get("/api/devices").await.unwrap();
+  assert!(list.devices.is_empty());
+}
+
+#[tokio::test]
+async fn a_reply_that_proves_nothing_is_not_believed() {
+  let (client, _disconnect, host) = host().await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  let (at, _) = in_the_middle(host, |message| {
+    if message.starts_with("HTTP/1.1 200") && message.contains("{\"sealed\":\"") {
+      let at = message.find("{\"sealed\":\"").unwrap() + 11;
+      let first = if &message[at..=at] == "0" { "1" } else { "0" };
+      return format!("{}{first}{}", &message[..at], &message[at + 1..]);
+    }
+    message
+  })
+  .await;
+  assert_eq!(
+    pair(at, &started.pin, None).await.unwrap_err(),
+    "the computer could not prove it knows the PIN"
+  );
+}
+
+#[tokio::test]
+async fn a_pin_sent_in_the_clear_is_refused_and_spent() {
+  let (client, _disconnect, at) = host().await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  let old = serde_json::json!({
+    "name": "Phone",
+    "pin": started.pin,
+    "publicKey": hex::encode(sonduit_link::crypto::keys::generate().1),
+  });
+  let refused = client
+    .post::<serde_json::Value>("/api/pair/complete", &old)
+    .await
+    .unwrap_err();
+  assert!(refused.contains("update Sonduit"), "{refused}");
+
+  // Whoever overheard it cannot use it either.
+  let refused = pair(at, &started.pin, None).await.unwrap_err();
+  assert!(refused.contains("pairing is not open"), "{refused}");
+  let list: Devices = client.get("/api/devices").await.unwrap();
+  assert!(list.devices.is_empty());
+}
+
+#[tokio::test]
+async fn an_older_computer_is_not_sent_the_pin() {
+  let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let at = listener.local_addr().unwrap();
+  let old = tokio::spawn(async move {
+    let (mut phone, _) = listener.accept().await.unwrap();
+    let request = message(&mut phone).await;
+    let answer = "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\n\r\n";
+    phone.write_all(answer.as_bytes()).await.unwrap();
+    drop(phone);
+    let again = tokio::time::timeout(std::time::Duration::from_millis(300), listener.accept());
+    assert!(again.await.is_err(), "asked another way");
+    request
+  });
+  let refused = pair(at, "123456", None).await.unwrap_err();
+  assert!(refused.contains("update Sonduit on the computer"));
+  assert!(!old.await.unwrap().contains("\"pin\""));
 }
 
 #[tokio::test]

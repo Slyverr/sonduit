@@ -1,6 +1,6 @@
 //! The host's identity and the devices it trusts, kept in one file only its owner can read.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -10,13 +10,16 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use sonduit_link::crypto::exchange::{HostExchange, OwedReply};
 use sonduit_link::crypto::keys;
 use sonduit_link::crypto::session::Pairing;
-use subtle::ConstantTimeEq;
+use sonduit_link::protocol::pairing::PairRequest;
 use x25519_dalek::{PublicKey, StaticSecret};
 
 /// Wrong PINs accepted before the pairing window closes.
 const MAX_PIN_ATTEMPTS: u8 = 5;
+/// Exchanges a phone may have begun and not finished; past this the oldest is dropped.
+const MAX_EXCHANGES: usize = 16;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrustedPeer {
@@ -25,7 +28,7 @@ pub struct TrustedPeer {
   pub name: String,
   /// Hex X25519 public key.
   pub pub_key: String,
-  /// Hex random token the device presents on the control channel.
+  /// No longer used. Kept because versions before 0.7.1 do not read a file without it.
   pub token: String,
   #[serde(default = "yes")]
   pub allow_mic: bool,
@@ -66,6 +69,8 @@ struct PairingWindow {
   pin: String,
   expires_at: Instant,
   failed: u8,
+  /// The exchanges begun, by name. Each is good for one guess at the PIN.
+  exchanges: VecDeque<(String, HostExchange)>,
 }
 
 /// Why a device could not pair.
@@ -75,6 +80,8 @@ pub enum PairError {
   WrongPin,
   TooManyAttempts,
   BadKey,
+  /// Not a message of the exchange, or of one that is over.
+  BadExchange,
 }
 
 impl std::fmt::Display for PairError {
@@ -84,6 +91,7 @@ impl std::fmt::Display for PairError {
       PairError::WrongPin => "wrong PIN",
       PairError::TooManyAttempts => "too many wrong PINs: pairing closed",
       PairError::BadKey => "invalid device key",
+      PairError::BadExchange => "pairing was interrupted: try again",
     })
   }
 }
@@ -273,6 +281,7 @@ impl SecurityStore {
       pin: pin.clone(),
       expires_at: Instant::now() + ttl,
       failed: 0,
+      exchanges: VecDeque::new(),
     });
     self.last_paired = None;
     pin
@@ -285,29 +294,67 @@ impl SecurityStore {
       .is_some_and(|w| Instant::now() < w.expires_at)
   }
 
-  /// Trusts the device holding `peer_pub_hex`, if it knows the PIN. The window closes on success.
-  pub fn pair(
-    &mut self,
-    pin: &str,
-    name: &str,
-    peer_pub_hex: &str,
-  ) -> Result<TrustedPeer, PairError> {
+  /// The window, if it is still open.
+  fn open_window(&mut self) -> Result<&mut PairingWindow, PairError> {
     if !self.is_pairing_open() {
       self.window = None;
     }
-    let window = self.window.as_mut().ok_or(PairError::Closed)?;
-    if !bool::from(pin.trim().as_bytes().ct_eq(window.pin.as_bytes())) {
+    self.window.as_mut().ok_or(PairError::Closed)
+  }
+
+  /// Begins an exchange with a device that sent `message`: its name and the answer to it.
+  pub fn begin_exchange(&mut self, message: &[u8]) -> Result<(String, Vec<u8>), PairError> {
+    let public = PublicKey::from(&self.secret).to_bytes();
+    let window = self.open_window()?;
+    let (exchange, answer) =
+      HostExchange::answer(&window.pin, message, &public).ok_or(PairError::BadExchange)?;
+    let name = hex::encode(keys::random::<16>());
+
+    if window.exchanges.len() >= MAX_EXCHANGES {
+      window.exchanges.pop_front();
+    }
+    window.exchanges.push_back((name.clone(), exchange));
+
+    Ok((name, answer))
+  }
+
+  /// Trusts the device that sealed its request in `exchange`, if it knows the PIN. The window
+  /// closes on success.
+  pub fn pair(
+    &mut self,
+    exchange: &str,
+    sealed: &[u8],
+  ) -> Result<(TrustedPeer, OwedReply), PairError> {
+    let window = self.open_window()?;
+    let at = window
+      .exchanges
+      .iter()
+      .position(|(name, _)| name == exchange)
+      .ok_or(PairError::BadExchange)?;
+    // Taken out whatever comes of it, so nobody guesses twice in one exchange.
+    let (_, exchange) = window.exchanges.remove(at).ok_or(PairError::BadExchange)?;
+
+    let Some((request, reply)) = exchange.open(sealed) else {
       window.failed += 1;
       if window.failed < MAX_PIN_ATTEMPTS {
         return Err(PairError::WrongPin);
       }
       self.window = None;
       return Err(PairError::TooManyAttempts);
-    }
-    let public = keys::from_hex(peer_pub_hex).ok_or(PairError::BadKey)?;
-    let pairing = Pairing::for_host(&self.secret, public).ok_or(PairError::BadKey)?;
+    };
+    let request: PairRequest =
+      serde_json::from_slice(&request).map_err(|_| PairError::BadExchange)?;
+    let public = keys::from_hex(&request.public_key).ok_or(PairError::BadKey)?;
+    let peer = self.trust(&request.name, public)?;
     self.window = None;
+    self.last_paired = Some(peer.id.clone());
 
+    Ok((peer, reply))
+  }
+
+  /// Puts a device on the list. Only for one that has proved it may be there.
+  pub fn trust(&mut self, name: &str, public: [u8; 32]) -> Result<TrustedPeer, PairError> {
+    let pairing = Pairing::for_host(&self.secret, public).ok_or(PairError::BadKey)?;
     let name: String = name.trim().chars().take(40).collect();
     let peer = TrustedPeer {
       id: device_id(&public),
@@ -328,7 +375,6 @@ impl SecurityStore {
     };
     self.pairings.insert(pairing.peer_id(), pairing);
     self.peers.insert(peer.id.clone(), peer.clone());
-    self.last_paired = Some(peer.id.clone());
     self.save_or_warn();
     Ok(peer)
   }

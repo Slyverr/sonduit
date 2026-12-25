@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+
+- Pairing no longer sends the PIN over the network, where it could be read. Someone able to change the traffic at that
+  moment could have paired a device of their own or listened in. The phone and the computer now prove to each other that
+  they know the PIN (SPAKE2), and the rest of pairing is encrypted. To pair, both need this version; an older phone or
+  computer is refused and says which one to update. Phones already paired keep working. If you paired one on a network
+  you do not trust, forget it on the computer and pair it again.
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

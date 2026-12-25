@@ -1,7 +1,7 @@
 //! The JSON bodies of the HTTP API, shared by the server, the command line and the phone.
 
 use serde::{Deserialize, Serialize};
-pub use sonduit_link::protocol::pairing::{ApiError, PairRequest, Paired};
+pub use sonduit_link::protocol::pairing::ApiError;
 
 /// `GET /api/health`
 #[derive(Debug, Serialize, Deserialize)]

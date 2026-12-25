@@ -15,7 +15,7 @@ use axum::middleware;
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, patch, post};
 use sonduit_link::crypto::cover::COVER_PATH;
-use sonduit_link::protocol::pairing::PAIR_PATH;
+use sonduit_link::protocol::pairing::{EXCHANGE_PATH, FINISH_PATH, PLAIN_PATH};
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
@@ -64,7 +64,9 @@ pub async fn serve(
     .route("/api/stats", get(stats))
     .route("/api/pair/start", post(pairing::start))
     .route("/api/pair/status", get(pairing::status))
-    .route(PAIR_PATH, post(pairing::complete))
+    .route(EXCHANGE_PATH, post(pairing::exchange))
+    .route(FINISH_PATH, post(pairing::finish))
+    .route(PLAIN_PATH, post(pairing::plain))
     .route("/api/devices", get(devices::list))
     .route(
       "/api/devices/{id}",
