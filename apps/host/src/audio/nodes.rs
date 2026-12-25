@@ -1,6 +1,7 @@
 //! The virtual PipeWire devices, created and removed with PipeWire's own command line tools.
 
 use std::process::Stdio;
+use std::time::Duration;
 
 use tokio::process::Command;
 
@@ -41,11 +42,29 @@ pub async fn destroy(name: &str) {
   let _ = run("pw-cli", &["destroy", name]).await;
 }
 
-/// Connects the monitor of one mono node to the input of another.
+/// Whether there is a node called `name`. `pw-cli` succeeds either way, but describes only one that
+/// exists.
+pub async fn exists(name: &str) -> bool {
+  let described = Command::new("pw-cli").args(["info", name]).output().await;
+
+  described.is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains("node.name"))
+}
+
+/// Connects the output of a mono stream to the input of a mono node. Waits for the session manager
+/// to give both their ports, which takes it a moment.
 pub async fn link(from: &str, to: &str) -> Result<(), String> {
-  run(
-    "pw-link",
-    &[&format!("{from}:monitor_MONO"), &format!("{to}:input_MONO")],
-  )
-  .await
+  const TRIES: u32 = 40;
+  const BETWEEN: Duration = Duration::from_millis(50);
+
+  let (from, to) = (format!("{from}:output_MONO"), format!("{to}:input_MONO"));
+
+  let mut result = run("pw-link", &[&from, &to]).await;
+  for _ in 1..TRIES {
+    if result.is_ok() {
+      break;
+    }
+    tokio::time::sleep(BETWEEN).await;
+    result = run("pw-link", &[&from, &to]).await;
+  }
+  result
 }

@@ -1,4 +1,4 @@
-//! The two native PipeWire streams: phone mic -> the virtual mic bus, and desktop audio -> the phones.
+//! The two native PipeWire streams: phone mic -> the virtual mic, and desktop audio -> the phones.
 //!
 //! Both are driven by PipeWire's own graph clock: playback asks the jitter buffer for exactly the samples of
 //! the current cycle, so there is no pipe, pacer thread or second clock between them.
@@ -28,8 +28,8 @@ pub struct StreamConfig {
   pub sample_rate: u32,
   /// Cycle length asked from PipeWire for both streams, in samples.
   pub quantum: usize,
-  /// Sink that feeds the virtual mic. Playback never falls back to another one.
-  pub mic_sink: String,
+  /// Node name of the stream that carries the phone's mic. It is linked to nothing by itself.
+  pub mic_feed: String,
   /// Sink to capture; `None` follows the default output.
   pub capture_target: Option<String>,
 }
@@ -65,15 +65,18 @@ struct Shared {
   mic_profile: Arc<AtomicU8>,
   speaker_tx: broadcast::Sender<Bytes>,
   stats: Arc<MicStats>,
+  reconnected: mpsc::UnboundedSender<()>,
 }
 
 /// Connect both streams on their own thread. Returns once the first connection succeeded or failed.
+/// `reconnected` hears of every later one: PipeWire was restarted and has forgotten the devices.
 pub fn start(
   cfg: StreamConfig,
   mic_rx: mpsc::Receiver<Bytes>,
   mic_profile: Arc<AtomicU8>,
   speaker_tx: broadcast::Sender<Bytes>,
   stats: Arc<MicStats>,
+  reconnected: mpsc::UnboundedSender<()>,
 ) -> Result<Streams, String> {
   let playback = Playback {
     rx: mic_rx,
@@ -87,6 +90,7 @@ pub fn start(
     mic_profile,
     speaker_tx,
     stats,
+    reconnected,
   };
   let (quit, mut quit_rx) = pw::channel::channel::<()>();
   let (ready_tx, ready_rx) = std::sync::mpsc::sync_channel::<Result<(), String>>(1);
@@ -173,14 +177,10 @@ fn connect_and_run(
     properties! {
         "media.type" => "Audio",
         "media.category" => "Playback",
-        "node.name" => "sonduit_mic_feed",
+        "node.name" => cfg.mic_feed.as_str(),
         "node.description" => "Sonduit mic feed",
         "media.role" => "Communication",
         "node.latency" => latency.as_str(),
-        // Never let the phone's mic land on the speakers if the bus goes away.
-        "node.dont-reconnect" => "true",
-        "node.dont-fallback" => "true",
-        "target.object" => cfg.mic_sink.as_str(),
     },
   )
   .map_err(|e| format!("playback stream: {e}"))?;
@@ -259,6 +259,8 @@ fn connect_and_run(
       "node.description" => "Sonduit speaker capture",
       "node.latency" => latency.as_str(),
       "stream.capture.sink" => "true",
+      // Without any output to listen to, wait for one: the microphone works all the same.
+      "node.linger" => "true",
   };
   if let Some(target) = &cfg.capture_target {
     capture_props.insert("target.object", target.as_str());
@@ -315,12 +317,16 @@ fn connect_and_run(
       spa::sys::SPA_AUDIO_CHANNEL_FR,
     ],
   )?;
-  let flags = pw::stream::StreamFlags::AUTOCONNECT
-    | pw::stream::StreamFlags::MAP_BUFFERS
-    | pw::stream::StreamFlags::RT_PROCESS;
-  for (stream, direction, format) in [
-    (&playback, spa::utils::Direction::Output, &mono),
-    (&capture, spa::utils::Direction::Input, &stereo),
+  let flags = pw::stream::StreamFlags::MAP_BUFFERS | pw::stream::StreamFlags::RT_PROCESS;
+  for (stream, direction, format, flags) in [
+    // Not connected by the session manager, so the phone's mic can never land on the speakers.
+    (&playback, spa::utils::Direction::Output, &mono, flags),
+    (
+      &capture,
+      spa::utils::Direction::Input,
+      &stereo,
+      flags | pw::stream::StreamFlags::AUTOCONNECT,
+    ),
   ] {
     let pod = spa::pod::Pod::from_bytes(format).ok_or("invalid audio format pod")?;
     stream
@@ -332,6 +338,7 @@ fn connect_and_run(
     let _ = tx.send(Ok(()));
   } else {
     info!("PipeWire streams reconnected");
+    let _ = shared.reconnected.send(());
   }
   mainloop.run();
   failure.take().map_or(Ok(()), Err)
