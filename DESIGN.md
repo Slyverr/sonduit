@@ -53,8 +53,8 @@ Tokens only; no raw Tailwind palette colours, hex values or `bg-white` in compon
 Tinted fills are the token at 10–14% (`bg-primary/12`); borders of tinted surfaces at 25–30%.
 A tone is one of `primary | success | warning | danger | muted`, never a free colour.
 
-The theme follows the system until one is chosen in Settings. No `light-dark()`: old Android WebViews
-do not have it. Tailwind 4 needs Chrome 111, Safari 16.4 or newer.
+The theme is **Auto** by default: it follows the system, also while the app is open. Dark and Light in
+Settings fix it. No `light-dark()`: old Android WebViews do not have it. Tailwind 4 needs Chrome 111, Safari 16.4 or newer.
 
 ## Spacing
 

@@ -98,6 +98,7 @@
   },
   "settings": {
     "appearance": "المظهر",
+    "auto": "تلقائي",
     "dark": "داكن",
     "light": "فاتح",
     "language": "اللغة",

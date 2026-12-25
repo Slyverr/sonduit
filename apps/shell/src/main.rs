@@ -11,5 +11,14 @@ fn main() {
       unsafe { std::env::set_var(name, value) };
     }
   }
+
+  // An AppImage's launcher fixes the theme it finds at the start, and the app would then not notice
+  // the system changing it.
+  #[cfg(target_os = "linux")]
+  if std::env::var_os("APPDIR").is_some_and(|dir| !dir.is_empty()) {
+    // Safety: as above.
+    unsafe { std::env::remove_var("GTK_THEME") };
+  }
+
   sonduit_app_lib::run()
 }

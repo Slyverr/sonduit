@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Auto** theme, now the default: the app follows the system's light or dark theme, also when it changes while the
+  app is open. A theme you already picked stays.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
