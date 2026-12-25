@@ -154,8 +154,6 @@
     "smoothest": "smoothest",
     "aec": "Echo cancellation",
     "aecDesc": "Cleans up mic echo and noise",
-    "exclusive": "AAudio exclusive mode",
-    "exclusiveDesc": "Lowest latency, where supported",
     "smart": "Smart audio",
     "smartDesc": "Pauses for other apps and calls"
   },

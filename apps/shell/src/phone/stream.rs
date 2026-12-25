@@ -6,16 +6,9 @@ use std::net::IpAddr;
 
 use sonduit_client::{Client, HostAddress, MediaAction, MediaState, PairedHost, Profile, Stats};
 
-use super::audio::{Devices, Options};
+use super::audio::Devices;
 use super::controls::Controls;
 use super::testing;
-
-/// The choices of the Audio screen.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub struct Tuning {
-  pub profile: Profile,
-  pub devices: Options,
-}
 
 /// Why a stream could not be opened.
 pub enum OpenError {
@@ -37,7 +30,6 @@ pub struct Stream {
   /// Dropped first, so the callbacks stop before the link does.
   devices: Devices,
   client: Client,
-  options: Options,
   /// The computer's id, and where it can be reached as last stored.
   host: String,
   stored: Vec<HostAddress>,
@@ -47,31 +39,25 @@ impl Stream {
   pub fn open(
     host: &PairedHost,
     controls: &Arc<Controls>,
-    tuning: Tuning,
+    profile: Profile,
   ) -> Result<Self, OpenError> {
     let (client, microphone, speaker) = host.connect().map_err(OpenError::Link)?;
-    client.set_profile(tuning.profile);
+    client.set_profile(profile);
     if testing::devices_fail() {
       return Err(OpenError::Devices("failed for testing".into()));
     }
-    let devices = Devices::open(microphone, speaker, Arc::clone(controls), tuning.devices)
-      .map_err(OpenError::Devices)?;
+    let devices =
+      Devices::open(microphone, speaker, Arc::clone(controls)).map_err(OpenError::Devices)?;
     Ok(Self {
       devices,
       client,
-      options: tuning.devices,
       host: host.id().to_string(),
       stored: host.addresses().to_vec(),
     })
   }
 
-  /// Applies what can change while running. `false` when the devices must be opened again.
-  pub fn retune(&mut self, tuning: Tuning) -> bool {
-    if tuning.devices != self.options {
-      return false;
-    }
-    self.client.set_profile(tuning.profile);
-    true
+  pub fn set_profile(&self, profile: Profile) {
+    self.client.set_profile(profile);
   }
 
   /// Opens, closes or reopens the microphone to match the controls.

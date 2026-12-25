@@ -20,8 +20,6 @@
   function choose(profile) {
     link.prefs.profile = profile;
     link.tune();
-    // Whether the echo canceller runs depends on the profile.
-    link.apply();
   }
 </script>
 
@@ -42,9 +40,6 @@
     </SettingRow>
     <SettingRow toggle title={$t('tuning.aec')} desc={$t('tuning.aecDesc')}>
       <Switch bind:checked={link.prefs.echoCancel} onCheckedChange={() => link.apply()} />
-    </SettingRow>
-    <SettingRow toggle title={$t('tuning.exclusive')} desc={$t('tuning.exclusiveDesc')}>
-      <Switch bind:checked={link.prefs.exclusive} onCheckedChange={() => link.tune()} />
     </SettingRow>
   </Card>
 

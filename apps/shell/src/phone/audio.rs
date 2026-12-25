@@ -15,24 +15,6 @@ use sonduit_client::{Microphone, Speaker};
 use super::controls::Controls;
 use super::testing;
 
-/// How the devices are opened.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub struct Options {
-  /// Ask for the devices to ourselves: less delay, where the phone supports it.
-  pub exclusive: bool,
-}
-
-impl Options {
-  /// Shared devices are what Android falls back to by itself when it cannot give them to one app.
-  fn sharing(self) -> SharingMode {
-    if self.exclusive {
-      SharingMode::Exclusive
-    } else {
-      SharingMode::Shared
-    }
-  }
-}
-
 /// Callbacks between two looks at a device's delay.
 const PROBE_EVERY: u32 = 64;
 
@@ -53,7 +35,6 @@ pub struct Devices {
   /// Kept here, as the microphone is opened again each time it is switched on.
   microphone: Arc<Mutex<Microphone>>,
   controls: Arc<Controls>,
-  options: Options,
 }
 
 impl Devices {
@@ -61,7 +42,6 @@ impl Devices {
     microphone: Microphone,
     speaker: Speaker,
     controls: Arc<Controls>,
-    options: Options,
   ) -> Result<Self, String> {
     let lost = Arc::new(AtomicBool::new(false));
     let mut output = AudioStreamBuilder::default()
@@ -75,7 +55,7 @@ impl Devices {
       // meant for voices, and leaves Android's choice of microphone alone.
       .set_usage(Usage::Media)
       .set_buffer_capacity_in_frames(OUTPUT_CAPACITY)
-      .set_sharing_mode(options.sharing())
+      .set_sharing_mode(SharingMode::Shared)
       .set_callback(Playback {
         speaker,
         controls: Arc::clone(&controls),
@@ -98,7 +78,6 @@ impl Devices {
       lost,
       microphone: Arc::new(Mutex::new(microphone)),
       controls,
-      options,
     };
     if !devices.controls.microphone_closed.load(Ordering::Relaxed) {
       devices.open_input()?;
@@ -150,7 +129,7 @@ impl Devices {
       } else {
         InputPreset::VoiceCommunication
       })
-      .set_sharing_mode(self.options.sharing())
+      .set_sharing_mode(SharingMode::Shared)
       .set_callback(Capture {
         microphone: Arc::clone(&self.microphone),
         controls: Arc::clone(&self.controls),
