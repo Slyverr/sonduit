@@ -1,6 +1,6 @@
 # Install
 
-Sonduit needs Linux with PipeWire, and an Android phone on the same network.
+Sonduit needs Linux with PipeWire or Windows 11, and an Android phone on the same network.
 
 ## Debian and Ubuntu
 
@@ -29,6 +29,27 @@ From 0.6.0 on it carries its update information, so tools such as
 [AppManager](https://github.com/kem-a/AppManager) and
 [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can keep it up to date. They
 use the `.zsync` file of the release; you do not need to download it.
+
+## Windows
+
+Windows 11 support is experimental. It works in our tests on a virtual machine, but has not been tried on
+many computers yet, nor on Windows 10 or with USB tethering. If something does not work, please
+[open an issue](https://github.com/Slyverr/sonduit/issues/new/choose) with your Windows version and
+sound device.
+
+Run `Sonduit_…_x64-setup.exe` from the
+[latest release](https://github.com/Slyverr/sonduit/releases/latest). It is not signed, so Windows may
+warn about it: choose **More info**, then **Run anyway**. It installs the desktop app with its host and
+lets phones on private networks through the Windows firewall.
+
+Phones hear the computer without anything else. For the microphone, Windows only accepts a driver as
+one, so Sonduit uses [VB-CABLE](https://vb-audio.com/Cable/), a virtual audio cable by VB-Audio that
+you install from their site. It is donationware: it works in full without paying, and VB-Audio asks you
+to donate if you find it useful. Professional use and use in a company or institution need
+[a licence from VB-Audio](https://vb-audio.com/Services/licensing.htm).
+
+Once it is installed, choose **CABLE Output** as the microphone in your apps, and keep your speakers, not
+**CABLE Input**, as the computer's output.
 
 ## NixOS and Nix
 
@@ -63,7 +84,7 @@ Settings has **Check for updates**. Install the new version over the old one: pa
 ## Firewall
 
 The phone reaches the computer on **TCP 8765** (pairing) and **UDP 8767** (audio). Sonduit does not
-change your firewall, except through the [NixOS module](nix.md).
+change your firewall, except through the [NixOS module](nix.md) and the Windows installer.
 
 ```sh
 # ufw

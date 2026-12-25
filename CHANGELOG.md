@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Sonduit runs on Windows 11, with an installer. This is **experimental**: it works in our tests on a virtual machine,
+  but has not been tried on many computers yet. If something does not work, please
+  [open an issue](https://github.com/Slyverr/sonduit/issues/new/choose) with your Windows version and sound device. The
+  installer is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+- On Windows, phones hear the computer and control its media right away. For apps to hear the phone, also install
+  [VB-CABLE](https://vb-audio.com/Cable/), a donationware driver by VB-Audio.
+
 ## [0.7.1] - 2026-12-25
 
 ### Security
