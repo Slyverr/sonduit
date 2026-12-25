@@ -97,7 +97,10 @@
     "nConnected": "{n} connected",
     "nPairedOffline": "{n} paired · offline",
     "nonePaired": "None paired yet",
-    "pairedDevices": "Paired devices"
+    "pairedDevices": "Paired devices",
+    "noCableHint": "Apps need VB-CABLE to hear a phone’s mic.",
+    "cableOutputHint": "Sound goes to VB-CABLE. Choose your speakers.",
+    "getCable": "Get VB-CABLE"
   },
   "settings": {
     "appearance": "Appearance",

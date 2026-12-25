@@ -97,7 +97,10 @@
     "nConnected": "{n} متصل",
     "nPairedOffline": "{n} مقترن · غير متصل",
     "nonePaired": "لا توجد أجهزة مقترنة",
-    "pairedDevices": "الأجهزة المقترنة"
+    "pairedDevices": "الأجهزة المقترنة",
+    "noCableHint": "تحتاج التطبيقات إلى VB-CABLE لسماع الميكروفون.",
+    "cableOutputHint": "الصوت يذهب إلى VB-CABLE. اختر مكبّر الصوت.",
+    "getCable": "تنزيل VB-CABLE"
   },
   "settings": {
     "appearance": "المظهر",
