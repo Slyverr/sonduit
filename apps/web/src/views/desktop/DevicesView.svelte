@@ -20,7 +20,10 @@
     </Button>
   </div>
 
-  <PairingCard />
+  <!-- Its PIN and the list are the host's: without one there is nothing true to show. -->
+  {#if host.health}
+    <PairingCard />
+  {/if}
   {#if host.error}
     <Notice tone="danger" icon={AlertCircle}>{host.error}</Notice>
   {/if}
@@ -29,8 +32,8 @@
     <DeviceCard {device} />
   {:else}
     <Card class="empty">
-      <div class="t-title">{$t('devices.noPaired')}</div>
-      <p class="t-sub">{$t('devices.noPairedHint')}</p>
+      <div class="t-title">{$t(host.health ? 'devices.noPaired' : 'desktop.hostOffline')}</div>
+      <p class="t-sub">{$t(host.health ? 'devices.noPairedHint' : 'desktop.waiting')}</p>
     </Card>
   {/each}
 </div>
