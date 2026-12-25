@@ -24,7 +24,8 @@ pub const PRESENCE: u8 = 0x06;
 pub const UNPAIR: u8 = 0x07;
 /// The host's answer to [`PRESENCE`] when someone asked for the phone to connect.
 pub const CONNECT_REQUEST: u8 = 0x12;
-/// The host ending a connection: the phone stops and does not connect again by itself.
+/// Ends a connection. From the host: the phone stops and does not connect again by itself. From a
+/// phone: it is leaving, which older hosts only notice by its silence.
 pub const DISCONNECT: u8 = 0x13;
 /// What the computer is playing and what the phone may do about it (see [`crate::protocol::media`]).
 pub const MEDIA_STATE: u8 = 0x14;

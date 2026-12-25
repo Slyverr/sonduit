@@ -26,6 +26,8 @@ pub const SOON: Duration = Duration::from_secs(1);
 pub struct Host {
   pub addr: SocketAddr,
   pub mic: mpsc::Receiver<Bytes>,
+  /// What the host knows of the phones' links.
+  pub stats: Arc<LinkHub>,
   /// The latency profile the host was told of, as a byte.
   pub mic_profile: Arc<AtomicU8>,
   pub speaker: broadcast::Sender<Bytes>,
@@ -64,6 +66,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
   Host {
     addr: server.addr,
     mic: server.mic,
+    stats: server.stats,
     mic_profile: server.mic_profile,
     speaker: server.speaker,
     disconnect: server.disconnect,
@@ -81,6 +84,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
 struct Server {
   addr: SocketAddr,
   mic: mpsc::Receiver<Bytes>,
+  stats: Arc<LinkHub>,
   mic_profile: Arc<AtomicU8>,
   speaker: broadcast::Sender<Bytes>,
   disconnect: broadcast::Sender<String>,
@@ -96,6 +100,7 @@ async fn serve(
 ) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
   let mic_profile = Arc::default();
+  let stats = LinkHub::new(Arc::default());
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
   let (playing, now) = watch::channel(None);
@@ -106,7 +111,7 @@ async fn serve(
     sock,
     udp::Links {
       security,
-      stats: LinkHub::new(Default::default()),
+      stats: Arc::clone(&stats),
       mic_tx,
       mic_profile: Arc::clone(&mic_profile),
       speaker_tx: speaker.clone(),
@@ -122,6 +127,7 @@ async fn serve(
   Server {
     addr,
     mic,
+    stats,
     mic_profile,
     speaker,
     disconnect,
@@ -148,6 +154,13 @@ impl Host {
     .unwrap()
   }
 
+  /// How many phones the host shows figures of.
+  pub fn shown(&self) -> usize {
+    let stats = self.stats.snapshot_json(|_| None);
+
+    stats["peers"].as_array().unwrap().len()
+  }
+
   /// Whether the phone is still on the host's list.
   pub fn trusts_phone(&self) -> bool {
     self.security.read().unwrap().peer(&self.id).is_some()
@@ -165,6 +178,7 @@ impl Host {
     )
     .await;
     (self.mic, self.speaker) = (server.mic, server.speaker);
+    (self.stats, self.mic_profile) = (server.stats, server.mic_profile);
     (self.disconnect, self.server) = (server.disconnect, server.task);
     (self.playing, self.pressed) = (server.playing, server.pressed);
   }

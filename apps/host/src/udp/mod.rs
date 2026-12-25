@@ -135,8 +135,8 @@ pub async fn serve(sock: UdpSocket, links: Links) {
         server.send_media(None).await;
         server.send_addresses(None).await;
       }
-      _ = prune.tick() => server.connections.retain(|_, c| {
-        c.touched.elapsed() < if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
+      _ = prune.tick() => server.end(|_, c| {
+        c.touched.elapsed() >= if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
       }),
     }
   }
@@ -224,6 +224,10 @@ impl Server {
             .seal_ctrl(&[packet::CONNECT_REQUEST], &mut self.wire);
           let _ = self.sock.send_to(&self.wire, from).await;
         }
+      } else if tag == packet::DISCONNECT {
+        self.end(|other, _| *other == sid);
+        // Its app is still open; it will say so itself from now on.
+        self.stats.on_presence(&hex::encode(peer));
       } else if tag == packet::UNPAIR {
         self.unpair(peer);
       } else if tag == packet::MEDIA_ACTION
@@ -306,6 +310,25 @@ impl Server {
       if conn.audio && only.is_none_or(|only| only == *sid) {
         conn.session.seal_ctrl(&plain, &mut self.wire);
         let _ = self.sock.send_to(&self.wire, conn.addr).await;
+      }
+    }
+  }
+
+  /// Drops the connections that are `over`, and what was measured of a phone left without any: its
+  /// last figures would otherwise stay on show.
+  fn end(&mut self, over: impl Fn(&[u8; 8], &Connection) -> bool) {
+    let mut ended = Vec::new();
+    self.connections.retain(|sid, c| {
+      let over = over(sid, c);
+      if over && c.audio {
+        ended.push(c.peer);
+      }
+      !over
+    });
+
+    for peer in ended {
+      if !self.connections.values().any(|c| c.audio && c.peer == peer) {
+        self.stats.remove(&peer);
       }
     }
   }
