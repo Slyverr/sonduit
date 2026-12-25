@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::io::{ErrorKind, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -86,9 +88,63 @@ impl std::fmt::Display for PairError {
   }
 }
 
+/// Writes the state file on a thread of its own. The audio task needs the store for every packet, so
+/// whoever holds the store must not wait for the disk.
+struct Writer {
+  /// `None` once the store is going away.
+  states: Option<mpsc::Sender<Save>>,
+  thread: Option<JoinHandle<()>>,
+}
+
+struct Save {
+  json: Vec<u8>,
+  /// Told how it went, when somebody waits for it.
+  done: Option<mpsc::Sender<std::io::Result<()>>>,
+}
+
+impl Writer {
+  fn start(path: PathBuf) -> Self {
+    let (states, queue) = mpsc::channel::<Save>();
+    let thread = thread::spawn(move || {
+      for save in queue {
+        let written = write_private(&path, &save.json);
+
+        if let Some(done) = save.done {
+          let _ = done.send(written);
+        } else if let Err(e) = written {
+          tracing::warn!("could not save {}: {e}", path.display());
+        }
+      }
+    });
+
+    Self {
+      states: Some(states),
+      thread: Some(thread),
+    }
+  }
+
+  fn send(&self, json: Vec<u8>, done: Option<mpsc::Sender<std::io::Result<()>>>) {
+    if let Some(states) = &self.states {
+      let _ = states.send(Save { json, done });
+    }
+  }
+}
+
+/// Everything sent is written before the store is gone.
+impl Drop for Writer {
+  fn drop(&mut self) {
+    self.states = None;
+
+    if let Some(thread) = self.thread.take() {
+      let _ = thread.join();
+    }
+  }
+}
+
 pub struct SecurityStore {
   /// `None` keeps everything in memory.
   path: Option<PathBuf>,
+  writer: Option<Writer>,
   secret: StaticSecret,
   peers: HashMap<String, TrustedPeer>,
   pairings: HashMap<[u8; 8], Pairing>,
@@ -100,6 +156,7 @@ pub struct SecurityStore {
 impl SecurityStore {
   fn with_secret(path: Option<PathBuf>, secret: [u8; 32]) -> Self {
     Self {
+      writer: path.clone().map(Writer::start),
       path,
       secret: StaticSecret::from(secret),
       peers: HashMap::new(),
@@ -158,20 +215,37 @@ impl SecurityStore {
       .ok_or_else(|| "neither XDG_CONFIG_HOME nor HOME is set".to_string())
   }
 
-  fn save(&self) -> Result<(), String> {
-    let Some(path) = &self.path else {
-      return Ok(());
-    };
+  /// The state file's contents.
+  fn json(&self) -> Vec<u8> {
     let mut trusted_peers: Vec<_> = self.peers.values().cloned().collect();
     trusted_peers.sort_by(|a, b| a.id.cmp(&b.id));
     let file = StateFile {
       identity_secret: hex::encode(self.secret.to_bytes()),
       trusted_peers,
     };
-    serde_json::to_vec_pretty(&file)
-      .map_err(std::io::Error::from)
-      .and_then(|json| write_private(path, &json))
+
+    serde_json::to_vec_pretty(&file).expect("the state is plain data")
+  }
+
+  /// Saves and waits for it: for what must not be lost once the caller has been told.
+  pub fn save(&self) -> Result<(), String> {
+    let (Some(path), Some(writer)) = (&self.path, &self.writer) else {
+      return Ok(());
+    };
+    let (done, written) = mpsc::channel();
+    writer.send(self.json(), Some(done));
+
+    written
+      .recv()
+      .unwrap_or_else(|_| Err(std::io::Error::other("the writer has stopped")))
       .map_err(|e| format!("could not save {}: {e}", path.display()))
+  }
+
+  /// Saves in the background, for changes made while audio runs.
+  fn save_soon(&self) {
+    if let Some(writer) = &self.writer {
+      writer.send(self.json(), None);
+    }
   }
 
   fn save_or_warn(&self) {
@@ -292,7 +366,7 @@ impl SecurityStore {
         1.0
       };
     }
-    self.save_or_warn();
+    self.save_soon();
     true
   }
 

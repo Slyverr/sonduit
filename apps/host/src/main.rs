@@ -14,7 +14,7 @@ use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::protocol::pairing::DEFAULT_PORT;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
-use tracing::info;
+use tracing::{info, warn};
 
 #[derive(Parser)]
 #[command(name = "sonduit", version, about = env!("CARGO_PKG_DESCRIPTION"))]
@@ -126,7 +126,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     },
   ));
   let context = Context {
-    security,
+    security: Arc::clone(&security),
     name: args.name.unwrap_or_else(hostname),
     disconnect,
     stats,
@@ -136,6 +136,14 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
   let served = server::serve(listener, context, args.allow_hosts, wait_for_shutdown()).await;
   info!("Shutting down");
   bridge.shutdown().await;
+  // Settings changed just now may still be on their way to the disk.
+  let saved = security
+    .read()
+    .expect("the trust store lock is never poisoned")
+    .save();
+  if let Err(e) = saved {
+    warn!("{e}");
+  }
   served.map_err(|e| format!("server failed: {e}"))
 }
 

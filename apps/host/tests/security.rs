@@ -108,3 +108,41 @@ fn a_damaged_state_file_is_an_error_and_is_left_alone() {
   assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
   std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn a_change_does_not_wait_for_the_disk_and_is_kept() {
+  let path = state_path("change");
+  let mut store = SecurityStore::load(path.clone()).unwrap();
+  let pin = store.open_pairing(TTL);
+  let id = store.pair(&pin, "Phone", &device_key()).unwrap().id;
+
+  // A disk that does not answer: writing to a pipe waits until somebody reads it.
+  let stuck = path.with_extension("tmp");
+  let made = std::process::Command::new("mkfifo").arg(&stuck).status();
+  assert!(made.unwrap().success());
+
+  let (changed, done) = std::sync::mpsc::channel();
+  let change = {
+    let id = id.clone();
+    std::thread::spawn(move || {
+      store.change(&id, |device| device.allow_media = false);
+      changed.send(()).unwrap();
+      store
+    })
+  };
+  let waited = done.recv_timeout(Duration::from_secs(5)).is_err();
+  std::fs::read(&stuck).unwrap();
+  assert!(!waited, "the change waited for the disk");
+
+  // The pipe has taken the file's place; the next save puts a real one there.
+  let mut store = change.join().unwrap();
+  store.save().unwrap();
+  store.change(&id, |device| device.mic_gain = 0.5);
+  drop(store);
+
+  let again = SecurityStore::load(path.clone()).unwrap();
+  let device = again.peer(&id).unwrap();
+  assert!(!device.allow_media);
+  assert!((device.mic_gain - 0.5).abs() < f32::EPSILON);
+  std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
