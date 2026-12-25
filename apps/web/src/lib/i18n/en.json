@@ -98,6 +98,7 @@
   },
   "settings": {
     "appearance": "Appearance",
+    "auto": "Auto",
     "dark": "Dark",
     "light": "Light",
     "language": "Language",

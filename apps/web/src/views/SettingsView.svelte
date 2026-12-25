@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { t, locale } from 'svelte-i18n';
-  import { Sun, Moon } from 'lucide-svelte';
+  import { Sun, Moon, SunMoon } from 'lucide-svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
@@ -49,6 +49,7 @@
   }
 
   const themes = $derived([
+    { id: 'auto', label: $t('settings.auto'), icon: SunMoon },
     { id: 'dark', label: $t('settings.dark'), icon: Moon },
     { id: 'light', label: $t('settings.light'), icon: Sun },
   ]);
@@ -58,7 +59,7 @@
   <Card class="card-pad">
     <div class="flex flex-col gap-2">
       <span class="t-label">{$t('settings.appearance')}</span>
-      <SegmentedControl options={themes} value={theme.current} onchange={setTheme} />
+      <SegmentedControl options={themes} value={theme.choice} onchange={setTheme} />
     </div>
 
     <div class="flex flex-col gap-2">
