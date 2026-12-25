@@ -36,10 +36,10 @@ mod imp {
 
     let mut value: [c_char; LONGEST] = [0; LONGEST];
     // Safety: the name ends in a nul, and `value` has the room the call may fill.
-    let length =
-      unsafe { __system_property_get(c"debug.sonduit.fail".as_ptr(), value.as_mut_ptr()) };
+    unsafe { __system_property_get(c"debug.sonduit.fail".as_ptr(), value.as_mut_ptr()) };
 
-    length > 0 && value[0] as u8 == b'1'
+    // Safety: the call leaves a nul-terminated string, an empty one for a switch never set.
+    unsafe { CStr::from_ptr(value.as_ptr()) }.to_bytes() == b"1"
   }
 
   /// Notes what the microphone captured, before the switch and the volume. Runs on the audio
