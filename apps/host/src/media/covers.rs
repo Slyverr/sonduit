@@ -1,6 +1,7 @@
-//! The cover of the track shown to phones, when it is a file on this computer (browsers and local
-//! players keep theirs so). One at a time: the current one.
+//! The covers of the last tracks shown to phones. Browsers and local players keep theirs in files on
+//! this computer, which phones get a sealed copy of.
 
+use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
@@ -8,6 +9,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
 
 use sonduit_link::crypto::cover::{CoverRef, MAX_COVER};
+use sonduit_link::protocol::media::NowPlaying;
+
+/// How many covers are kept, for going back to an earlier track.
+const KEPT: usize = 8;
 
 struct Cover {
   /// The file and when it was written: players reuse names.
@@ -16,12 +21,42 @@ struct Cover {
   sealed: Arc<Vec<u8>>,
 }
 
+/// A track, told apart by its player, artist and title.
+type TrackKey = [String; 3];
+
 #[derive(Default)]
 pub struct Covers {
-  current: Mutex<Option<Cover>>,
+  /// Newest last, as are the tracks.
+  sealed: Mutex<VecDeque<Cover>>,
+  tracks: Mutex<VecDeque<(TrackKey, String)>>,
 }
 
 impl Covers {
+  /// What to tell phones for a track's cover. Browsers stop naming the cover of a track they come
+  /// back to, so the one it had before is used then.
+  pub async fn of(&self, track: &NowPlaying) -> String {
+    let art = self.publish(track.art.clone()).await;
+    if track.title.is_empty() {
+      return art;
+    }
+
+    let key = [&track.player, &track.artist, &track.title].map(String::clone);
+    let mut tracks = lock(&self.tracks);
+    let known = tracks
+      .iter()
+      .position(|(track, _)| *track == key)
+      .and_then(|at| tracks.remove(at));
+    let art = match known {
+      Some((_, before)) if art.is_empty() => before,
+      _ => art,
+    };
+
+    if !art.is_empty() {
+      keep(&mut tracks, (key, art.clone()));
+    }
+    art
+  }
+
   /// What to tell phones for a player's `art`: a web address as it is, a local image as a
   /// reference to its sealed copy, anything else nothing.
   pub async fn publish(&self, art: String) -> String {
@@ -34,17 +69,12 @@ impl Covers {
     }
   }
 
-  /// The sealed bytes behind `token`, while that cover is the current one.
+  /// The sealed bytes behind `token`, while that cover is kept.
   pub fn sealed(&self, token: &str) -> Option<Arc<Vec<u8>>> {
-    self
-      .current()
-      .as_ref()
-      .filter(|cover| cover.reference.token == token)
+    lock(&self.sealed)
+      .iter()
+      .find(|cover| cover.reference.token == token)
       .map(|cover| Arc::clone(&cover.sealed))
-  }
-
-  fn current(&self) -> MutexGuard<'_, Option<Cover>> {
-    self.current.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   async fn seal(&self, path: &Path) -> Option<String> {
@@ -53,8 +83,8 @@ impl Covers {
       return None;
     }
     let source = (path.to_path_buf(), found.modified().ok()?);
-    if let Some(cover) = self.current().as_ref().filter(|c| c.source == source) {
-      return Some(cover.reference.to_art());
+    if let Some(art) = self.already_sealed(&source) {
+      return Some(art);
     }
     let file = tokio::fs::read(path).await.ok()?;
     // Whatever a player names, only a picture leaves this computer.
@@ -63,13 +93,36 @@ impl Covers {
     }
     let (reference, sealed) = CoverRef::seal(&file)?;
     let art = reference.to_art();
-    *self.current() = Some(Cover {
+    let cover = Cover {
       source,
       reference,
       sealed: Arc::new(sealed),
-    });
+    };
+    keep(&mut lock(&self.sealed), cover);
     Some(art)
   }
+
+  /// The reference of a file sealed before, which counts as the newest again.
+  fn already_sealed(&self, source: &(PathBuf, SystemTime)) -> Option<String> {
+    let mut sealed = lock(&self.sealed);
+    let at = sealed.iter().position(|cover| cover.source == *source)?;
+    let cover = sealed.remove(at)?;
+    let art = cover.reference.to_art();
+    sealed.push_back(cover);
+    Some(art)
+  }
+}
+
+fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
+  shared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Adds the newest, letting go of the oldest.
+fn keep<T>(kept: &mut VecDeque<T>, newest: T) {
+  if kept.len() == KEPT {
+    kept.pop_front();
+  }
+  kept.push_back(newest);
 }
 
 fn is_image(file: &[u8]) -> bool {
