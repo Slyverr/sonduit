@@ -19,7 +19,7 @@ pub fn run() {
       commands::connect,
       commands::disconnect,
       commands::set_audio,
-      commands::set_tuning,
+      commands::set_profile,
       commands::status,
       commands::media,
       commands::cover,

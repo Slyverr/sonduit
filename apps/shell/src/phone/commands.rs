@@ -11,10 +11,9 @@ use sonduit_client::{MediaAction, MediaState, PairedHost, PairedHosts, Profile};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State};
 
-use super::audio::Options;
 use super::controls::Controls;
 use super::link_view::{LinkView, link_view};
-use super::stream::{OpenError, Stream, Tuning};
+use super::stream::{OpenError, Stream};
 use super::testing;
 
 /// Between attempts at opening the devices again.
@@ -33,14 +32,14 @@ pub struct App {
   retried: Mutex<Option<Instant>>,
   /// The computer ended the last connection.
   dismissed: AtomicBool,
-  tuning: Mutex<Tuning>,
+  profile: Mutex<Profile>,
   /// Held while the stored pairings are read, changed and written.
   pairings: Mutex<()>,
 }
 
 impl App {
-  fn tuning(&self) -> Tuning {
-    *self.tuning.lock().unwrap_or_else(PoisonError::into_inner)
+  fn profile(&self) -> Profile {
+    *self.profile.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   fn stream(&self) -> MutexGuard<'_, Option<Stream>> {
@@ -72,7 +71,7 @@ fn open(app: &AppHandle, state: &App, stream: &mut Option<Stream>) -> Result<(),
   // The old one lets go of the devices before the new one opens them.
   stream.take();
   state.dismissed.store(false, Ordering::Relaxed);
-  let opened = Stream::open(host, &state.controls, state.tuning());
+  let opened = Stream::open(host, &state.controls, state.profile());
   let refused = matches!(opened, Err(OpenError::Devices(_)));
   state.refused.store(refused, Ordering::Relaxed);
   *stream = Some(opened?);
@@ -281,36 +280,23 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     media: state.stream().as_ref().and_then(Stream::media),
     link: stats
       .filter(|s| s.connected)
-      .map(|s| link_view(&s, state.tuning().profile, &state.controls)),
+      .map(|s| link_view(&s, state.profile(), &state.controls)),
   })
 }
 
-/// The Audio screen's choices. Changing how the devices are opened reconnects a running link.
+/// The Audio screen's choice between less delay and fewer gaps.
 #[tauri::command(async)]
-pub fn set_tuning(
-  app: AppHandle,
-  state: State<'_, App>,
-  profile: String,
-  exclusive: bool,
-) -> Result<(), String> {
-  let tuning = Tuning {
-    profile: match profile.as_str() {
-      "low" => Profile::LowLatency,
-      "stable" => Profile::Stable,
-      _ => Profile::Auto,
-    },
-    devices: Options { exclusive },
+pub fn set_profile(state: State<'_, App>, profile: String) {
+  let profile = match profile.as_str() {
+    "low" => Profile::LowLatency,
+    "stable" => Profile::Stable,
+    _ => Profile::Auto,
   };
-  *state.tuning.lock().unwrap_or_else(PoisonError::into_inner) = tuning;
-  let reopen = state
-    .stream()
-    .as_mut()
-    .is_some_and(|stream| !stream.retune(tuning));
-  if reopen {
-    let mut stream = state.stream();
-    open(&app, &state, &mut stream)?;
+  *state.profile.lock().unwrap_or_else(PoisonError::into_inner) = profile;
+
+  if let Some(stream) = state.stream().as_ref() {
+    stream.set_profile(profile);
   }
-  Ok(())
 }
 
 /// Tells the paired computers the app is open. The id of one asking for a connection.

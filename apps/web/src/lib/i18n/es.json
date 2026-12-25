@@ -154,8 +154,6 @@
     "smoothest": "fluida",
     "aec": "Cancelación de eco",
     "aecDesc": "Limpia el eco y el ruido del micro",
-    "exclusive": "Modo exclusivo AAudio",
-    "exclusiveDesc": "Latencia mínima, si se admite",
     "smart": "Audio inteligente",
     "smartDesc": "Pausa por otras apps y llamadas"
   },

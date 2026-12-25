@@ -13,7 +13,6 @@ const DEFAULTS = {
   /** 'auto', 'low' or 'stable'. */
   profile: 'auto',
   echoCancel: true,
-  exclusive: false,
   /** Make way for calls and other apps' audio. */
   smartAudio: true,
   /** Offer to connect from a notification. */

@@ -89,7 +89,6 @@ class PhoneLink {
   /** Returns the function that stops watching the link. */
   start() {
     this.#run(() => this.#reload());
-    this.apply();
     this.tune();
     watchHeadset();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
@@ -182,11 +181,10 @@ class PhoneLink {
     this.#flashTimer = setTimeout(() => (this.flash = ''), 9000);
   }
 
-  /** Saves the Audio screen's choices and hands them to the audio engine. */
-  tune() {
-    savePrefs(localStorage, this.prefs);
-    const { profile, echoCancel, exclusive } = this.prefs;
-    return this.#run(() => shell.setTuning(profile, echoCancel, exclusive));
+  /** Saves the profile and hands it to the audio engine; the echo canceller depends on it too. */
+  async tune() {
+    await this.#run(() => shell.setProfile(this.prefs.profile));
+    await this.apply();
   }
 
   async connect() {
