@@ -9,6 +9,12 @@
           android_sdk.accept_license = true;
         };
       };
+      # Goes into the Windows installer, unchanged, as its author asks.
+      vbCable = pkgs.fetchzip {
+        url = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
+        hash = "sha256-wPrn7soF4DHT4dP14GpzPouIuHWdKOebkFFrDz0b2YE=";
+        stripRoot = false;
+      };
       ndkVersion = "27.0.12077973";
       buildToolsVersion = "36.0.0";
       androidSdk = (androidPkgs.androidenv.composeAndroidPackages {
@@ -86,6 +92,7 @@
 
         shellHook = ''
           export CARGO_BUILD_TARGET=x86_64-pc-windows-gnu
+          export VB_CABLE=${vbCable}
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine
           export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="-L native=${pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.pthreads}/lib"

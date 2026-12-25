@@ -54,9 +54,9 @@ nix profile add github:Slyverr/sonduit#desktop
 ```
 
 **Windows 11 (experimental):** run `Sonduit_…_x64-setup.exe` from the
-[latest release](https://github.com/Slyverr/sonduit/releases/latest). For the microphone, also install
-[VB-CABLE](docs/install.md#windows), a donationware driver by VB-Audio. Sonduit has not been tried on
-many Windows computers yet: if something does not work, please
+[latest release](https://github.com/Slyverr/sonduit/releases/latest). For the microphone, tick
+**Install VB-CABLE** in the setup, a donationware driver by VB-Audio ([more](docs/install.md#windows)).
+Sonduit has not been tried on many Windows computers yet: if something does not work, please
 [open an issue](https://github.com/Slyverr/sonduit/issues/new/choose).
 
 **Other distributions:** use the [AppImage](docs/install.md#appimage), the desktop app in one file,

@@ -43,13 +43,19 @@ warn about it: choose **More info**, then **Run anyway**. It installs the deskto
 lets phones on private networks through the Windows firewall.
 
 Phones hear the computer without anything else. For the microphone, Windows only accepts a driver as
-one, so Sonduit uses [VB-CABLE](https://vb-audio.com/Cable/), a virtual audio cable by VB-Audio that
-you install from their site. It is donationware: it works in full without paying, and VB-Audio asks you
-to donate if you find it useful. Professional use and use in a company or institution need
+one, so Sonduit uses VB-CABLE, a virtual audio cable by VB-Audio ([www.vb-cable.com](https://www.vb-cable.com)).
+Tick **Install VB-CABLE** in the setup to get it too. The setup keeps the speakers and the microphone you
+use now as the computer's own. A silent install (`/S`) leaves VB-CABLE out.
+
+VB-CABLE is a donationware, all participations are welcome: it works in full without paying, and VB-Audio
+asks you to donate if you find it useful. Professional use and use in a company or institution need
 [a licence from VB-Audio](https://vb-audio.com/Services/licensing.htm).
 
-Once it is installed, choose **CABLE Output** as the microphone in your apps, and keep your speakers, not
-**CABLE Input**, as the computer's output.
+Then choose **CABLE Output** as the microphone in your apps, and keep your speakers, not **CABLE Input**,
+as the computer's output. If apps do not list it, restart the computer.
+
+Removing Sonduit leaves VB-CABLE, as other programs may use it. It has its own entry in Windows'
+installed apps.
 
 ## NixOS and Nix
 

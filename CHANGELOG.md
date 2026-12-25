@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The Windows installer can also install [VB-CABLE](https://www.vb-cable.com), which apps need to hear the phone: tick
+  **Install VB-CABLE**. Your speakers and microphone stay the default ones. VB-CABLE is a donationware by VB-Audio, all
+  participations are welcome.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

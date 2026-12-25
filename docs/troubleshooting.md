@@ -19,8 +19,8 @@ a VPN's, start the host with `--allow-host NAME` (in Nix: `allowedHosts`).
 
 ## Windows: apps cannot hear the phone, or the phone hears nothing
 
-- Apps hear the phone through [VB-CABLE](install.md#windows): install it and choose **CABLE Output** as
-  their microphone.
+- Apps hear the phone through [VB-CABLE](install.md#windows): run Sonduit's setup again and tick
+  **Install VB-CABLE**, then choose **CABLE Output** as their microphone.
 - If the computer's output is **CABLE Input**, neither you nor the phone hears anything. Choose your
   speakers in Windows' sound settings.
 
