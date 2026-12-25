@@ -8,7 +8,7 @@ mod tray;
 
 use std::thread;
 
-use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, Theme, WebviewWindow, WindowEvent};
 
 use self::system::{autostart, instance};
 
@@ -65,6 +65,7 @@ pub fn run() {
       tray::always_on_top,
       tray::set_always_on_top,
       open_url,
+      set_title_bar,
     ])
     .build(tauri::generate_context!())
     .expect("the app cannot start")
@@ -89,6 +90,17 @@ fn open_url(url: String) {
   if url.starts_with("https://") || url.starts_with("http://") {
     system::open_url(&url);
   }
+}
+
+/// Colors the title bar like the app: `dark`, `light`, or `auto` for the system's theme.
+#[tauri::command]
+fn set_title_bar(window: WebviewWindow, theme: &str) {
+  let theme = match theme {
+    "dark" => Some(Theme::Dark),
+    "light" => Some(Theme::Light),
+    _ => None,
+  };
+  system::set_title_bar(&window, theme);
 }
 
 #[tauri::command]

@@ -33,8 +33,14 @@ export const watchAudio = (on) => bridge()?.watchAudio(on);
  */
 export const watchHeadset = () => bridge()?.watchHeadset();
 
-/** Keeps the status and navigation bar icons readable on the app's own theme. */
-export const setLightSystemBars = (light) => bridge()?.setLightSystemBars(light);
+/**
+ * Fits what the system draws around the app to its theme: the icons of the phone's bars, or the
+ * title bar of the desktop window, which can follow the system by itself.
+ */
+export function setSystemBars(choice, light) {
+  if (bridge()) bridge().setLightSystemBars(light);
+  else shell.setTitleBar(choice);
+}
 
 /**
  * A light haptic tick on every control of the phone, and links to other sites opened in the
