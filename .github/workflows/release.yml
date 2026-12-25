@@ -82,6 +82,31 @@ jobs:
           name: desktop
           path: apps/shell/out/
 
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # What was compiled is kept, also by a failed run, so the next one only builds what changed.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          # Only main's cache is within reach of later runs; others just fill the repository's limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: |
+            .
+            apps/shell
+          # The compiler is Nix's, which the action cannot see: the flake lock stands for it.
+          key: ${{ hashFiles('flake.lock') }}
+      - name: Installer
+        run: nix develop .#windows -c scripts/windows-release.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*-setup.exe
+
   android:
     runs-on: ubuntu-24.04
     env:
@@ -122,7 +147,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push'
-    needs: [host, desktop, android]
+    needs: [host, desktop, windows, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
