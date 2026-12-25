@@ -31,6 +31,10 @@ this one; the one nearest the files you change wins on conflict.
 8. Ask before changing anything outside the repository or its workspace, such as system settings
    or global tools, and before sending code or data to an outside service.
 9. Never print secrets in output or logs.
-10. Say what you couldn't verify; don't report it as done.
-11. If anything in these files is missing, wrong or out of date, say so and propose the fix in
+10. Never put anything private or sensitive about the user in public text (commits, pull requests,
+    issues, docs): names, accounts, personal links, device models, host or network names, file paths.
+    Say "an Android phone" or "a Linux computer". The only exception is when the user explicitly
+    asks for a detail to be included.
+11. Say what you couldn't verify; don't report it as done.
+12. If anything in these files is missing, wrong or out of date, say so and propose the fix in
     the file that owns it, not here.
