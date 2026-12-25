@@ -214,6 +214,7 @@ pub fn set_audio(
   microphone_gain: f32,
   speaker_gain: f32,
   record: bool,
+  echo_cancel: bool,
 ) {
   state.controls.microphone.set(microphone, microphone_gain);
   state.controls.speaker.set(speaker, speaker_gain);
@@ -221,6 +222,10 @@ pub fn set_audio(
     .controls
     .microphone_closed
     .store(!record, Ordering::Relaxed);
+  state
+    .controls
+    .microphone_raw
+    .store(!echo_cancel, Ordering::Relaxed);
   if let Some(stream) = state.stream().as_mut() {
     stream.apply_microphone();
   }
@@ -286,7 +291,6 @@ pub fn set_tuning(
   app: AppHandle,
   state: State<'_, App>,
   profile: String,
-  echo_cancel: bool,
   exclusive: bool,
 ) -> Result<(), String> {
   let tuning = Tuning {
@@ -295,10 +299,7 @@ pub fn set_tuning(
       "stable" => Profile::Stable,
       _ => Profile::Auto,
     },
-    devices: Options {
-      echo_cancel,
-      exclusive,
-    },
+    devices: Options { exclusive },
   };
   *state.tuning.lock().unwrap_or_else(PoisonError::into_inner) = tuning;
   let reopen = state

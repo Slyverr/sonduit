@@ -50,7 +50,9 @@ The **Audio** screen has:
 - **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi). A stall
   that happens once is a short gap in Auto; Stable waits longer so that it is not heard.
 - **Smart audio**: pauses for calls and other apps.
-- **Echo cancellation**: keeps the computer's sound out of the microphone.
+- **Echo cancellation**: keeps the computer's sound and background noise out of the microphone, at the
+  cost of a little delay. Ultra-Low does without it while the speaker is off or a headset with a
+  microphone is plugged in, so the microphone then picks up more of the room.
 
 ## Commands
 

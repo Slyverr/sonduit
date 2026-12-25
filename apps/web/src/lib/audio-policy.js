@@ -39,6 +39,16 @@ export function effectiveAudio({ micEnabled, spkEnabled, micGain, spkGain }, sma
   };
 }
 
+/**
+ * Whether the microphone goes through the phone's echo canceller. It also reduces noise but costs
+ * delay, so Ultra-Low does without it while the microphone cannot hear the computer's sound. A pause
+ * by smart audio is too short to reopen the microphone for.
+ */
+export function needsEchoCancel({ echoCancel, profile, spkEnabled }, { speakerBlocked, headset }) {
+  const heard = spkEnabled && !speakerBlocked && !headset;
+  return echoCancel && (heard || profile !== 'low');
+}
+
 /** The messages explaining why a channel the user turned on is paused or lowered. */
 export function smartNotices(smart, { micEnabled, spkEnabled }) {
   const speaker = spkEnabled && smart.spk !== 'play' ? smart.spk : '';

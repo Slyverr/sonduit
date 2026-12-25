@@ -68,6 +68,12 @@ class MainActivity : TauriActivity() {
       runOnUiThread { if (on) smartAudio().start() else smart?.stop() }
     }
 
+    /** Reports now, and on every change, whether the phone plays into a headset. */
+    @JavascriptInterface
+    fun watchHeadset() {
+      runOnUiThread { headset().start() }
+    }
+
     /** Whether the user has allowed recording. */
     @JavascriptInterface
     fun microphoneAllowed(): Boolean =
@@ -89,6 +95,10 @@ class MainActivity : TauriActivity() {
     onDecision = { dispatch("sonduit:smartaudio", it) },
     onEvent = { dispatch("sonduit:audioevent", "'$it'") },
   ).also { smart = it }
+
+  private fun headset() = headset ?: Headset(applicationContext) {
+    dispatch("sonduit:headset", "$it")
+  }.also { headset = it }
 
   /** Keeps a `sonduit://pair` link for the web screen to take. */
   private fun receive(intent: Intent?): Boolean {
@@ -138,6 +148,7 @@ class MainActivity : TauriActivity() {
   override fun onDestroy() {
     if (isFinishing) {
       smart?.stop()
+      headset?.stop()
       SonduitService.stop(this)
     }
     super.onDestroy()
@@ -146,6 +157,7 @@ class MainActivity : TauriActivity() {
   companion object {
     private var web: WeakReference<WebView>? = null
     private var smart: SmartAudio? = null
+    private var headset: Headset? = null
 
     @Volatile
     private var pairLink = ""

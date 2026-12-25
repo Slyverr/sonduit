@@ -16,21 +16,10 @@ use super::controls::Controls;
 use super::testing;
 
 /// How the devices are opened.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Options {
-  /// The platform's echo canceller and noise suppressor, so the speaker is not sent back.
-  pub echo_cancel: bool,
   /// Ask for the devices to ourselves: less delay, where the phone supports it.
   pub exclusive: bool,
-}
-
-impl Default for Options {
-  fn default() -> Self {
-    Self {
-      echo_cancel: true,
-      exclusive: false,
-    }
-  }
 }
 
 impl Options {
@@ -57,6 +46,8 @@ const OUTPUT_CAPACITY: i32 = RATE / 10;
 /// The devices, running until dropped. The microphone is open only while it is wanted.
 pub struct Devices {
   input: Option<AudioStreamAsync<Input, Capture>>,
+  /// Whether `input` was opened without the echo canceller.
+  input_raw: bool,
   output: AudioStreamAsync<Output, Playback>,
   lost: Arc<AtomicBool>,
   /// Kept here, as the microphone is opened again each time it is switched on.
@@ -102,6 +93,7 @@ impl Devices {
       .map_err(|e| format!("cannot start the speaker: {e}"))?;
     let mut devices = Self {
       input: None,
+      input_raw: false,
       output,
       lost,
       microphone: Arc::new(Mutex::new(microphone)),
@@ -109,34 +101,42 @@ impl Devices {
       options,
     };
     if !devices.controls.microphone_closed.load(Ordering::Relaxed) {
-      devices.input = Some(devices.open_input()?);
+      devices.open_input()?;
     }
     Ok(devices)
   }
 
-  /// Opens or closes the microphone to match what is wanted. A failure counts as a lost device, so
-  /// both are asked for again.
+  /// Opens, closes or reopens the microphone to match what is wanted; the speaker plays on. A
+  /// failure counts as a lost device, so both are asked for again.
   pub fn apply_microphone(&mut self) {
-    if self.controls.microphone_closed.load(Ordering::Relaxed) {
-      if let Some(mut input) = self.input.take() {
-        let _ = input.stop();
-        self
-          .controls
-          .microphone_silent
-          .store(false, Ordering::Relaxed);
-      }
-    } else if self.input.is_none() {
-      match self.open_input() {
-        Ok(input) => self.input = Some(input),
-        Err(e) => {
-          eprintln!("{e}");
-          self.lost.store(true, Ordering::Relaxed);
-        }
-      }
+    let closed = self.controls.microphone_closed.load(Ordering::Relaxed);
+    let raw = self.controls.microphone_raw.load(Ordering::Relaxed);
+
+    if closed || raw != self.input_raw {
+      self.close_input();
+    }
+
+    if !closed
+      && self.input.is_none()
+      && let Err(e) = self.open_input()
+    {
+      eprintln!("{e}");
+      self.lost.store(true, Ordering::Relaxed);
     }
   }
 
-  fn open_input(&self) -> Result<AudioStreamAsync<Input, Capture>, String> {
+  fn close_input(&mut self) {
+    if let Some(mut input) = self.input.take() {
+      let _ = input.stop();
+      self
+        .controls
+        .microphone_silent
+        .store(false, Ordering::Relaxed);
+    }
+  }
+
+  fn open_input(&mut self) -> Result<(), String> {
+    let raw = self.controls.microphone_raw.load(Ordering::Relaxed);
     let mut input = AudioStreamBuilder::default()
       .set_direction::<Input>()
       .set_performance_mode(PerformanceMode::LowLatency)
@@ -144,10 +144,11 @@ impl Devices {
       .set_channel_count::<Mono>()
       .set_sample_rate(RATE)
       .set_sample_rate_conversion_quality(SampleRateConversionQuality::Medium)
-      .set_input_preset(if self.options.echo_cancel {
-        InputPreset::VoiceCommunication
-      } else {
+      // The canceller also delivers the sound in larger blocks, which is delay.
+      .set_input_preset(if raw {
         InputPreset::Generic
+      } else {
+        InputPreset::VoiceCommunication
       })
       .set_sharing_mode(self.options.sharing())
       .set_callback(Capture {
@@ -165,7 +166,10 @@ impl Devices {
     input
       .start()
       .map_err(|e| format!("cannot start the microphone: {e}"))?;
-    Ok(input)
+
+    self.input = Some(input);
+    self.input_raw = raw;
+    Ok(())
   }
 
   pub fn lost(&self) -> bool {

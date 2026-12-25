@@ -4,6 +4,7 @@ import {
   SMART_IDLE,
   confirmSilence,
   effectiveAudio,
+  needsEchoCancel,
   normalizeSmart,
   smartNotices,
 } from '../src/lib/audio-policy.js';
@@ -28,6 +29,25 @@ describe('effectiveAudio', () => {
     const off = { ...user, micEnabled: false, spkEnabled: false };
     expect(effectiveAudio(off, SMART_IDLE)).toEqual(off);
   });
+});
+
+test('the echo canceller stays on outside Ultra-Low, as it reduces noise too', () => {
+  const unheard = { speakerBlocked: true, headset: true };
+  for (const profile of ['auto', 'stable']) {
+    const prefs = { echoCancel: true, profile, spkEnabled: false };
+    expect(needsEchoCancel(prefs, unheard)).toBe(true);
+    expect(needsEchoCancel({ ...prefs, echoCancel: false }, unheard)).toBe(false);
+  }
+});
+
+test('Ultra-Low cancels echo only while the microphone can hear the speaker', () => {
+  const prefs = { echoCancel: true, profile: 'low', spkEnabled: true };
+  const heard = { speakerBlocked: false, headset: false };
+  expect(needsEchoCancel(prefs, heard)).toBe(true);
+  expect(needsEchoCancel({ ...prefs, spkEnabled: false }, heard)).toBe(false);
+  expect(needsEchoCancel(prefs, { ...heard, speakerBlocked: true })).toBe(false);
+  expect(needsEchoCancel(prefs, { ...heard, headset: true })).toBe(false);
+  expect(needsEchoCancel({ ...prefs, echoCancel: false }, heard)).toBe(false);
 });
 
 test('a report from the phone falls back to playing when it makes no sense', () => {

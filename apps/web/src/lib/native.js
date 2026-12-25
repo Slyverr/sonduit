@@ -27,6 +27,9 @@ export const takeQuickConnect = () => bridge()?.takeQuickConnect();
 /** While on, the app raises `sonduit:smartaudio` and `sonduit:audioevent` on the window. */
 export const watchAudio = (on) => bridge()?.watchAudio(on);
 
+/** From now on the app raises `sonduit:headset` with whether the phone plays into a headset. */
+export const watchHeadset = () => bridge()?.watchHeadset();
+
 /** Keeps the status and navigation bar icons readable on the app's own theme. */
 export const setLightSystemBars = (light) => bridge()?.setLightSystemBars(light);
 

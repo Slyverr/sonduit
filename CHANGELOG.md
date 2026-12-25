@@ -14,6 +14,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the phone's speaker up to 60 ms behind for a minute; it is heard as a short gap instead.
 - **Ultra-Low** and **Stable** now shape the microphone's buffer on the computer too. Stable covers longer stalls,
   at the cost of more delay after one. This needs both the phone and the computer on this version or newer.
+- Less microphone delay in **Ultra-Low** while the phone's speaker is off or a headset with a microphone is plugged
+  in: echo cancellation, and the noise reduction that comes with it, then steps aside. Auto and Stable keep it.
+- Switching echo cancellation no longer reconnects.
 - "Sonduit Mic Bus" is no longer listed among the computer's outputs.
 - The computer shows at once when a phone disconnects, instead of after a few seconds.
 
