@@ -12,7 +12,7 @@ publish = false
 
 [lib]
 name = "sonduit_app_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["cdylib", "rlib"]
 
 [features]
 # For the test app only (scripts/android-test.sh): web inspection and the switches in

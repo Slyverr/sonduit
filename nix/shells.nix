@@ -37,9 +37,20 @@
         RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
       };
 
-      # For the desktop app: `nix develop .#desktop`.
+      # For the desktop app, and the host it starts: `nix develop .#desktop`.
       devShells.desktop = pkgs.mkShell {
-        packages = with pkgs; [ rustc cargo rustfmt clippy cargo-tauri bun pkg-config ];
+        packages = with pkgs; [
+          rustc
+          cargo
+          rustfmt
+          clippy
+          cargo-tauri
+          bun
+          pkg-config
+          rustPlatform.bindgenHook
+          pipewire
+          playerctl
+        ];
         buildInputs = with pkgs; [
           webkitgtk_4_1
           gtk3

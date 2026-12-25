@@ -20,6 +20,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Package (desktop) | `nix build .#desktop`; after changing web dependencies, run `scripts/update-web-hash.sh` |
 | Lint (desktop) | `cargo clippy -- -D warnings`, as for Run (desktop) |
 | Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
+| Try on the computer | `scripts/desktop-test.sh`, with no other Sonduit host running; it needs the tools in `nix develop .#desktop`, from Nix or your distribution |
 | Try on a phone | `scripts/android-test.sh`, inside `nix develop .#android`, with the phone plugged in |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Test (screens) | `cd apps/web && bun test tests/` |
@@ -31,9 +32,8 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Lint (phone) | `cargo clippy --target aarch64-linux-android -- -D warnings`, as for Build (phone), after `bun run build` in `apps/web` |
 | Format (phone) | `cargo fmt`, in `apps/shell` |
 
-The test app installs next to the released one as "Sonduit Next". On the computer,
-`SONDUIT_VARIANT=Next` does the same for a desktop app under development. It is built with the `testing`
-feature, which a release never has:
+Both test apps are called "Sonduit Next" and run next to the released ones. The phone's is built with the
+`testing` feature, which a release never has:
 
 - its screens can be inspected from Chrome (`chrome://inspect`);
 - `adb shell setprop debug.sonduit.fail 1` makes the audio devices fail, until set back to `0`;
