@@ -22,11 +22,12 @@ use sonduit_link::protocol::media::encode_action;
 pub use sonduit_link::protocol::media::{MediaAction, MediaState, NowPlaying};
 use sonduit_link::protocol::packet::SAMPLE_RATE;
 pub use sonduit_link::quality::budget::Budget;
+pub use sonduit_tune::Profile;
 
 pub use self::host::{PairedHost, PairedHosts, Route, http};
 pub use self::stream::path::{Path, PathPolicy, Step};
 use self::stream::shared::Shared;
-pub use self::stream::{DeviceDelay, Profile, Stats, paths};
+pub use self::stream::{DeviceDelay, Stats, paths};
 use self::stream::{receiver, sender};
 
 /// About 1.4 s of audio in each direction, far more than is ever meant to be queued.
@@ -197,10 +198,16 @@ impl Speaker {
 
   /// Fills `out` with the next audio to play, silence while there is none. Never blocks.
   pub fn read(&mut self, out: &mut [i16]) {
-    let adaptive = self.shared.target.load(Ordering::Relaxed);
-    let (target, limit) = self.shared.profile().speaker_buffer(adaptive);
+    // A read takes its samples at once, on top of what late packets drain.
+    let usual = self.shared.target.load(Ordering::Relaxed) + out.len();
+    let worst = self.shared.worst.load(Ordering::Relaxed);
+
+    let (target, limit) = self.shared.profile().speaker_buffer(usual, worst);
     let target = target.max(self.pull);
+    self.shared.aim.store(target, Ordering::Relaxed);
+
     self.playout.fill(out, target, limit.max(2 * target));
+
     self
       .shared
       .underruns

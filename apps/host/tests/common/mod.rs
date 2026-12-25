@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 use std::net::SocketAddr;
+use std::sync::atomic::AtomicU8;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
@@ -25,6 +26,8 @@ pub const SOON: Duration = Duration::from_secs(1);
 pub struct Host {
   pub addr: SocketAddr,
   pub mic: mpsc::Receiver<Bytes>,
+  /// The latency profile the host was told of, as a byte.
+  pub mic_profile: Arc<AtomicU8>,
   pub speaker: broadcast::Sender<Bytes>,
   pub disconnect: broadcast::Sender<String>,
   pub id: String,
@@ -61,6 +64,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
   Host {
     addr: server.addr,
     mic: server.mic,
+    mic_profile: server.mic_profile,
     speaker: server.speaker,
     disconnect: server.disconnect,
     playing: server.playing,
@@ -77,6 +81,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
 struct Server {
   addr: SocketAddr,
   mic: mpsc::Receiver<Bytes>,
+  mic_profile: Arc<AtomicU8>,
   speaker: broadcast::Sender<Bytes>,
   disconnect: broadcast::Sender<String>,
   playing: watch::Sender<Option<NowPlaying>>,
@@ -90,6 +95,7 @@ async fn serve(
   interfaces: Vec<Interface>,
 ) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
+  let mic_profile = Arc::default();
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
   let (playing, now) = watch::channel(None);
@@ -102,6 +108,7 @@ async fn serve(
       security,
       stats: LinkHub::new(Default::default()),
       mic_tx,
+      mic_profile: Arc::clone(&mic_profile),
       speaker_tx: speaker.clone(),
       disconnect: disconnect_rx,
       media: MediaLink { now, actions },
@@ -115,6 +122,7 @@ async fn serve(
   Server {
     addr,
     mic,
+    mic_profile,
     speaker,
     disconnect,
     playing,

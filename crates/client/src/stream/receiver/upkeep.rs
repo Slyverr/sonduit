@@ -24,7 +24,8 @@ impl Receiver {
 
     self.announce();
 
-    if self.kept_alive.elapsed() >= KEEPALIVE {
+    // A change of profile is told at once.
+    if self.kept_alive.elapsed() >= KEEPALIVE || self.told != self.shared.profile() {
       self.keepalive();
     }
 
@@ -58,10 +59,9 @@ impl Receiver {
       return;
     };
 
-    let adaptive = self.shared.target.load(Ordering::Relaxed);
     let report = self.monitor.report(
       self.shared.buffered.load(Ordering::Relaxed),
-      self.shared.profile().speaker_buffer(adaptive).0,
+      self.shared.aim.load(Ordering::Relaxed),
       self.shared.underruns.load(Ordering::Relaxed),
       self.shared.output_delay.load(Ordering::Relaxed),
     );
@@ -87,11 +87,12 @@ impl Receiver {
       return;
     };
 
-    // The second byte asks for each speaker packet to carry the one before.
+    let profile = self.shared.profile();
     connection
       .session
-      .seal_ctrl(&[packet::KEEPALIVE, 1], &mut self.wire);
+      .seal_ctrl(&packet::keepalive(profile as u8), &mut self.wire);
     self.send(&connection);
+    self.told = profile;
 
     self.kept_alive = Instant::now();
   }

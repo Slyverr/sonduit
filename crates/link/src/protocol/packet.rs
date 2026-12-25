@@ -12,7 +12,7 @@
 pub const MIC_PCM: u8 = 0x01;
 /// Desktop audio, host to phone.
 pub const SPEAKER_PCM: u8 = 0x02;
-/// The phone's "still here" on the control stream; a second byte of 1 asks for redundant audio.
+/// The phone's "still here" on the control stream (see [`keepalive`]).
 pub const KEEPALIVE: u8 = 0x03;
 /// [`MIC_PCM`] with the previous packet.
 pub const MIC_PCM_FEC: u8 = 0x04;
@@ -41,6 +41,12 @@ pub const MAX_LEN: usize = 1360;
 pub const AUDIO_PORT_OFFSET: u16 = 2;
 /// Audio is 16-bit mono PCM at this rate, both ways.
 pub const SAMPLE_RATE: u32 = 48_000;
+
+/// A [`KEEPALIVE`] that asks for each speaker packet to carry the one before, and tells the host
+/// the phone's latency profile. Older hosts ignore the profile and older phones leave it out.
+pub fn keepalive(profile: u8) -> [u8; 3] {
+  [KEEPALIVE, 1, profile]
+}
 
 /// Which way an audio packet travels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

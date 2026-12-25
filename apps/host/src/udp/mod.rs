@@ -10,6 +10,7 @@ mod speaker;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::atomic::AtomicU8;
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,7 @@ use sonduit_link::crypto::session::{
 use sonduit_link::protocol::addresses::encode_addresses;
 use sonduit_link::protocol::packet::{self, Direction, parse_audio};
 use sonduit_link::protocol::wire::{FRAME_PING, decode_ping};
+use sonduit_tune::Profile;
 use tokio::net::UdpSocket;
 use tokio::sync::{broadcast, mpsc, watch};
 use tracing::info;
@@ -44,6 +46,8 @@ pub struct Links {
   pub stats: Arc<LinkHub>,
   /// Mic audio, to the virtual mic.
   pub mic_tx: mpsc::Sender<Bytes>,
+  /// The profile of the phone that holds the virtual mic.
+  pub mic_profile: Arc<AtomicU8>,
   /// Desktop sound, to the phones.
   pub speaker_tx: broadcast::Sender<Bytes>,
   /// Ids of devices whose connections are to end.
@@ -76,6 +80,7 @@ struct Connection {
   /// Carries the phone's audio stream, so it gets the speaker downlink.
   audio: bool,
   redundant: bool,
+  profile: Profile,
   touched: Instant,
 }
 
@@ -103,7 +108,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
     stats: links.stats,
     connections: HashMap::new(),
     seen: HashMap::new(),
-    mic: Mic::new(links.mic_tx),
+    mic: Mic::new(links.mic_tx, links.mic_profile),
     speaker: Speaker::default(),
     media: Media::new(links.media),
     interfaces: links.interfaces,
@@ -178,7 +183,13 @@ impl Server {
       }
     }
     conn.touched = Instant::now();
-    let peer = conn.peer;
+    if control
+      && tag == packet::KEEPALIVE
+      && let Some(&profile) = plain.get(2)
+    {
+      conn.profile = Profile::from_byte(profile);
+    }
+    let (peer, profile) = (conn.peer, conn.profile);
 
     let streaming = if control {
       tag == packet::KEEPALIVE
@@ -247,7 +258,7 @@ impl Server {
     if let Some(gain) = gain {
       self
         .mic
-        .receive(peer, audio, gain, &self.stats, received_us);
+        .receive((peer, profile), audio, gain, &self.stats, received_us);
     }
   }
 

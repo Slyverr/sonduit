@@ -1071,6 +1071,7 @@ dependencies = [
  "sonduit-client",
  "sonduit-dsp",
  "sonduit-link",
+ "sonduit-tune",
  "subtle",
  "tokio",
  "tracing",

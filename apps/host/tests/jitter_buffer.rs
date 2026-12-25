@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use sonduit::audio::MicJitterBuffer;
+use sonduit_tune::Profile;
 
 fn s16_bytes(samples: &[i16]) -> Vec<u8> {
   samples.iter().flat_map(|s| s.to_le_bytes()).collect()
@@ -33,7 +34,8 @@ fn adapts_down_on_clean_link() {
   let mut jb = MicJitterBuffer::new(48000);
   let t0 = Instant::now();
   let pkt = s16_bytes(&vec![100_i16; 480]);
-  for i in 0..40 {
+  // Five seconds, as it settles by 2 ms a second.
+  for i in 0..500 {
     jb.push_s16le_at(&pkt, t0 + Duration::from_millis(i * 10));
   }
   assert!(
@@ -151,8 +153,8 @@ fn an_underrun_raises_the_target_and_a_clean_stream_lowers_it_again() {
     "raised {raised} vs settled {settled}"
   );
 
-  // Clean packets for a minute bring it back down.
-  for i in 0..6000 {
+  // Clean packets bring it back down, once the gap is over a minute ago.
+  for i in 0..9000 {
     jb.push_s16le_at(&chunk, t0 + Duration::from_millis(4110 + 10 * i));
     jb.pop_frame(&mut out);
   }
@@ -203,6 +205,35 @@ fn start_up_underruns_do_not_raise_the_target() {
     jb.target_samples() <= before + 200,
     "no 4 ms penalty inside the grace period"
   );
+}
+
+#[test]
+fn the_profile_decides_which_stalls_are_covered() {
+  let target = |profile| {
+    let mut jb = MicJitterBuffer::new(48000);
+    jb.set_profile(profile);
+    let packet = s16_bytes(&[1000_i16; 240]);
+
+    // A minute of 5 ms packets, held up for 60 ms once.
+    let mut now = Instant::now();
+    for i in 0..12_000 {
+      let held_up = (8000..8012).contains(&i);
+      now += Duration::from_millis(if i == 8000 {
+        65
+      } else if held_up {
+        0
+      } else {
+        5
+      });
+      jb.push_s16le_at(&packet, now);
+      jb.pop_frame(&mut [0; 240]);
+    }
+    jb.target_samples()
+  };
+
+  assert!(target(Profile::LowLatency) <= target(Profile::Auto));
+  assert!(target(Profile::Auto) < 20 * 48);
+  assert!(target(Profile::Stable) > 55 * 48);
 }
 
 /// Plays `rounds` of 5 ms while a 5 ms packet arrives for each, on time.

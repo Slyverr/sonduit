@@ -8,8 +8,7 @@ use sonduit_link::crypto::session::Session;
 use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::media::MediaState;
 use sonduit_link::protocol::wire::LinkReport;
-
-use crate::stream::latency::Profile;
+use sonduit_tune::Profile;
 
 /// Speaker samples to keep queued until the network has been measured (15 ms).
 pub(crate) const FIRST_TARGET: usize = 720;
@@ -43,8 +42,11 @@ pub(crate) struct Shared {
   /// Send each microphone packet with the one before, so a single loss costs nothing.
   pub redundant: AtomicBool,
   pub sender_parked: AtomicBool,
-  /// Speaker samples to keep queued, from the adaptive policy.
+  /// Speaker samples that cover the usual lateness, and the worst, from the adaptive policy.
   pub target: AtomicUsize,
+  pub worst: AtomicUsize,
+  /// Speaker samples the output now aims to keep queued.
+  pub aim: AtomicUsize,
   pub buffered: AtomicUsize,
   pub underruns: AtomicU32,
   pub connected: AtomicBool,
@@ -69,6 +71,8 @@ impl Default for Shared {
       redundant: AtomicBool::new(true),
       sender_parked: AtomicBool::new(false),
       target: AtomicUsize::new(FIRST_TARGET),
+      worst: AtomicUsize::new(FIRST_TARGET),
+      aim: AtomicUsize::new(FIRST_TARGET),
       buffered: AtomicUsize::new(0),
       underruns: AtomicU32::new(0),
       connected: AtomicBool::new(false),
@@ -85,11 +89,7 @@ impl Default for Shared {
 
 impl Shared {
   pub fn profile(&self) -> Profile {
-    match self.profile.load(Ordering::Relaxed) {
-      n if n == Profile::LowLatency as u8 => Profile::LowLatency,
-      n if n == Profile::Stable as u8 => Profile::Stable,
-      _ => Profile::Auto,
-    }
+    Profile::from_byte(self.profile.load(Ordering::Relaxed))
   }
 
   pub fn set_profile(&self, profile: Profile) {

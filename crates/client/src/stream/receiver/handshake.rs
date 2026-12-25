@@ -102,8 +102,10 @@ impl Receiver {
     };
 
     // The first frame under the new keys, which makes the host switch to them.
-    session.seal_ctrl(&[packet::KEEPALIVE, 1], &mut self.wire);
+    let profile = self.shared.profile();
+    session.seal_ctrl(&packet::keepalive(profile as u8), &mut self.wire);
     let _ = self.socket.send(&self.wire);
+    self.told = profile;
 
     let connection = Arc::new(Connection {
       session: Arc::new(session),

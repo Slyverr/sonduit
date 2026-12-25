@@ -1,10 +1,13 @@
 //! The phones' mic packets on their way to the virtual mic.
 
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use sonduit_link::protocol::packet::AudioPacket;
+use sonduit_tune::Profile;
 use tokio::sync::mpsc;
 
 use super::reorder::ReorderQueue;
@@ -20,6 +23,7 @@ const SETTLING_DEPTH: usize = 8;
 
 pub(super) struct Mic {
   tx: mpsc::Sender<Bytes>,
+  profile: Arc<AtomicU8>,
   queues: HashMap<[u8; 8], ReorderQueue>,
   /// The phones that changed path lately, and until when that counts.
   settling: HashMap<[u8; 8], Instant>,
@@ -27,9 +31,10 @@ pub(super) struct Mic {
 }
 
 impl Mic {
-  pub fn new(tx: mpsc::Sender<Bytes>) -> Self {
+  pub fn new(tx: mpsc::Sender<Bytes>, profile: Arc<AtomicU8>) -> Self {
     Self {
       tx,
+      profile,
       queues: HashMap::new(),
       settling: HashMap::new(),
       owner: None,
@@ -53,7 +58,7 @@ impl Mic {
   /// Puts one packet, at the device's volume, in order and on to the virtual mic.
   pub fn receive(
     &mut self,
-    peer: [u8; 8],
+    (peer, profile): ([u8; 8], Profile),
     packet: AudioPacket<'_>,
     gain: f32,
     stats: &LinkHub,
@@ -72,6 +77,7 @@ impl Mic {
       return;
     }
     self.owner = Some((peer, Instant::now()));
+    self.profile.store(profile as u8, Ordering::Relaxed);
 
     let queue = self.queues.entry(peer).or_default();
     let tx = &self.tx;

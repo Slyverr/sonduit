@@ -3,6 +3,7 @@
 mod common;
 
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -16,7 +17,7 @@ use sonduit::stats::LinkHub;
 use sonduit::udp;
 use sonduit_client::{
   Client, HostAddress, MediaAction, MediaState, Microphone, NowPlaying, PairedHost, PairedHosts,
-  Route, Speaker,
+  Profile, Route, Speaker,
 };
 use tokio::net::TcpListener;
 use tokio::sync::{broadcast, watch};
@@ -72,6 +73,27 @@ async fn audio_crosses_both_ways() {
   tokio::time::sleep(Duration::from_millis(1100)).await;
   let stats = client.stats();
   assert!(stats.up.is_some_and(|up| up.received > 0), "{stats:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_host_follows_the_phones_latency_profile() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+  assert_eq!(
+    host.mic_profile.load(Ordering::Relaxed),
+    Profile::Auto as u8
+  );
+
+  // Told at once, not with the next regular keepalive.
+  client.set_profile(Profile::Stable);
+  tokio::time::sleep(Duration::from_millis(300)).await;
+  microphone.write(&[1000; 960]);
+  tokio::time::sleep(Duration::from_millis(100)).await;
+  assert_eq!(
+    host.mic_profile.load(Ordering::Relaxed),
+    Profile::Stable as u8
+  );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -267,6 +289,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
       security: Arc::clone(&security),
       stats: Arc::clone(&stats),
       mic_tx: tokio::sync::mpsc::channel(1).0,
+      mic_profile: Arc::default(),
       speaker_tx: broadcast::channel(1).0,
       disconnect: broadcast::channel(1).1,
       media: MediaLink {
