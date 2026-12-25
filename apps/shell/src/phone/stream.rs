@@ -74,7 +74,7 @@ impl Stream {
     true
   }
 
-  /// Opens or closes the microphone to match the switch.
+  /// Opens, closes or reopens the microphone to match the controls.
   pub fn apply_microphone(&mut self) {
     self.devices.apply_microphone();
   }

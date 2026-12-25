@@ -3,10 +3,11 @@ import {
   SMART_IDLE,
   confirmSilence,
   effectiveAudio,
+  needsEchoCancel,
   normalizeSmart,
   smartNotices,
 } from '../audio-policy.js';
-import { microphoneAllowed, watchAudio } from '../native.js';
+import { microphoneAllowed, watchAudio, watchHeadset } from '../native.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
 import { coverCache } from './covers.js';
@@ -63,6 +64,8 @@ class PhoneLink {
   micAllowed = $state(microphoneAllowed());
   /** What else the phone is doing with audio, as smart audio last heard. */
   smart = $state(SMART_IDLE);
+  /** The phone plays into a headset, so its microphone does not hear the computer. */
+  #headset = false;
   /** `smart` as far as our own capture bears it out. */
   #held = $derived(confirmSilence(this.smart, this.status.microphoneSilent));
   /** A message about something that just happened, shown for a while. */
@@ -88,6 +91,7 @@ class PhoneLink {
     this.#run(() => this.#reload());
     this.apply();
     this.tune();
+    watchHeadset();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
     // devices Android has taken away, so it keeps running, slowly, the rest of the time.
     const watching = poll(
@@ -121,7 +125,20 @@ class PhoneLink {
     const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.#held, blocked);
     // Closed only when switched off or refused: a pause by smart audio listens on.
     const record = this.prefs.micEnabled && !this.micBlocked && this.micAllowed;
-    return this.#run(() => shell.setAudio(micEnabled, spkEnabled, micGain, spkGain, record));
+    const echoCancel = needsEchoCancel(this.prefs, {
+      speakerBlocked: this.speakerBlocked,
+      headset: this.#headset,
+    });
+    return this.#run(() =>
+      shell.setAudio(micEnabled, spkEnabled, micGain, spkGain, record, echoCancel)
+    );
+  }
+
+  /** A headset was plugged in or taken off. */
+  headsetChanged(on) {
+    if (on === this.#headset) return;
+    this.#headset = on;
+    this.apply();
   }
 
   /** Flips the `'mic'` or `'speaker'` switch, as Live's does; not one the computer has blocked. */

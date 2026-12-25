@@ -20,6 +20,8 @@
   function choose(profile) {
     link.prefs.profile = profile;
     link.tune();
+    // Whether the echo canceller runs depends on the profile.
+    link.apply();
   }
 </script>
 
@@ -39,7 +41,7 @@
       <Switch bind:checked={link.prefs.smartAudio} onCheckedChange={() => link.apply()} />
     </SettingRow>
     <SettingRow toggle title={$t('tuning.aec')} desc={$t('tuning.aecDesc')}>
-      <Switch bind:checked={link.prefs.echoCancel} onCheckedChange={() => link.tune()} />
+      <Switch bind:checked={link.prefs.echoCancel} onCheckedChange={() => link.apply()} />
     </SettingRow>
     <SettingRow toggle title={$t('tuning.exclusive')} desc={$t('tuning.exclusiveDesc')}>
       <Switch bind:checked={link.prefs.exclusive} onCheckedChange={() => link.tune()} />

@@ -67,6 +67,8 @@ pub struct Controls {
   /// The microphone is not wanted: it is closed, so that Android does not show it as in use. A
   /// pause by smart audio leaves it open, to notice when the sound comes back.
   pub microphone_closed: AtomicBool,
+  /// The microphone is to be opened without the echo canceller.
+  pub microphone_raw: AtomicBool,
   /// The microphone has given nothing but zeros for a while, as a silenced recording does.
   pub microphone_silent: AtomicBool,
   /// What the devices add, as Android last reported it, in microseconds.

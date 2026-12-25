@@ -12,9 +12,9 @@ export const status = () => invoke('status');
 export const media = (action) => invoke('media', { action });
 export const cover = (art) => invoke('cover', { art });
 export const announce = () => invoke('announce');
-export const setTuning = (profile, echoCancel, exclusive) => invoke('set_tuning', { profile, echoCancel, exclusive });
-export const setAudio = (microphone, speaker, microphoneGain, speakerGain, record) =>
-  invoke('set_audio', { microphone, speaker, microphoneGain, speakerGain, record });
+export const setTuning = (profile, exclusive) => invoke('set_tuning', { profile, exclusive });
+export const setAudio = (microphone, speaker, microphoneGain, speakerGain, record, echoCancel) =>
+  invoke('set_audio', { microphone, speaker, microphoneGain, speakerGain, record, echoCancel });
 
 // The desktop app's own.
 export const hostUrl = () => invoke('host_url');

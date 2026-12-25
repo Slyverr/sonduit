@@ -131,6 +131,7 @@
   onsonduit:pairlink={openPairLink}
   onsonduit:quickconnect={quickConnect}
   onsonduit:smartaudio={(event) => link.heard(event.detail)}
+  onsonduit:headset={(event) => link.headsetChanged(event.detail)}
   onsonduit:audioevent={(event) => link.audioEvent(event.detail)}
 />
 
