@@ -4,12 +4,13 @@
 #![allow(dead_code)]
 
 use std::net::SocketAddr;
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicBool, AtomicU8};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use bytes::Bytes;
 use sonduit::addresses::Interface;
+use sonduit::audio::MicPacket;
 use sonduit::media::MediaLink;
 use sonduit::security::{SecurityStore, TrustedPeer};
 use sonduit::stats::LinkHub;
@@ -25,12 +26,14 @@ pub const SOON: Duration = Duration::from_secs(1);
 
 pub struct Host {
   pub addr: SocketAddr,
-  pub mic: mpsc::Receiver<Bytes>,
+  pub mic: mpsc::Receiver<MicPacket>,
   /// What the host knows of the phones' links.
   pub stats: Arc<LinkHub>,
   /// The latency profile the host was told of, as a byte.
   pub mic_profile: Arc<AtomicU8>,
   pub speaker: broadcast::Sender<Bytes>,
+  /// Whether the host says that some phone is there to hear it.
+  pub listening: Arc<AtomicBool>,
   pub disconnect: broadcast::Sender<String>,
   pub id: String,
   /// What the host's media players are doing.
@@ -68,6 +71,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
     stats: server.stats,
     mic_profile: server.mic_profile,
     speaker: server.speaker,
+    listening: server.listening,
     disconnect: server.disconnect,
     playing: server.playing,
     pressed: server.pressed,
@@ -82,10 +86,11 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
 
 struct Server {
   addr: SocketAddr,
-  mic: mpsc::Receiver<Bytes>,
+  mic: mpsc::Receiver<MicPacket>,
   stats: Arc<LinkHub>,
   mic_profile: Arc<AtomicU8>,
   speaker: broadcast::Sender<Bytes>,
+  listening: Arc<AtomicBool>,
   disconnect: broadcast::Sender<String>,
   playing: watch::Sender<Option<NowPlaying>>,
   pressed: mpsc::Receiver<MediaAction>,
@@ -99,6 +104,7 @@ async fn serve(
 ) -> Server {
   let (mic_tx, mic) = mpsc::channel(32);
   let mic_profile = Arc::default();
+  let listening = Arc::default();
   let stats = LinkHub::new(Arc::default());
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
@@ -114,6 +120,7 @@ async fn serve(
       mic_tx,
       mic_profile: Arc::clone(&mic_profile),
       speaker_tx: speaker.clone(),
+      listening: Arc::clone(&listening),
       disconnect: disconnect_rx,
       media: MediaLink { now, actions },
       interfaces: watch::channel(interfaces).1,
@@ -129,6 +136,7 @@ async fn serve(
     stats,
     mic_profile,
     speaker,
+    listening,
     disconnect,
     playing,
     pressed,
@@ -179,6 +187,7 @@ impl Host {
     (self.mic, self.speaker) = (server.mic, server.speaker);
     (self.stats, self.mic_profile) = (server.stats, server.mic_profile);
     (self.disconnect, self.server) = (server.disconnect, server.task);
+    self.listening = server.listening;
     (self.playing, self.pressed) = (server.playing, server.pressed);
   }
 
@@ -193,6 +202,7 @@ impl Host {
       .await
       .expect("mic audio")
       .unwrap()
+      .1
       .to_vec()
   }
 }

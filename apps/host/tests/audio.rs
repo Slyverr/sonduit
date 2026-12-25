@@ -3,6 +3,7 @@
 mod common;
 
 use std::net::UdpSocket;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -123,4 +124,31 @@ async fn strangers_get_no_answer_and_a_forgotten_phone_is_cut_off() {
   tokio::time::sleep(QUIET).await;
   sock.send(&mic_frame(&session, 2, &[2, 0])).unwrap();
   assert!(nothing_heard(&mut host).await);
+}
+
+/// The computer's sound is only captured for somebody.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_host_knows_whether_a_phone_listens() {
+  let mut host = host().await;
+  let listening = |host: &Host| host.listening.load(Ordering::Relaxed);
+  assert!(!listening(&host));
+
+  let (sock, session) = connect(&host);
+  sock.send(&mic_frame(&session, 1, &[1, 0])).unwrap();
+  host.heard().await;
+  assert!(settles(|| listening(&host)).await);
+
+  host.disconnect.send(host.id.clone()).unwrap();
+  assert!(settles(|| !listening(&host)).await);
+}
+
+/// Whether `true_now` becomes true soon.
+async fn settles(true_now: impl Fn() -> bool) -> bool {
+  timeout(SOON, async {
+    while !true_now() {
+      tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+  })
+  .await
+  .is_ok()
 }

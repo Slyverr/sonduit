@@ -36,7 +36,7 @@ async fn speak(host: &mut Host, microphone: &mut Microphone, level: i16) {
   loop {
     microphone.write(&[level; PACKET]);
     let heard = tokio::time::timeout(Duration::from_millis(50), host.mic.recv()).await;
-    if let Ok(Some(audio)) = heard
+    if let Ok(Some((_, audio))) = heard
       && audio == level.to_le_bytes().repeat(PACKET)
     {
       return;
@@ -121,6 +121,7 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
       disconnect: broadcast::channel(1).0,
       stats: LinkHub::new(Default::default()),
       covers: Arc::clone(&covers),
+      setup: Arc::default(),
     },
     Vec::new(),
     std::future::pending(),
@@ -311,6 +312,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
       mic_tx: tokio::sync::mpsc::channel(1).0,
       mic_profile: Arc::default(),
       speaker_tx: broadcast::channel(1).0,
+      listening: Arc::default(),
       disconnect: broadcast::channel(1).1,
       media: MediaLink {
         now: watch::channel(None).1,
@@ -327,6 +329,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
       disconnect: broadcast::channel(1).0,
       stats: Arc::clone(&stats),
       covers: Arc::default(),
+      setup: Arc::default(),
     },
     Vec::new(),
     std::future::pending(),

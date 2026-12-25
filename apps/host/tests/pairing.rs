@@ -25,6 +25,7 @@ async fn host() -> (Client, broadcast::Receiver<String>, SocketAddr) {
     disconnect,
     stats: LinkHub::new(Default::default()),
     covers: Arc::default(),
+    setup: Arc::default(),
   };
   tokio::spawn(server::serve(
     listener,

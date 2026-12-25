@@ -6,6 +6,7 @@ pub mod guard;
 mod pairing;
 
 use std::net::SocketAddr;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use axum::extract::{ConnectInfo, FromRequestParts, Path as UrlPath, State};
@@ -19,6 +20,7 @@ use sonduit_link::protocol::pairing::{EXCHANGE_PATH, FINISH_PATH, PLAIN_PATH};
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 
+use crate::audio::Setup;
 use crate::media::covers::Covers;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
@@ -34,6 +36,8 @@ pub struct Context {
   pub stats: Arc<LinkHub>,
   /// The current track's cover, sealed for phones.
   pub covers: Arc<Covers>,
+  /// What stands in the way of the sound.
+  pub setup: Arc<Setup>,
 }
 
 impl Context {
@@ -94,6 +98,10 @@ async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
     name: context.name.clone(),
     device_id: context.store().device_id(),
     version: env!("CARGO_PKG_VERSION").to_string(),
+    setup: api::Setup {
+      no_cable: context.setup.no_cable.load(Ordering::Relaxed),
+      cable_is_output: context.setup.cable_is_output.load(Ordering::Relaxed),
+    },
   })
 }
 

@@ -207,7 +207,7 @@ impl Call {
   }
 
   fn hear(&mut self) {
-    while let Ok(audio) = self.host.mic.try_recv() {
+    while let Ok((_, audio)) = self.host.mic.try_recv() {
       let level = i16::from_le_bytes([audio[0], audio[1]]);
       self.mic.push((Instant::now(), level));
     }

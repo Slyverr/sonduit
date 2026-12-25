@@ -1,9 +1,9 @@
-//! Settings for the UDP socket that carries the audio, on either end.
+//! Linux and Android.
 
-use std::os::fd::{AsRawFd, RawFd};
+use std::net::UdpSocket;
+use std::os::fd::AsRawFd;
 use std::time::Duration;
 
-/// Voice priority and roomier buffers. A system that refuses them still carries the audio.
 pub fn tune(sock: &impl AsRawFd) {
   const IPPROTO_IP: i32 = 0;
   const IP_TOS: i32 = 1;
@@ -29,9 +29,7 @@ pub fn tune(sock: &impl AsRawFd) {
   }
 }
 
-/// Waits up to `timeout` for any of `socks` to have a datagram or an error to report, and sets
-/// `ready` to the positions of those that do.
-pub fn wait(socks: &[RawFd], timeout: Duration, ready: &mut Vec<usize>) {
+pub fn wait(socks: &[&UdpSocket], timeout: Duration, ready: &mut Vec<usize>) {
   const POLLIN: i16 = 1;
   #[repr(C)]
   struct PollFd {
@@ -48,8 +46,8 @@ pub fn wait(socks: &[RawFd], timeout: Duration, ready: &mut Vec<usize>) {
   }
   let mut fds: Vec<_> = socks
     .iter()
-    .map(|&fd| PollFd {
-      fd,
+    .map(|sock| PollFd {
+      fd: sock.as_raw_fd(),
       events: POLLIN,
       revents: 0,
     })

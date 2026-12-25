@@ -1,3 +1,6 @@
+//! What `ip` prints, which only Linux has.
+#![cfg(target_os = "linux")]
+
 use sonduit::addresses::{Interface, interfaces, offered, over_usb, parse};
 use sonduit_link::protocol::addresses::MAX_ADDRESSES;
 

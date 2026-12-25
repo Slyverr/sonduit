@@ -2,7 +2,6 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::io::{ErrorKind, Write};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread::{self, JoinHandle};
@@ -15,6 +14,8 @@ use sonduit_link::crypto::keys;
 use sonduit_link::crypto::session::Pairing;
 use sonduit_link::protocol::pairing::PairRequest;
 use x25519_dalek::{PublicKey, StaticSecret};
+
+use crate::system;
 
 /// Wrong PINs accepted before the pairing window closes.
 const MAX_PIN_ATTEMPTS: u8 = 5;
@@ -210,17 +211,9 @@ impl SecurityStore {
     Ok(store)
   }
 
-  /// `$XDG_CONFIG_HOME/sonduit/state.json`, or under `~/.config`.
+  /// `sonduit/state.json` in the user's configuration folder.
   pub fn default_path() -> Result<PathBuf, String> {
-    let set = |name| {
-      std::env::var_os(name)
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-    };
-    set("XDG_CONFIG_HOME")
-      .or_else(|| set("HOME").map(|home| home.join(".config")))
-      .map(|config| config.join("sonduit").join("state.json"))
-      .ok_or_else(|| "neither XDG_CONFIG_HOME nor HOME is set".to_string())
+    Ok(system::config_dir()?.join("sonduit").join("state.json"))
   }
 
   /// The state file's contents.
@@ -454,8 +447,8 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(parent)?;
   }
   let tmp = path.with_extension("tmp");
-  let mut options = std::fs::OpenOptions::new();
-  options.write(true).create(true).truncate(true).mode(0o600);
+  let mut options = system::private_file();
+  options.write(true).create(true).truncate(true);
   options.open(&tmp)?.write_all(bytes)?;
   std::fs::rename(&tmp, path)
 }

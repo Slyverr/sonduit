@@ -46,17 +46,43 @@ async fn a_track_the_player_returns_to_without_a_cover_keeps_its_own() {
   let covers = Covers::default();
 
   let first = covers
-    .of(&track("One", format!("file://{}", file.display())))
+    .of(&track("One", format!("file://{}", file.display())), None)
     .await;
   assert!(!first.is_empty());
   // Browsers delete the file when the track changes.
   fs::remove_dir_all(folder).unwrap();
   let web = "https://img.example/2".to_string();
-  assert_eq!(covers.of(&track("Two", web.clone())).await, web);
+  assert_eq!(covers.of(&track("Two", web.clone()), None).await, web);
 
-  assert_eq!(covers.of(&track("One", String::new())).await, first);
+  assert_eq!(covers.of(&track("One", String::new()), None).await, first);
   let reference = CoverRef::from_art(&first).expect("a reference");
   assert!(covers.sealed(&reference.token).is_some(), "still served");
   // A track never seen with a cover does not get another's.
-  assert_eq!(covers.of(&track("Three", String::new())).await, "");
+  assert_eq!(covers.of(&track("Three", String::new()), None).await, "");
+}
+
+#[tokio::test]
+async fn a_picture_from_the_system_is_offered_sealed() {
+  let track = NowPlaying {
+    playing: true,
+    title: "One".into(),
+    artist: "Artist".into(),
+    player: "player".into(),
+    art: String::new(),
+  };
+  let picture = b"\xff\xd8\xff a cover".to_vec();
+  let covers = Covers::default();
+
+  let art = covers.of(&track, Some(picture.clone())).await;
+  let reference = CoverRef::from_art(&art).expect("a reference");
+  let sealed = covers.sealed(&reference.token).expect("the current cover");
+  assert_eq!(reference.open(&sealed), Some(picture.clone()));
+  // Asked every second: the same picture keeps its reference.
+  assert_eq!(covers.of(&track, Some(picture)).await, art);
+
+  let other = NowPlaying {
+    title: "Two".into(),
+    ..track
+  };
+  assert_eq!(covers.of(&other, Some(b"not a picture".to_vec())).await, "");
 }

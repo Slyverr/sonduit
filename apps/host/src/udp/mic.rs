@@ -11,7 +11,7 @@ use sonduit_tune::Profile;
 use tokio::sync::mpsc;
 
 use super::reorder::ReorderQueue;
-use crate::audio::pcm;
+use crate::audio::{MicPacket, pcm};
 use crate::stats::LinkHub;
 
 /// How long the phone that holds the virtual mic may be silent before another one takes it.
@@ -22,7 +22,7 @@ const SETTLING: Duration = Duration::from_millis(100);
 const SETTLING_DEPTH: usize = 8;
 
 pub(super) struct Mic {
-  tx: mpsc::Sender<Bytes>,
+  tx: mpsc::Sender<MicPacket>,
   profile: Arc<AtomicU8>,
   queues: HashMap<[u8; 8], ReorderQueue>,
   /// The phones that changed path lately, and until when that counts.
@@ -31,7 +31,7 @@ pub(super) struct Mic {
 }
 
 impl Mic {
-  pub fn new(tx: mpsc::Sender<Bytes>, profile: Arc<AtomicU8>) -> Self {
+  pub fn new(tx: mpsc::Sender<MicPacket>, profile: Arc<AtomicU8>) -> Self {
     Self {
       tx,
       profile,
@@ -83,7 +83,7 @@ impl Mic {
     let tx = &self.tx;
     // A full queue means the audio side has stalled: dropping is the only thing that helps.
     let mut deliver = |ordered| {
-      let _ = tx.try_send(ordered);
+      let _ = tx.try_send((Instant::now(), ordered));
     };
     if self
       .settling

@@ -3,7 +3,6 @@
 use std::fs;
 use std::io::{self, Write};
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -281,12 +280,11 @@ impl PairedHosts {
       }
       // Written aside and renamed, so a crash leaves the old list or the new one.
       let partial = path.with_extension("partial");
-      let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(&partial)?;
+      let mut options = fs::OpenOptions::new();
+      options.write(true).create(true).truncate(true);
+      #[cfg(unix)]
+      std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+      let mut file = options.open(&partial)?;
       file.write_all(&serde_json::to_vec_pretty(self)?)?;
       file.sync_all()?;
       fs::rename(&partial, path)
