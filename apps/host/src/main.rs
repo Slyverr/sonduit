@@ -78,6 +78,7 @@ async fn main() {
       tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| "sonduit=info".into()),
     )
+    .with_ansi(sonduit::system::colors())
     .init();
 
   let cli = Cli::parse();
