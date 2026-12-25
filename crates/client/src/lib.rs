@@ -20,7 +20,7 @@ use sonduit_link::crypto::session::Pairing;
 pub use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::media::encode_action;
 pub use sonduit_link::protocol::media::{MediaAction, MediaState, NowPlaying};
-use sonduit_link::protocol::packet::SAMPLE_RATE;
+use sonduit_link::protocol::packet::{self, SAMPLE_RATE};
 pub use sonduit_link::quality::budget::Budget;
 pub use sonduit_tune::Profile;
 
@@ -154,6 +154,24 @@ impl Client {
   }
 }
 
+impl Client {
+  /// Tells the computer that this phone is leaving, so it need not wait to notice.
+  fn say_goodbye(&self) {
+    let Some(connection) = self.shared.connection() else {
+      return;
+    };
+
+    // Sent a few times, as nothing answers it.
+    let mut frame = Vec::new();
+    for _ in 0..3 {
+      connection
+        .session
+        .seal_ctrl(&[packet::DISCONNECT], &mut frame);
+      let _ = connection.socket.send(&frame);
+    }
+  }
+}
+
 impl Drop for Client {
   fn drop(&mut self) {
     self.shared.running.store(false, Ordering::Release);
@@ -161,6 +179,8 @@ impl Drop for Client {
     for worker in self.workers.drain(..) {
       let _ = worker.join();
     }
+
+    self.say_goodbye();
   }
 }
 

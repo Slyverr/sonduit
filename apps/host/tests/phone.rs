@@ -178,6 +178,26 @@ async fn a_phone_pairs_over_http_and_is_remembered() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_phone_that_leaves_is_no_longer_shown() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 1000).await;
+  assert_eq!(host.shown(), 1);
+
+  // Changing how the audio devices are opened starts the next link before the last one ends.
+  let (second, mut microphone, _speaker) = start(&host);
+  speak(&mut host, &mut microphone, 2000).await;
+  drop(client);
+  tokio::time::sleep(Duration::from_millis(300)).await;
+  assert_eq!(host.shown(), 1, "the new link is still up");
+
+  drop(second);
+  tokio::time::sleep(Duration::from_millis(300)).await;
+  assert_eq!(host.shown(), 0);
+  assert!(host.stats.online(&host.id), "its app is still open");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_computer_can_disconnect_a_phone_for_good() {
   let mut host = host().await;
   let (client, mut microphone, _speaker) = start(&host);
