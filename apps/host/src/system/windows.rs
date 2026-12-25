@@ -3,7 +3,12 @@
 use std::fs::OpenOptions;
 use std::path::PathBuf;
 
-use super::set;
+use windows::Win32::System::Console::{
+  CONSOLE_MODE, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode, GetStdHandle,
+  STD_OUTPUT_HANDLE, SetConsoleMode,
+};
+
+use super::{colors_wanted, set};
 
 /// `%APPDATA%`, the user's own folder.
 pub fn config_dir() -> Result<PathBuf, String> {
@@ -25,6 +30,20 @@ pub fn path_from_bytes(bytes: Vec<u8>) -> PathBuf {
 /// The computer's name, when it has one.
 pub fn hostname() -> Option<String> {
   set("COMPUTERNAME")?.into_os_string().into_string().ok()
+}
+
+/// Whether to print in color. The console shows the codes for it as text until it is asked not to,
+/// and output that goes to a file is no console.
+pub fn colors() -> bool {
+  let mut mode = CONSOLE_MODE::default();
+  // Safety: plain calls on this program's own output, with a place for the mode that outlives them.
+  colors_wanted()
+    && unsafe {
+      GetStdHandle(STD_OUTPUT_HANDLE).is_ok_and(|output| {
+        GetConsoleMode(output, &mut mode).is_ok()
+          && SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING).is_ok()
+      })
+    }
 }
 
 /// Resolves on Ctrl-C or Ctrl-Break, and when the console closes or the user logs off.

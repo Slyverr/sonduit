@@ -6,7 +6,7 @@ use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 
-use super::set;
+use super::{colors_wanted, set};
 
 /// `$XDG_CONFIG_HOME`, or `~/.config`.
 pub fn config_dir() -> Result<PathBuf, String> {
@@ -31,6 +31,11 @@ pub fn path_from_bytes(bytes: Vec<u8>) -> PathBuf {
 pub fn hostname() -> Option<String> {
   let name = std::fs::read_to_string("/etc/hostname").ok()?;
   Some(name.trim().to_string()).filter(|name| !name.is_empty())
+}
+
+/// Whether to print in color.
+pub fn colors() -> bool {
+  colors_wanted()
 }
 
 /// Resolves on Ctrl-C or on SIGTERM, which is what `kill` and systemd send.

@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - On Windows, the phone's mic always goes into **CABLE Input**, not sometimes into the cable's 16-channel output. The app
   now also warns when that one is the computer's output, since phones could then hear their own mic.
+- On Windows, `sonduit serve` no longer prints color codes as text in the console.
 
 ## [0.8.0] - 2026-12-25
 
