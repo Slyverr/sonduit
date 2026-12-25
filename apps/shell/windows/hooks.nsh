@@ -24,6 +24,10 @@
   Pop $0
 !macroend
 
+!macro NSIS_HOOK_PREFINISHPAGE
+  !include "${TAURIDIR}/windows/cable.nsh"
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro StopHost
   !insertmacro RemoveFirewallRule
