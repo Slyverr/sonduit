@@ -58,8 +58,7 @@ pub async fn host() -> Host {
 pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
   let (phone_secret, public) = keys::generate();
   let mut store = SecurityStore::in_memory();
-  let pin = store.open_pairing(Duration::from_secs(60));
-  let id = store.pair(&pin, "Phone", &hex::encode(public)).unwrap().id;
+  let id = store.trust("Phone", public).unwrap().id;
   let host_public = keys::from_hex(&store.public_key_hex()).unwrap();
   let security = Arc::new(RwLock::new(store));
   let server = serve(0, Arc::clone(&security), interfaces.clone()).await;

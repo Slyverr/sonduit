@@ -8,11 +8,15 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use sonduit_link::crypto::cover::{COVER_PATH, CoverRef};
+use sonduit_link::crypto::exchange::PhoneExchange;
 use sonduit_link::crypto::keys;
 use sonduit_link::crypto::session::Pairing;
 use sonduit_link::protocol::addresses::HostAddress;
 use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
-use sonduit_link::protocol::pairing::{ApiError, DEFAULT_PORT, PAIR_PATH, PairRequest, Paired};
+use sonduit_link::protocol::pairing::{
+  Answer, ApiError, DEFAULT_PORT, EXCHANGE_PATH, FINISH_PATH, Greeting, PairRequest, Paired,
+  SealedReply, SealedRequest,
+};
 
 use super::{Route, http, presence, route};
 use crate::{Client, Microphone, Speaker};
@@ -35,6 +39,9 @@ pub struct PairedHost {
 impl PairedHost {
   /// Pairs with the host at `address` using the PIN it shows. `phone` is the name it will list.
   /// With `expected_key`, as from a scanned code, a computer with another key is refused.
+  ///
+  /// The PIN itself is never sent. There is no falling back to doing so for an older computer:
+  /// anyone on the network could then pretend to be one.
   pub fn pair(
     address: &str,
     pin: &str,
@@ -44,20 +51,43 @@ impl PairedHost {
     let address = address.trim();
     let server = resolve(address)?;
     let (secret, public) = keys::generate();
-    let request = PairRequest {
-      name: phone.trim().to_string(),
-      pin: pin.trim().to_string(),
-      public_key: hex::encode(public),
+    let exchange = PhoneExchange::start(pin.trim());
+    let greeting = Greeting {
+      message: hex::encode(exchange.message()),
     };
-    let paired: Paired = post(server, address, PAIR_PATH, &request)?;
-    keys::from_hex(&paired.public_key).ok_or("the computer sent an unusable key")?;
-    if expected_key.is_some_and(|key| !key.eq_ignore_ascii_case(&paired.public_key)) {
+    let answer: Answer = post(server, address, EXCHANGE_PATH, &greeting)?;
+    if expected_key.is_some_and(|key| !key.eq_ignore_ascii_case(&answer.public_key)) {
       return Err("this is not the computer the code came from".to_string());
     }
+
+    let host = keys::from_hex(&answer.public_key).ok_or("the computer sent an unusable key")?;
+    // Refused now rather than at every connection.
+    Pairing::for_phone(secret, host).ok_or("the computer sent an unusable key")?;
+    let request = PairRequest {
+      name: phone.trim().to_string(),
+      public_key: hex::encode(public),
+    };
+    let request = serde_json::to_vec(&request).map_err(|e| e.to_string())?;
+    let (sealed, awaited) = hex::decode(&answer.message)
+      .ok()
+      .and_then(|message| exchange.request(&message, &host, &request))
+      .ok_or("that address is not a Sonduit host")?;
+    let request = SealedRequest {
+      exchange: answer.exchange,
+      sealed: hex::encode(sealed),
+    };
+    let reply: SealedReply = post(server, address, FINISH_PATH, &request)?;
+
+    // Only the computer that shows the PIN can have made a reply that opens.
+    let paired: Paired = hex::decode(&reply.sealed)
+      .ok()
+      .and_then(|sealed| awaited.open(&sealed))
+      .and_then(|paired| serde_json::from_slice(&paired).ok())
+      .ok_or("the computer could not prove it knows the PIN")?;
     Ok(Self {
       name: paired.host_name,
       address: address.to_string(),
-      host_key: paired.public_key,
+      host_key: hex::encode(host),
       secret_key: hex::encode(secret),
       addresses: Vec::new(),
     })
@@ -290,7 +320,7 @@ fn host_header(address: &str) -> String {
   }
 }
 
-/// One JSON request, which is all pairing needs.
+/// One JSON request. Pairing takes two.
 fn post<T: serde::de::DeserializeOwned>(
   server: SocketAddr,
   host: &str,
@@ -300,6 +330,9 @@ fn post<T: serde::de::DeserializeOwned>(
   let body = serde_json::to_string(body).map_err(|e| e.to_string())?;
   let answer = http::post(server, &host_header(host), path, &body)
     .map_err(|e| format!("cannot reach the computer at {server}: {e}"))?;
+  if answer.status == 404 {
+    return Err("update Sonduit on the computer, then pair again".to_string());
+  }
   if answer.status != 200 {
     return Err(match serde_json::from_slice::<ApiError>(&answer.body) {
       Ok(refused) => refused.error,

@@ -9,8 +9,13 @@ the address and PIN in the phone app.
 A phone can pair with several computers and uses one at a time: choose it under **Devices**. A computer
 can have several phones connected; its microphone follows one of them until that one goes quiet.
 
-Pairing itself is not encrypted, so pair on a network you trust. Scanning the code also checks that
-you reached the right computer. Audio after that is encrypted.
+The PIN is never sent. Both sides prove to each other that they know it, and what they exchange is
+encrypted, so nobody else on the network can read it or take the place of either one. Scanning the code
+also checks the computer's own key. Pairing needs 0.7.1 or newer on both sides; phones paired before keep
+working.
+
+Before 0.7.1 the PIN was sent unencrypted. If you paired on a network you do not trust, forget the phone
+on the computer and pair it again.
 
 ## USB tethering
 
