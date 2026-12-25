@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Auto** theme, now the default: the app follows the system's light or dark theme, also when it changes while the
   app is open. A theme you already picked stays.
 
+### Fixed
+
+- The cover on the phone no longer disappears when a browser returns to an earlier video without naming its cover.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

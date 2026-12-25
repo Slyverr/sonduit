@@ -2,6 +2,7 @@ use std::fs;
 
 use sonduit::media::covers::Covers;
 use sonduit_link::crypto::cover::CoverRef;
+use sonduit_link::protocol::media::NowPlaying;
 
 #[tokio::test]
 async fn a_local_picture_is_offered_sealed_and_nothing_else_is() {
@@ -27,4 +28,35 @@ async fn a_local_picture_is_offered_sealed_and_nothing_else_is() {
   let web = "https://img.example/1".to_string();
   assert_eq!(covers.publish(web.clone()).await, web);
   fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
+async fn a_track_the_player_returns_to_without_a_cover_keeps_its_own() {
+  let folder = std::env::temp_dir().join(format!("sonduit-returning-{}", std::process::id()));
+  fs::create_dir_all(&folder).unwrap();
+  let file = folder.join("1.png");
+  fs::write(&file, b"\x89PNG\r\n\x1a\nfirst").unwrap();
+  let track = |title: &str, art: String| NowPlaying {
+    playing: true,
+    title: title.into(),
+    artist: "Artist".into(),
+    player: "firefox".into(),
+    art,
+  };
+  let covers = Covers::default();
+
+  let first = covers
+    .of(&track("One", format!("file://{}", file.display())))
+    .await;
+  assert!(!first.is_empty());
+  // Browsers delete the file when the track changes.
+  fs::remove_dir_all(folder).unwrap();
+  let web = "https://img.example/2".to_string();
+  assert_eq!(covers.of(&track("Two", web.clone())).await, web);
+
+  assert_eq!(covers.of(&track("One", String::new())).await, first);
+  let reference = CoverRef::from_art(&first).expect("a reference");
+  assert!(covers.sealed(&reference.token).is_some(), "still served");
+  // A track never seen with a cover does not get another's.
+  assert_eq!(covers.of(&track("Three", String::new())).await, "");
 }

@@ -61,7 +61,7 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
       }
       let track = match found {
         Some((_, mut track)) => {
-          track.art = covers.publish(track.art).await;
+          track.art = covers.of(&track).await;
           Some(track)
         }
         None => None,
