@@ -6,6 +6,7 @@ pub mod pcm;
 mod pipewire;
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicU8;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -38,6 +39,8 @@ pub struct AudioConfig {
 pub struct AudioBridge {
   /// Phone mic into the virtual mic.
   pub mic_tx: mpsc::Sender<Bytes>,
+  /// The profile of the phone whose mic it is, as a byte.
+  pub mic_profile: Arc<AtomicU8>,
   /// Desktop sound, for the phones.
   pub speaker_tx: broadcast::Sender<Bytes>,
   pub mic_stats: Arc<MicStats>,
@@ -56,6 +59,7 @@ impl AudioBridge {
     let (speaker_tx, _) = broadcast::channel(32);
     let mut bridge = Self {
       mic_tx,
+      mic_profile: Arc::default(),
       speaker_tx,
       mic_stats: Arc::new(MicStats::new(SAMPLE_RATE, QUANTUM, 0)),
       nodes: Vec::new(),
@@ -90,6 +94,7 @@ impl AudioBridge {
         capture_target: cfg.virtual_speaker.then(|| SPEAKER_SINK.to_string()),
       },
       mic_rx,
+      Arc::clone(&self.mic_profile),
       self.speaker_tx.clone(),
       Arc::clone(&self.mic_stats),
     )?;
@@ -113,6 +118,7 @@ impl AudioBridge {
     tokio::spawn(async move { while mic_rx.recv().await.is_some() {} });
     Self {
       mic_tx,
+      mic_profile: Arc::default(),
       speaker_tx,
       mic_stats: Arc::new(MicStats::default()),
       nodes: Vec::new(),

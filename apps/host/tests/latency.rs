@@ -6,14 +6,14 @@ use sonduit_link::protocol::wire::LinkReport;
 #[test]
 fn profiles_trade_delay_for_steadiness() {
   let measured = 720;
-  let (low, low_limit) = Profile::LowLatency.speaker_buffer(measured);
-  let (auto, auto_limit) = Profile::Auto.speaker_buffer(measured);
-  let (stable, stable_limit) = Profile::Stable.speaker_buffer(measured);
+  let (low, low_limit) = Profile::LowLatency.speaker_buffer(measured, measured);
+  let (auto, auto_limit) = Profile::Auto.speaker_buffer(measured, measured);
+  let (stable, stable_limit) = Profile::Stable.speaker_buffer(measured, measured);
   assert!(low < auto && auto < stable);
   assert!(low_limit < auto_limit && auto_limit < stable_limit);
   assert!(Profile::LowLatency.packet() < Profile::Stable.packet());
   // A network that needs more than the floor still gets it.
-  assert_eq!(Profile::Stable.speaker_buffer(4000).0, 4000);
+  assert_eq!(Profile::Stable.speaker_buffer(4000, 4000).0, 4000);
 }
 
 #[test]

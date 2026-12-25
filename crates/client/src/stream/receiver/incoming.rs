@@ -56,8 +56,7 @@ impl Incoming {
   /// The stream comes over another path now, which needs at least `floor` samples queued.
   pub fn moved(&mut self, floor: usize, monitor: &mut Monitor) {
     self.tuner.interrupted(Instant::now(), floor);
-    let target = self.tuner.target();
-    self.shared.target.store(target, Ordering::Relaxed);
+    self.share_targets();
 
     self.release(true, monitor);
 
@@ -131,19 +130,24 @@ impl Incoming {
 
     self.newest = Some((seq, 0));
 
-    let target = self.tuner.on_packet(
-      Instant::now(),
-      pcm.len() / 2,
-      self.shared.underruns.load(Ordering::Relaxed),
-    );
-    self.shared.target.store(target, Ordering::Relaxed);
-
+    let mut queued = pcm.len() / 2;
     if lost_one && !previous.is_empty() {
       monitor.down.on_recovered(seq.wrapping_sub(1));
       self.queue(previous);
+      queued += previous.len() / 2;
     }
-
     self.queue(pcm);
+
+    let underruns = self.shared.underruns.load(Ordering::Relaxed);
+    self.tuner.on_packet(Instant::now(), queued, underruns);
+    self.share_targets();
+  }
+
+  fn share_targets(&self) {
+    let shared = &self.shared;
+
+    shared.target.store(self.tuner.target(), Ordering::Relaxed);
+    shared.worst.store(self.tuner.worst(), Ordering::Relaxed);
   }
 
   fn queue(&mut self, pcm: &[u8]) {

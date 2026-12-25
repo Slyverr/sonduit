@@ -3,7 +3,7 @@
 //! Both are driven by PipeWire's own graph clock: playback asks the jitter buffer for exactly the samples of
 //! the current cycle, so there is no pipe, pacer thread or second clock between them.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -12,6 +12,7 @@ use bytes::Bytes;
 use pipewire as pw;
 use pw::properties::properties;
 use pw::spa;
+use sonduit_tune::Profile;
 use tokio::sync::{broadcast, mpsc};
 use tracing::{info, warn};
 
@@ -61,6 +62,7 @@ struct Playback {
 struct Shared {
   cfg: StreamConfig,
   playback: Arc<Mutex<Playback>>,
+  mic_profile: Arc<AtomicU8>,
   speaker_tx: broadcast::Sender<Bytes>,
   stats: Arc<MicStats>,
 }
@@ -69,6 +71,7 @@ struct Shared {
 pub fn start(
   cfg: StreamConfig,
   mic_rx: mpsc::Receiver<Bytes>,
+  mic_profile: Arc<AtomicU8>,
   speaker_tx: broadcast::Sender<Bytes>,
   stats: Arc<MicStats>,
 ) -> Result<Streams, String> {
@@ -81,6 +84,7 @@ pub fn start(
   let shared = Shared {
     cfg,
     playback: Arc::new(Mutex::new(playback)),
+    mic_profile,
     speaker_tx,
     stats,
   };
@@ -182,6 +186,7 @@ fn connect_and_run(
   .map_err(|e| format!("playback stream: {e}"))?;
 
   let state = Arc::clone(&shared.playback);
+  let profile = Arc::clone(&shared.mic_profile);
   let stats = Arc::clone(&shared.stats);
   let rate = cfg.sample_rate.max(1) as u64;
   let quantum = cfg.quantum;
@@ -213,6 +218,7 @@ fn connect_and_run(
         frame,
         last_cycle,
       } = &mut *p;
+      jitter.set_profile(Profile::from_byte(profile.load(Ordering::Relaxed)));
       while let Ok(chunk) = rx.try_recv() {
         jitter.push_s16le(&chunk);
       }

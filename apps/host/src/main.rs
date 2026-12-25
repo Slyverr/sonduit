@@ -118,6 +118,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       security: Arc::clone(&security),
       stats: Arc::clone(&stats),
       mic_tx: bridge.mic_tx.clone(),
+      mic_profile: Arc::clone(&bridge.mic_profile),
       speaker_tx: bridge.speaker_tx.clone(),
       disconnect: disconnect_rx,
       media: media::watch(Arc::clone(&stats), Arc::clone(&covers)),

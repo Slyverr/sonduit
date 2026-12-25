@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 use std::time::Instant;
 
 use sonduit_link::crypto::session::{HELLO_LEN, ReplayWindow};
+use sonduit_tune::Profile;
 
 use super::{Connection, Server};
 
@@ -63,6 +64,7 @@ impl Server {
         confirmed: false,
         audio: false,
         redundant: false,
+        profile: Profile::default(),
         touched: Instant::now(),
       },
     );

@@ -25,6 +25,7 @@ use sonduit_link::protocol::media::decode_state;
 use sonduit_link::protocol::packet::{self, Direction, parse_audio};
 use sonduit_link::quality::fec::FecPolicy;
 use sonduit_link::socket;
+use sonduit_tune::Profile;
 
 use self::handshake::{Attempt, Probe};
 use self::incoming::Incoming;
@@ -71,6 +72,8 @@ pub(crate) struct Receiver {
 
   // How it is doing.
   kept_alive: Instant,
+  /// The profile the host was last told of.
+  told: Profile,
   pinged: Instant,
   monitor: Monitor,
   redundancy: FecPolicy,
@@ -125,6 +128,7 @@ impl Receiver {
       announcing: None,
 
       kept_alive: now,
+      told: Profile::default(),
       pinged: now,
       monitor: Monitor::new(),
       redundancy: FecPolicy::default(),

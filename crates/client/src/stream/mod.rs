@@ -8,5 +8,5 @@ pub(crate) mod receiver;
 pub(crate) mod sender;
 pub(crate) mod shared;
 
-pub use self::latency::{DeviceDelay, Profile, paths};
+pub use self::latency::{DeviceDelay, paths};
 pub use self::shared::Stats;

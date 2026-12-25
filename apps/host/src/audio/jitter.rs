@@ -1,19 +1,23 @@
 //! The jitter buffer between the phone's mic packets and the virtual mic.
 
-use sonduit_dsp::conceal::Concealer;
 use std::time::{Duration, Instant};
+
+use sonduit_dsp::conceal::Concealer;
+use sonduit_tune::{Lateness, Profile, eased};
 
 const JITTER_RING_CAP: usize = 16_384; // power-of-2 (~341ms @ 48kHz)
 const JITTER_RING_MASK: usize = JITTER_RING_CAP - 1;
 
 /// Seconds of playback before an underrun counts as feedback (the phone's mic is still starting up before that).
 const PENALTY_GRACE_SECS: u64 = 3;
+/// Kept on top of what the arrivals ask for.
+const MARGIN_MS: usize = 2;
 /// Longest pitch period the squeezer looks for (ms); sizes its scratch space.
 const MAX_PERIOD_MS: usize = 12;
 /// Parts of a second over which a backlog must last to count: packets arriving in a bunch are not one.
 const LASTING_PER_SECOND: usize = 10;
 
-/// Adaptive jitter buffer for the phone's mic: the target follows the measured jitter (RFC 3550),
+/// Adaptive jitter buffer for the phone's mic: the target covers how late packets usually come,
 /// a slow servo absorbs the drift between the two sound cards' clocks, a lasting backlog is worked off
 /// by dropping whole pitch periods, and a gap is covered by the last one.
 pub struct MicJitterBuffer {
@@ -24,6 +28,10 @@ pub struct MicJitterBuffer {
   max_prebuffer: usize,
   target_samples: usize,
   max_cap_samples: usize,
+  lateness: Lateness,
+  profile: Profile,
+  /// Samples that cover the lateness the profile does not spare.
+  covered: usize,
   /// Samples the output takes per read; the target never drops below it.
   block: usize,
   sample_rate: u32,
@@ -47,7 +55,7 @@ pub struct MicJitterBuffer {
   concealer: Concealer,
   needs_fade_in: bool,
   last_sample: i16,
-  // RFC 3550 arrival jitter estimator
+  // RFC 3550 arrival jitter, for display
   last_arrival: Option<Instant>,
   jitter_us: f64,
   // Silent PI clock-drift servo
@@ -63,7 +71,7 @@ impl MicJitterBuffer {
   pub fn new(sample_rate: u32) -> Self {
     let sr = sample_rate.max(8000) as usize;
     let min_prebuffer = ((sr * 6) / 1000).max(256); // 6 ms floor (USB / clean LAN)
-    let max_prebuffer = ((sr * 40) / 1000).max(1024); // 40 ms ceiling (spiky Wi-Fi)
+    let max_prebuffer = sr / 1000 * Profile::default().mic_most_ms();
     let initial_target = ((sr * 12) / 1000).clamp(min_prebuffer, max_prebuffer);
     let max_cap = (initial_target * 2 + (sr * 40) / 1000).min((sr * 120) / 1000);
     Self {
@@ -74,6 +82,9 @@ impl MicJitterBuffer {
       max_prebuffer,
       target_samples: initial_target,
       max_cap_samples: max_cap,
+      lateness: Lateness::new(Instant::now()),
+      profile: Profile::default(),
+      covered: initial_target,
       block: 0,
       sample_rate: sr as u32,
       started: false,
@@ -98,6 +109,12 @@ impl MicJitterBuffer {
       trims: 0,
       overflows: 0,
     }
+  }
+
+  /// How the phone wants delay traded against gaps.
+  pub fn set_profile(&mut self, profile: Profile) {
+    self.profile = profile;
+    self.max_prebuffer = self.sample_rate as usize / 1000 * profile.mic_most_ms();
   }
 
   /// Times the buffer ran dry while playing (each one re-buffers).
@@ -162,20 +179,22 @@ impl MicJitterBuffer {
       }
     }
 
-    // Update RFC 3550 inter-arrival jitter estimate when packet gap is reasonable (< 150ms).
+    let rate = f64::from(self.sample_rate);
+    let audio_us = samples as f64 * 1_000_000.0 / rate;
+    let second_ended = self.lateness.on_packet(now, audio_us);
+
+    // Each read takes a block at once, on top of what lateness drains.
+    let late_us = f64::from(self.lateness.covering_us(self.profile.spared()));
+    let late = (late_us * rate / 1_000_000.0) as usize;
+    let margin = self.sample_rate as usize / 1000 * MARGIN_MS;
+    self.covered = eased(self.covered, late + self.block + margin, second_ended);
+    self.retarget();
+
     if let Some(prev) = self.last_arrival {
       let actual_us = now.duration_since(prev).as_micros() as f64;
-      let expected_us = (samples as f64 * 1_000_000.0) / self.sample_rate as f64;
       if actual_us < 150_000.0 {
-        let d = (actual_us - expected_us).abs();
-        self.jitter_us = (self.jitter_us + (d - self.jitter_us) / 16.0).clamp(0.0, 25_000.0);
-        let jitter_samples = ((self.jitter_us * self.sample_rate as f64) / 1_000_000.0) as usize;
-        self.target_samples = (self.min_prebuffer + jitter_samples * 3 + self.penalty_samples)
-          .clamp(self.min_prebuffer, self.max_prebuffer)
-          .max(self.block);
-        // Room for a stall's backlog: it is worked off by squeezing, only a bigger one is cut.
-        self.max_cap_samples = (self.target_samples * 2 + (self.sample_rate as usize * 40) / 1000)
-          .min((self.sample_rate as usize * 120) / 1000);
+        let off = (actual_us - audio_us).abs();
+        self.jitter_us = (self.jitter_us + (off - self.jitter_us) / 16.0).clamp(0.0, 25_000.0);
       }
     }
     self.last_arrival = Some(now);
@@ -233,6 +252,17 @@ impl MicJitterBuffer {
       self.read_phase = 0.0;
       self.err_filt = 0.0;
     }
+  }
+
+  /// Sets the target from what lateness needs and what underruns have added.
+  fn retarget(&mut self) {
+    self.target_samples = (self.covered + self.penalty_samples)
+      .clamp(self.min_prebuffer, self.max_prebuffer)
+      .max(self.block);
+
+    // Room for a stall's backlog: it is worked off by squeezing, only a bigger one is cut.
+    let ms = self.sample_rate as usize / 1000;
+    self.max_cap_samples = (self.target_samples * 2 + 40 * ms).min(120 * ms);
   }
 
   /// Follows how little has been queued lately: what stays above the target is a real backlog.
@@ -393,7 +423,7 @@ impl MicJitterBuffer {
       self.low_before = 0;
       self.low_age = 0;
       if self.played_samples > self.sample_rate as u64 * PENALTY_GRACE_SECS {
-        let step = self.sample_rate as usize * 4 / 1000;
+        let step = self.sample_rate as usize / 1000 * self.profile.mic_penalty_ms();
         self.penalty_samples =
           (self.penalty_samples + step).min(self.sample_rate as usize * 20 / 1000);
         self.penalty_decay_at = None;
