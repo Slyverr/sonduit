@@ -36,10 +36,7 @@ pub fn run(
     wait_for_change();
     return Ok(());
   };
-  let is_cable = match devices.mic_output()? {
-    Some(cable) => cable.get_id()? == device.get_id()?,
-    None => false,
-  };
+  let is_cable = devices.carries_mic(&device)?;
   setup.cable_is_output.store(is_cable, Ordering::Relaxed);
   if is_cable {
     warn!(
