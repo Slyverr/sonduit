@@ -23,10 +23,8 @@ case $processor in
     ;;
 esac
 
-# Its logo, also for the web build that the app build runs.
-export SONDUIT_LOGO=src/assets/sonduit-logo-next.svg
-# What it calls itself: the minor release after the last one.
-export SONDUIT_VERSION="$(awk -F'"' '/"version":/ { split($4, v, "."); print v[1] "." v[2] + 1 ".0-next"; exit }' apps/web/package.json)"
+# Its logo and version, also for the web build that the app build runs.
+. scripts/next-version.sh
 # A quick build over the smallest, fastest one: a test is built again and again. Releases are not
 # built this way.
 export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_INCREMENTAL=true
