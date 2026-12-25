@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Less microphone delay in **Ultra-Low** while the phone's speaker is off or a headset with a microphone is plugged
   in: echo cancellation, and the noise reduction that comes with it, then steps aside. Auto and Stable keep it.
 - Switching echo cancellation no longer reconnects.
+- The "AAudio exclusive mode" switch is gone: it made no measurable difference.
 - "Sonduit Mic Bus" is no longer listed among the computer's outputs.
 - The computer shows at once when a phone disconnects, instead of after a few seconds.
 
@@ -24,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The virtual microphone comes back by itself when PipeWire is restarted.
 - The microphone works on a computer without any sound output, and the speaker joins in once there is one.
+- Changing a phone's settings on the computer no longer makes the sound wait for the disk.
+- The phone's **Connection** card keeps its height while its figures change.
 - A phone that has gone no longer stays in `/api/stats` with its last figures.
 
 ## [0.5.0] - 2026-12-24
