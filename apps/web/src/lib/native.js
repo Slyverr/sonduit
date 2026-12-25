@@ -27,7 +27,10 @@ export const takeQuickConnect = () => bridge()?.takeQuickConnect();
 /** While on, the app raises `sonduit:smartaudio` and `sonduit:audioevent` on the window. */
 export const watchAudio = (on) => bridge()?.watchAudio(on);
 
-/** From now on the app raises `sonduit:headset` with whether the phone plays into a headset. */
+/**
+ * From now on the app raises `sonduit:headset` with whether anything is attached to play into, whether
+ * it is a worn headset, and whether it is over Bluetooth.
+ */
 export const watchHeadset = () => bridge()?.watchHeadset();
 
 /** Keeps the status and navigation bar icons readable on the app's own theme. */

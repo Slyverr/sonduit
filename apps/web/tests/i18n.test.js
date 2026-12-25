@@ -23,6 +23,7 @@ const BUDGETS = [
   [/^background\.(mic|speaker|muted|end)$/, 9, 'notification button'],
   [/^nav\./, 12, 'tab label'],
   [/^live\.phone$/, 12, 'route endpoint'], // sits next to a host name in one line
+  [/^smart\.\w+Row$/, 26, 'reason in a channel row'],
   [/^smart\./, 60, 'status notice'],
   [/(Body|Desc)$/, 110, 'dialog body'], // a short paragraph
   [/(Hint)$/, 48, 'hint'],

@@ -4,7 +4,10 @@
 
 On the computer choose **Pair a phone** in the desktop app, or run `sonduit pair`. The PIN lasts 60
 seconds and closes after 5 wrong tries. Scan the desktop app's code with the phone's camera, or type
-the address and PIN in the phone app. A phone can pair with several computers.
+the address and PIN in the phone app.
+
+A phone can pair with several computers and uses one at a time: choose it under **Devices**. A computer
+can have several phones connected; its microphone follows one of them until that one goes quiet.
 
 Pairing itself is not encrypted, so pair on a network you trust. Scanning the code also checks that
 you reached the right computer. Audio after that is encrypted.
@@ -18,8 +21,8 @@ USB directly. The status line on both sides says **USB** or **Wi-Fi**.
 
 A link that is already running moves by itself, without connecting again. Plug in while on Wi-Fi and
 it moves to USB within a few seconds; pull the cable and it goes back to Wi-Fi after a break of about
-a fifth of a second (about a second if nothing was playing). A cable that keeps dropping is left alone for longer each time. This needs the
-phone and the computer on this version or newer, and Wi-Fi left on if it is to take over.
+a fifth of a second (about a second if nothing was playing). A cable that keeps dropping is left alone
+for longer each time. This needs 0.3.0 or newer on both, and Wi-Fi left on if it is to take over.
 
 The ports are the same, TCP 8765 and UDP 8767. A [firewall](install.md#firewall) that opens them only
 on some interfaces needs the tether's too. Its name (such as `enp48s0f4u1` or `usb0`) is in
@@ -34,9 +37,9 @@ sudo ufw allow in on <interface> to any port 8767 proto udp
 ## On the computer
 
 Choose **Sonduit Mic** as the microphone in the app you want to talk to. The desktop app sets, for
-each phone, whether it may use the microphone, the speaker and the media controls, and how loud each
-is. Closing the window leaves a tray icon; **Quit** stops the host the app started. **Start at
-login** keeps it ready.
+each phone, whether it may use the microphone, the speaker and the media controls, and how loud it
+is. These choices are kept for each phone until you forget it. Closing the window leaves a tray icon;
+**Quit** stops the host the app started. **Start at login** keeps it ready.
 
 ## On the phone
 
@@ -49,10 +52,22 @@ The **Audio** screen has:
 
 - **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi). A stall
   that happens once is a short gap in Auto; Stable waits longer so that it is not heard.
-- **Smart audio**: pauses for calls and other apps.
+- **Smart audio**: pauses for phone calls and other apps' sound. A call in an app gets the microphone, and the
+  computer's sound is lowered until it ends.
 - **Echo cancellation**: keeps the computer's sound and background noise out of the microphone, at the
   cost of a little delay. Ultra-Low does without it while the speaker is off or a headset with a
   microphone is plugged in, so the microphone then picks up more of the room.
+
+These choices belong to the phone and are the same for every computer it is paired with.
+
+**Settings** has the theme, the language, an update check and two switches: **Level meters**, which use
+some battery, and **Quick-connect notification**, which keeps a Connect button in the notification shade.
+
+### Bluetooth headphones
+
+Bluetooth adds delay of its own, often more than the rest of the way together, and an app cannot take
+it away. A Bluetooth sign next to **Speaker** says when it is in use. For less delay, use wired
+headphones, or connect the Bluetooth ones to the computer and use Sonduit for the microphone alone.
 
 ## Commands
 
@@ -63,8 +78,16 @@ The **Audio** screen has:
 | `sonduit devices` | List paired phones |
 | `sonduit forget <id>` | Stop trusting one |
 
-`serve` takes `--mic-name`, `--speaker-name`, `--virtual-speaker`, `--name` and `--allow-host`; see
-`sonduit serve --help`.
+`forget` takes the id that `devices` shows. The options of `serve`:
+
+| Option | Does |
+|---|---|
+| `--name <NAME>` | The name phones see, instead of the computer's own |
+| `--mic-name <NAME>` | The name of the microphone, instead of "Sonduit Mic" |
+| `--virtual-speaker` | Add a separate output and send only what is routed to it, instead of everything the computer plays |
+| `--speaker-name <NAME>` | The name of that output, instead of "Sonduit Speaker" |
+| `--allow-host <NAME>` | Another name the computer is reached by, such as a VPN's; can be repeated |
+| `--no-audio` | Run without creating audio devices, for testing |
 
 ### Another port
 

@@ -22,7 +22,8 @@ import org.json.JSONObject
  *  - speaker: another app plays media, a game, an alarm or a call: "pause". Navigation, the
  *    assistant or accessibility speech: "duck". Notification and touch sounds are ignored.
  *  - microphone: Android gave it to another app and silences ours: "pause".
- *  - calls (ringing, in a call, VoIP) pause both.
+ *  - a phone call, or ringing, pauses both. A call in an app gets the microphone, and lowers the
+ *    speaker: its player runs all through the call, and Android does not tell when it is silent.
  *  - unplugged headphones and a low battery are passed on as one-off events.
  *
  * It yields quickly and resumes slowly, so a change of track does not flap. Main thread only.
@@ -77,6 +78,8 @@ class SmartAudio(
 
   private var running = false
   private var inCall = false
+  private var inAppCall = false
+  private var othersListening = false
   private var othersPlaying = false
   private var othersSpeaking = false
   private var micSilenced = false
@@ -207,21 +210,28 @@ class SmartAudio(
     }
     micSilenced = mayBeOurs.any { it.isClientSilenced }
     micAlone = configs.size <= 1
+    othersListening = configs.any { it.clientAudioSource == MediaRecorder.AudioSource.VOICE_RECOGNITION }
   }
 
   private fun readMode() {
-    inCall = audio.mode != AudioManager.MODE_NORMAL
+    val mode = audio.mode
+    inAppCall = mode == AudioManager.MODE_IN_COMMUNICATION
+    inCall = mode != AudioManager.MODE_NORMAL && !inAppCall
   }
+
+  /** Voice assistants talk without telling Android of a call: they play and listen at once. */
+  private fun inConversation() = inAppCall || (othersPlaying && othersListening)
 
   private fun speakerDecision() = when {
     inCall -> Decision("pause", "call")
+    inConversation() -> Decision("duck", "call")
     othersPlaying -> Decision("pause", "media")
     othersSpeaking -> Decision("duck", "duck")
     else -> PLAY
   }
 
   private fun microphoneDecision() = when {
-    inCall -> Decision("pause", "call")
+    inCall || inConversation() -> Decision("pause", "call")
     // Silenced with nobody else recording: the privacy switch, or Android's own rules.
     micSilenced -> Decision("pause", if (micAlone) "blocked" else "recording")
     else -> PLAY

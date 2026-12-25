@@ -19,6 +19,8 @@
     scale = 0,
     meter = true,
     blocked = '', // why the channel cannot be used, shown instead of the route
+    paused = '', // why it carries no sound for now, shown there too; the switch keeps working
+    hint, // a small explanation, beside the switch
   } = $props();
 
   const on = $derived(enabled && !blocked);
@@ -34,8 +36,8 @@
         <IconTile icon={glyph} tone={on ? tone : 'muted'} />
         <div class="text-stack">
           <div class="t-title">{title}</div>
-          {#if blocked}
-            <div class="t-sub truncate text-warning">{blocked}</div>
+          {#if blocked || paused}
+            <div class="t-sub truncate text-warning">{blocked || paused}</div>
           {:else}
             <div class="t-sub route">
               <span class="truncate">{from}</span>
@@ -45,6 +47,8 @@
           {/if}
         </div>
       </div>
+
+      {@render hint?.()}
 
       {#if blocked}
         <Switch checked={false} disabled />
@@ -60,7 +64,7 @@
           <div class="vu-fill {barTone[tone]}" style:transform="scaleX({scale})"></div>
         </div>
         <span class="text-xs t-mono w-10 text-end {textTone[tone]}">
-          {on && connected ? `${Math.round(pct)}%` : ''}
+          {on && connected ? `${Math.round(pct)}%` : '\xa0'}
         </span>
       </div>
     {/if}

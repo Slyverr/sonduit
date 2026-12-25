@@ -7,6 +7,7 @@ import {
   needsEchoCancel,
   normalizeSmart,
   smartNotices,
+  smartReasons,
 } from '../src/lib/audio-policy.js';
 
 const user = { micEnabled: true, spkEnabled: true, micGain: 1.5, spkGain: 1 };
@@ -64,6 +65,20 @@ test("another app's silenced recording is not taken for ours", () => {
   // A call holds the microphone back whatever the capture hears.
   const call = smart({ mic: 'pause', micWhy: 'call' });
   expect(confirmSilence(call, false)).toEqual(call);
+});
+
+test('each channel has its own reason, also in a call', () => {
+  const on = { micEnabled: true, spkEnabled: true };
+  const call = smart({ spk: 'pause', spkWhy: 'call', mic: 'pause', micWhy: 'call' });
+  expect(smartReasons(SMART_IDLE, on)).toEqual({ speaker: '', mic: '' });
+  expect(smartReasons(call, on)).toEqual({ speaker: 'smart.spkCall', mic: 'smart.micCall' });
+  expect(smartReasons(call, { micEnabled: true, spkEnabled: false })).toEqual({ speaker: '', mic: 'smart.micCall' });
+});
+
+test('a call in an app lowers the speaker and says so', () => {
+  const on = { micEnabled: true, spkEnabled: true };
+  const call = smart({ spk: 'duck', spkWhy: 'call', mic: 'pause', micWhy: 'call' });
+  expect(smartReasons(call, on)).toEqual({ speaker: 'smart.spkCallDuck', mic: 'smart.micCall' });
 });
 
 describe('smartNotices', () => {

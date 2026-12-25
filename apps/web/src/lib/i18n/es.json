@@ -43,9 +43,12 @@
     "ms": "{v} ms",
     "askedHint": "El equipo pide conectarse",
     "blocked": "Bloqueado en el equipo",
+    "btTitle": "Bluetooth añade retraso",
+    "btBody": "Para reducirlo, usa auriculares con cable o conéctalos al equipo.",
     "noAnswerHint": "Sin respuesta · revise el cortafuegos",
     "devicesHint": "Audio del teléfono no disponible · reintentando",
-    "micPermissionHint": "Micrófono sin permiso en ajustes de Android"
+    "micPermissionHint": "Micrófono sin permiso en ajustes de Android",
+    "micPermissionRow": "Sin permiso de Android"
   },
   "devices": {
     "noDesktops": "Sin equipos vinculados",
@@ -184,6 +187,14 @@
     "micCall": "Micrófono en pausa · llamada en curso",
     "call": "En pausa durante tu llamada",
     "noisy": "Altavoz apagado · se desconectaron los auriculares",
-    "lowBattery": "Batería baja · la transmisión consume más energía"
+    "lowBattery": "Batería baja · la transmisión consume más energía",
+    "spkMediaRow": "En pausa · otra app suena",
+    "spkDuckRow": "Más bajo · otra app habla",
+    "spkCallDuck": "Altavoz bajado · llamada en curso",
+    "callDuckRow": "Bajado · llamada en curso",
+    "callRow": "En pausa · en llamada",
+    "micRecordingRow": "En pausa · micro en uso",
+    "micBlockedRow": "Bloqueado · privacidad",
+    "noisyRow": "Apagado · sin auriculares"
   }
 }

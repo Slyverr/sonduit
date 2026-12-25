@@ -25,6 +25,11 @@ that phone to see and control media.
 
 Choose **Stable** on the phone's Audio screen. A 5 GHz Wi-Fi network helps.
 
+## The sound comes late
+
+[Bluetooth headphones](usage.md#bluetooth-headphones) add the most delay. Without them, choose
+**Ultra-Low** on the phone's Audio screen or use [USB tethering](usage.md#usb-tethering).
+
 ## Starting again
 
 Pairings are in `~/.config/sonduit/state.json`. It holds a private key: do not share it. Deleting it

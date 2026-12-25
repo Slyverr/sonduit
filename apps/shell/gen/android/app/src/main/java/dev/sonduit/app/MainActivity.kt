@@ -68,7 +68,7 @@ class MainActivity : TauriActivity() {
       runOnUiThread { if (on) smartAudio().start() else smart?.stop() }
     }
 
-    /** Reports now, and on every change, whether the phone plays into a headset. */
+    /** Reports now, and on every change, whether the phone plays into a headset or over Bluetooth. */
     @JavascriptInterface
     fun watchHeadset() {
       runOnUiThread { headset().start() }
@@ -96,8 +96,8 @@ class MainActivity : TauriActivity() {
     onEvent = { dispatch("sonduit:audioevent", "'$it'") },
   ).also { smart = it }
 
-  private fun headset() = headset ?: Headset(applicationContext) {
-    dispatch("sonduit:headset", "$it")
+  private fun headset() = headset ?: Headset(applicationContext) { attached, worn, bluetooth ->
+    dispatch("sonduit:headset", "{ attached: $attached, worn: $worn, bluetooth: $bluetooth }")
   }.also { headset = it }
 
   /** Keeps a `sonduit://pair` link for the web screen to take. */

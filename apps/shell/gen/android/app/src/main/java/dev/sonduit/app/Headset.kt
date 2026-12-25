@@ -8,11 +8,11 @@ import android.os.Handler
 import android.os.Looper
 
 /**
- * Tells whether the phone plays into a headset, which its microphone cannot hear. Only what is
- * certainly worn counts: a plain headphone jack or Bluetooth music output may be a loudspeaker.
- * Main thread only.
+ * Tells what the phone plays into: `attached`, anything besides itself; `worn`, a headset its microphone cannot hear, and `bluetooth`,
+ * which adds delay. Only what is certainly worn counts: a plain headphone jack or Bluetooth music
+ * output may be a loudspeaker. Main thread only.
  */
-class Headset(context: Context, private val onChange: (Boolean) -> Unit) {
+class Headset(context: Context, private val onChange: (attached: Boolean, worn: Boolean, bluetooth: Boolean) -> Unit) {
   private val audio = context.getSystemService(AudioManager::class.java)
 
   private val devices = object : AudioDeviceCallback() {
@@ -30,22 +30,32 @@ class Headset(context: Context, private val onChange: (Boolean) -> Unit) {
   fun stop() = audio.unregisterAudioDeviceCallback(devices)
 
   private fun report() {
-    val attached = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type } - BUILT_IN
-    onChange(attached.isNotEmpty() && WORN.containsAll(attached))
+    val attached = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type } - IGNORED
+    fun only(kind: Set<Int>) = attached.isNotEmpty() && kind.containsAll(attached)
+
+    onChange(attached.isNotEmpty(), only(WORN), only(BLUETOOTH))
   }
 
   private companion object {
-    val BUILT_IN = setOf(
+    /** Built in, or for calls only. Some phones always list their FM radio. */
+    val IGNORED = setOf(
       AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
       AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE,
       AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
       AudioDeviceInfo.TYPE_TELEPHONY,
+      AudioDeviceInfo.TYPE_FM,
+      AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
     )
     val WORN = setOf(
       AudioDeviceInfo.TYPE_WIRED_HEADSET,
       AudioDeviceInfo.TYPE_USB_HEADSET,
       AudioDeviceInfo.TYPE_BLE_HEADSET,
       AudioDeviceInfo.TYPE_HEARING_AID,
+    )
+    val BLUETOOTH = setOf(
+      AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+      AudioDeviceInfo.TYPE_BLE_HEADSET,
+      AudioDeviceInfo.TYPE_BLE_SPEAKER,
     )
   }
 }
