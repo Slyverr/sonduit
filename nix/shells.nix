@@ -84,6 +84,7 @@
           cargo-tauri
           bun
           nsis
+          zip
           # Tauri's bundler looks for the Linux tray library also when bundling for Windows.
           pkg-config
           libayatana-appindicator
