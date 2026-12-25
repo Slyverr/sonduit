@@ -1,3 +1,6 @@
+// Without this, Windows opens a console window next to the app's own.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 fn main() {
   // WebKitGTK fails to draw on some Wayland compositors and with NVIDIA's buffers. Both settings
   // can still be overridden from the environment.

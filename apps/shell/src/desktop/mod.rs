@@ -2,15 +2,24 @@
 //! icon, and starting it again shows the window of the app already running. It starts the host
 //! when none is running, and quitting stops the one it started.
 
-mod autostart;
 mod host;
-mod instance;
 mod system;
 mod tray;
 
 use std::thread;
 
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+
+use self::system::{autostart, instance};
+
+/// What this copy of the app is called. `SONDUIT_VARIANT=Next` makes a build under development
+/// "Sonduit Next", which runs beside the installed one.
+pub fn name() -> String {
+  match std::env::var("SONDUIT_VARIANT") {
+    Ok(variant) if !variant.is_empty() => format!("Sonduit {variant}"),
+    _ => "Sonduit".to_string(),
+  }
+}
 
 pub fn run() {
   let Some(instance) = instance::claim() else {
@@ -23,7 +32,7 @@ pub fn run() {
     .manage(host::Service::default())
     .setup(move |app| {
       let handle = app.handle().clone();
-      autostart::follow_appimage();
+      autostart::follow();
       if hidden && let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
       }
@@ -37,7 +46,7 @@ pub fn run() {
       }
       tray::create(app)?;
       if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_title(&instance::name());
+        let _ = window.set_title(&name());
       }
       Ok(())
     })
@@ -51,8 +60,8 @@ pub fn run() {
       crate::platform,
       host::host_url,
       host::start_host,
-      autostart::start_at_login,
-      autostart::set_start_at_login,
+      start_at_login,
+      set_start_at_login,
       tray::always_on_top,
       tray::set_always_on_top,
       open_url,
@@ -78,7 +87,16 @@ fn show(app: &AppHandle) {
 #[tauri::command]
 fn open_url(url: String) {
   if url.starts_with("https://") || url.starts_with("http://") {
-    // A desktop without xdg-open has no browser to open it with.
-    let _ = system::command("xdg-open").arg(url).spawn();
+    system::open_url(&url);
   }
+}
+
+#[tauri::command]
+fn start_at_login() -> bool {
+  autostart::enabled()
+}
+
+#[tauri::command]
+fn set_start_at_login(on: bool) -> Result<(), String> {
+  autostart::set(on)
 }

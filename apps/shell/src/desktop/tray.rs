@@ -7,7 +7,7 @@ use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItemBuil
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, State, Wry, include_image};
 
-use super::{host, instance, show};
+use super::{host, name, show};
 
 const REFRESH: Duration = Duration::from_secs(3);
 
@@ -41,7 +41,7 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
 
   let tray = TrayIconBuilder::new()
     // A build under development is told apart by its colours.
-    .icon(if instance::name() == "Sonduit" {
+    .icon(if name() == "Sonduit" {
       include_image!("icons/tray-icon.png")
     } else {
       include_image!("icons/tray-icon-next.png")
@@ -73,7 +73,7 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
       let line = state_line(host::connected_devices());
       if line != shown {
         let _ = state.set_text(&line);
-        let _ = tray.set_tooltip(Some(format!("{} · {line}", instance::name())));
+        let _ = tray.set_tooltip(Some(format!("{} · {line}", name())));
         shown = line;
       }
       thread::sleep(REFRESH);
