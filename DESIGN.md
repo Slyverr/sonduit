@@ -173,6 +173,8 @@ the class instead. Views compose; they do not invent.
 - **No scrollbars** on touch devices.
 - **Status is a notice, not a toast** for anything the user must read: it stays until the condition is
   gone.
+- **What concerns one channel stays in its row**: a short reason takes the place of the route, so
+  nothing below moves. Notices are for the link as a whole.
 
 ## Phone landscape
 

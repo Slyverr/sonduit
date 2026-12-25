@@ -49,19 +49,22 @@ export function needsEchoCancel({ echoCancel, profile, spkEnabled }, { speakerBl
   return echoCancel && (heard || profile !== 'low');
 }
 
-/** The messages explaining why a channel the user turned on is paused or lowered. */
-export function smartNotices(smart, { micEnabled, spkEnabled }) {
-  const speaker = spkEnabled && smart.spk !== 'play' ? smart.spk : '';
-  const microphone = micEnabled && smart.mic === 'pause';
-  if (speaker === 'pause' && microphone && smart.spkWhy === 'call' && smart.micWhy === 'call') {
-    return ['smart.call'];
-  }
-  const notices = [];
-  if (speaker === 'pause') notices.push(smart.spkWhy === 'call' ? 'smart.spkCall' : 'smart.spkMedia');
-  if (speaker === 'duck') notices.push('smart.spkDuck');
-  if (microphone) {
-    const why = { call: 'smart.micCall', blocked: 'smart.micBlocked' };
-    notices.push(why[smart.micWhy] ?? 'smart.micRecording');
-  }
-  return notices;
+/** Why each channel the user turned on is paused or lowered, as a message key; '' when it is not. */
+export function smartReasons(smart, { micEnabled, spkEnabled }) {
+  const speaker =
+    smart.spkWhy === 'call'
+      ? { pause: 'smart.spkCall', duck: 'smart.spkCallDuck' }
+      : { pause: 'smart.spkMedia', duck: 'smart.spkDuck' };
+  const microphone = { call: 'smart.micCall', blocked: 'smart.micBlocked' };
+  return {
+    speaker: (spkEnabled && speaker[smart.spk]) || '',
+    mic: micEnabled && smart.mic === 'pause' ? (microphone[smart.micWhy] ?? 'smart.micRecording') : '',
+  };
+}
+
+/** The same in one list, where a call that pauses both is said once. */
+export function smartNotices(smart, switches) {
+  const { speaker, mic } = smartReasons(smart, switches);
+  if (speaker === 'smart.spkCall' && mic === 'smart.micCall') return ['smart.call'];
+  return [speaker, mic].filter(Boolean);
 }

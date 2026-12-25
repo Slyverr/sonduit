@@ -6,6 +6,7 @@ import {
   needsEchoCancel,
   normalizeSmart,
   smartNotices,
+  smartReasons,
 } from '../audio-policy.js';
 import { microphoneAllowed, watchAudio, watchHeadset } from '../native.js';
 import { poll } from '../poll.js';
@@ -66,22 +67,40 @@ class PhoneLink {
   smart = $state(SMART_IDLE);
   /** The phone plays into a headset, so its microphone does not hear the computer. */
   #headset = false;
+  /** Headphones or another output are attached to the phone. */
+  #attached = false;
+  /** They were taken away, which turned the speaker off until they are back. */
+  unplugged = $state(false);
+  /** The phone plays over Bluetooth, which adds delay the app cannot take away. */
+  bluetooth = $state(false);
   /** `smart` as far as our own capture bears it out. */
   #held = $derived(confirmSilence(this.smart, this.status.microphoneSilent));
   /** A message about something that just happened, shown for a while. */
   flash = $state('');
-  /** Why audio is paused or lowered, as message keys. */
-  notices = $derived([
+  /** What is wrong with the link as a whole, as message keys. */
+  linkNotices = $derived([
     // The phone's own audio failing is not the computer failing to answer.
     ...(this.status.devicesRefused
       ? ['live.devicesHint']
       : this.unanswered
         ? ['live.noAnswerHint']
         : []),
-    ...(!this.micAllowed && this.prefs.micEnabled && !this.micBlocked
-      ? ['live.micPermissionHint']
-      : []),
     ...(this.flash ? [this.flash] : []),
+  ]);
+  #micRefused = $derived(!this.micAllowed && this.prefs.micEnabled && !this.micBlocked);
+  /** Why each channel does not carry sound as it is switched, as a message key or ''. */
+  reasons = $derived.by(() => {
+    const smart = this.state === 'connected' ? smartReasons(this.#held, this.#allowedSwitches()) : {};
+    return {
+      mic: this.#micRefused ? 'live.micPermissionHint' : (smart.mic ?? ''),
+      speaker: this.unplugged ? 'smart.noisy' : (smart.speaker ?? ''),
+    };
+  });
+  /** All of it in one list, most important first, for the notification. */
+  notices = $derived([
+    ...this.linkNotices,
+    ...(this.#micRefused ? ['live.micPermissionHint'] : []),
+    ...(this.unplugged ? ['smart.noisy'] : []),
     ...(this.state === 'connected' ? smartNotices(this.#held, this.#allowedSwitches()) : []),
   ]);
   #flashTimer;
@@ -119,11 +138,13 @@ class PhoneLink {
 
   /** Saves the channel switches and volumes and hands them to the audio engine. */
   apply() {
+    if (this.prefs.spkEnabled) this.unplugged = false;
     savePrefs(localStorage, this.prefs);
     const blocked = { mic: this.micBlocked, speaker: this.speakerBlocked };
     const { micEnabled, spkEnabled, micGain, spkGain } = effectiveAudio(this.prefs, this.#held, blocked);
-    // Closed only when switched off or refused: a pause by smart audio listens on.
-    const record = this.prefs.micEnabled && !this.micBlocked && this.micAllowed;
+    // A short pause by smart audio listens on, but a call needs the microphone for itself.
+    const inCall = this.#held.micWhy === 'call';
+    const record = this.prefs.micEnabled && !this.micBlocked && this.micAllowed && !inCall;
     const echoCancel = needsEchoCancel(this.prefs, {
       speakerBlocked: this.speakerBlocked,
       headset: this.#headset,
@@ -133,10 +154,14 @@ class PhoneLink {
     );
   }
 
-  /** A headset was plugged in or taken off. */
-  headsetChanged(on) {
-    if (on === this.#headset) return;
-    this.#headset = on;
+  /** What the phone plays into has changed. */
+  headsetChanged({ attached, worn, bluetooth }) {
+    const returned = attached && !this.#attached && this.unplugged;
+    this.#attached = attached;
+    this.bluetooth = bluetooth;
+    if (!returned && worn === this.#headset) return;
+    this.#headset = worn;
+    if (returned) this.prefs.spkEnabled = true;
     this.apply();
   }
 
@@ -168,8 +193,8 @@ class PhoneLink {
       // Headphones came out: the computer's sound must not start blasting from the phone.
       if (!this.prefs.spkEnabled) return;
       this.prefs.spkEnabled = false;
+      this.unplugged = true;
       this.apply();
-      this.#show('smart.noisy');
     } else if (name === 'lowBattery') {
       this.#show('smart.lowBattery');
     }

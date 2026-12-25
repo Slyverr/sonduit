@@ -43,9 +43,12 @@
     "ms": "{v} ms",
     "askedHint": "The computer asks to connect",
     "blocked": "Blocked on the computer",
+    "btTitle": "Bluetooth adds delay",
+    "btBody": "For less, use wired headphones or connect these to the computer.",
     "noAnswerHint": "No answer · check its firewall or pair again",
     "devicesHint": "Phone audio unavailable · retrying",
-    "micPermissionHint": "Microphone not allowed in Android settings"
+    "micPermissionHint": "Microphone not allowed in Android settings",
+    "micPermissionRow": "Not allowed in Android"
   },
   "devices": {
     "noDesktops": "No desktops paired yet",
@@ -184,6 +187,14 @@
     "micCall": "Mic paused · call in progress",
     "call": "Paused during your call",
     "noisy": "Speaker turned off · headphones were disconnected",
-    "lowBattery": "Battery is low · streaming uses extra power"
+    "lowBattery": "Battery is low · streaming uses extra power",
+    "spkMediaRow": "Paused · other app playing",
+    "spkDuckRow": "Lowered · another app",
+    "spkCallDuck": "Speaker lowered · call in progress",
+    "callDuckRow": "Lowered · call in progress",
+    "callRow": "Paused · call in progress",
+    "micRecordingRow": "Paused · mic in use",
+    "micBlockedRow": "Blocked · privacy switch",
+    "noisyRow": "Off · headphones removed"
   }
 }

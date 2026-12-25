@@ -2,7 +2,7 @@
   import { t } from 'svelte-i18n';
   import { slide } from 'svelte/transition';
   import {
-    AlertCircle, ChevronDown, ChevronRight, Info, Loader2, Mic, MicOff, Monitor, Plus, ShieldCheck, Volume2, VolumeX,
+    AlertCircle, Bluetooth, ChevronDown, ChevronRight, Info, Loader2, Mic, MicOff, Monitor, Plus, ShieldCheck, Volume2, VolumeX,
   } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
@@ -18,7 +18,7 @@
   import { link } from '$lib/phone/link.svelte.js';
   import { GAIN_MAX } from '$lib/phone/prefs.js';
   import { ui } from '$lib/ui.svelte.js';
-  import { meter, showsMedia } from '$lib/phone/view.js';
+  import { meter, rowReason, showsMedia } from '$lib/phone/view.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
   let { onOpenDevices } = $props();
@@ -108,7 +108,7 @@
       </Button>
     </Card>
 
-    {#each link.notices as notice (notice)}
+    {#each link.linkNotices as notice (notice)}
       <Notice tone="info" icon={Info}>{$t(notice)}</Notice>
     {/each}
 
@@ -135,6 +135,7 @@
         meter={link.prefs.meters}
         pct={mic.pct}
         scale={mic.scale}
+        paused={link.reasons.mic && $t(rowReason(link.reasons.mic))}
       />
 
       <ChannelCard
@@ -151,7 +152,16 @@
         meter={link.prefs.meters}
         pct={speaker.pct}
         scale={speaker.scale}
-      />
+        paused={link.reasons.speaker && $t(rowReason(link.reasons.speaker))}
+      >
+        {#snippet hint()}
+          {#if link.bluetooth && link.prefs.spkEnabled && !link.speakerBlocked}
+            <InfoPopover label={$t('live.btTitle')} title={$t('live.btTitle')} body={$t('live.btBody')}>
+              <Bluetooth class="w-4 h-4 text-warning" />
+            </InfoPopover>
+          {/if}
+        {/snippet}
+      </ChannelCard>
 
       <!-- One shared panel for both volumes: one handle instead of one per channel. -->
       <div class="flex flex-col">

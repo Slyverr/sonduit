@@ -12,6 +12,20 @@ export function selectedName(computers) {
   return computers.all.find((computer) => computer.id === computers.selected)?.name ?? null;
 }
 
+/** The few words a channel's row has room for, by the message that says it in full. */
+const IN_ROW = {
+  'live.micPermissionHint': 'live.micPermissionRow',
+  'smart.spkMedia': 'smart.spkMediaRow',
+  'smart.spkDuck': 'smart.spkDuckRow',
+  'smart.spkCall': 'smart.callRow',
+  'smart.spkCallDuck': 'smart.callDuckRow',
+  'smart.micCall': 'smart.callRow',
+  'smart.micRecording': 'smart.micRecordingRow',
+  'smart.micBlocked': 'smart.micBlockedRow',
+  'smart.noisy': 'smart.noisyRow',
+};
+export const rowReason = (reason) => IN_ROW[reason];
+
 /** Whether there is anything to show of the computer's players. */
 export function showsMedia(state, media) {
   return state === 'connected' && Boolean(media && (media.canSee || media.canControl));

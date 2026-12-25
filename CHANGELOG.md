@@ -12,9 +12,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Auto** theme, now the default: the app follows the system's light or dark theme, also when it changes while the
   app is open. A theme you already picked stays.
+- The phone shows a Bluetooth sign next to **Speaker** while it plays over Bluetooth, which adds delay of its own. Tap
+  it for how to have less.
+
+### Changed
+
+- Why the microphone or speaker is paused is shown in its own row on the phone, so nothing on the screen moves.
+- The speaker, turned off when headphones are disconnected, turns on again when they are back, and says why until then.
+- During a call in an app, the computer's sound is lowered instead of paused. Phone calls and ringing still pause it.
 
 ### Fixed
 
+- A worn headset is recognised on phones that always list an FM radio output, so Ultra-Low can skip echo cancellation.
+- Sonduit no longer takes the microphone from a voice assistant you are talking to on the phone.
 - The cover on the phone no longer disappears when a browser returns to an earlier video without naming its cover.
 - **Devices** on the computer says that the host is offline, instead of that no phone is paired.
 

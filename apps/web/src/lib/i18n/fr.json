@@ -43,9 +43,12 @@
     "ms": "{v} ms",
     "askedHint": "L’ordinateur demande à se connecter",
     "blocked": "Bloqué par l’ordinateur",
+    "btTitle": "Bluetooth ajoute du délai",
+    "btBody": "Pour en avoir moins, prenez un casque filaire ou connectez celui-ci à l’ordinateur.",
     "noAnswerHint": "Sans réponse · vérifiez le pare-feu",
     "devicesHint": "Audio du téléphone indisponible · nouvel essai",
-    "micPermissionHint": "Micro non autorisé dans les réglages Android"
+    "micPermissionHint": "Micro non autorisé dans les réglages Android",
+    "micPermissionRow": "Non autorisé par Android"
   },
   "devices": {
     "noDesktops": "Aucun ordinateur associé",
@@ -184,6 +187,14 @@
     "micCall": "Micro en pause · appel en cours",
     "call": "En pause pendant votre appel",
     "noisy": "Haut-parleur coupé · les écouteurs ont été débranchés",
-    "lowBattery": "Batterie faible · le streaming consomme plus d’énergie"
+    "lowBattery": "Batterie faible · le streaming consomme plus d’énergie",
+    "spkMediaRow": "En pause · autre appli",
+    "spkDuckRow": "Baissé · autre appli",
+    "spkCallDuck": "Haut-parleur baissé · appel en cours",
+    "callDuckRow": "Baissé · appel en cours",
+    "callRow": "En pause · appel en cours",
+    "micRecordingRow": "En pause · micro occupé",
+    "micBlockedRow": "Bloqué · confidentialité",
+    "noisyRow": "Coupé · casque débranché"
   }
 }
