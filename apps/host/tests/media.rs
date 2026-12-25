@@ -1,3 +1,6 @@
+//! What `playerctl` prints, which only Linux has.
+#![cfg(target_os = "linux")]
+
 use sonduit::media::choose;
 
 fn line(fields: [&str; 6]) -> String {

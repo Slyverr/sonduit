@@ -9,7 +9,7 @@ use sonduit::media::covers::Covers;
 use sonduit::security::SecurityStore;
 use sonduit::server::{self, Context};
 use sonduit::stats::LinkHub;
-use sonduit::udp;
+use sonduit::{system, udp};
 use sonduit_link::protocol::packet::AUDIO_PORT_OFFSET;
 use sonduit_link::protocol::pairing::DEFAULT_PORT;
 use tokio::net::TcpListener;
@@ -44,14 +44,21 @@ enum Command {
 #[derive(Args)]
 struct ServeArgs {
   /// Name of the virtual microphone
+  #[cfg(target_os = "linux")]
   #[arg(long, default_value = "Sonduit Mic")]
   mic_name: String,
   /// Name of the separate speaker output (with --virtual-speaker)
+  #[cfg(target_os = "linux")]
   #[arg(long, default_value = "Sonduit Speaker")]
   speaker_name: String,
   /// Add a separate output and send only what is routed to it, instead of mirroring the default one
+  #[cfg(target_os = "linux")]
   #[arg(long)]
   virtual_speaker: bool,
+  /// Part of the name of the output that carries the phone's mic [default: VB-CABLE's]
+  #[cfg(windows)]
+  #[arg(long, value_name = "NAME")]
+  mic_output: Option<String>,
   /// Run without creating audio devices
   #[arg(long)]
   no_audio: bool,
@@ -101,9 +108,14 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     AudioBridge::silent()
   } else {
     AudioBridge::start(AudioConfig {
+      #[cfg(target_os = "linux")]
       mic_name: args.mic_name,
+      #[cfg(target_os = "linux")]
       speaker_name: args.speaker_name,
+      #[cfg(target_os = "linux")]
       virtual_speaker: args.virtual_speaker,
+      #[cfg(windows)]
+      mic_output: args.mic_output,
     })
     .await?
   };
@@ -120,6 +132,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       mic_tx: bridge.mic_tx.clone(),
       mic_profile: Arc::clone(&bridge.mic_profile),
       speaker_tx: bridge.speaker_tx.clone(),
+      listening: Arc::clone(&bridge.listening),
       disconnect: disconnect_rx,
       media: media::watch(Arc::clone(&stats), Arc::clone(&covers)),
       interfaces: addresses::watch(),
@@ -127,13 +140,17 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
   ));
   let context = Context {
     security: Arc::clone(&security),
-    name: args.name.unwrap_or_else(hostname),
+    name: args
+      .name
+      .or_else(system::hostname)
+      .unwrap_or_else(|| "Sonduit".to_string()),
     disconnect,
     stats,
     covers,
+    setup: Arc::clone(&bridge.setup),
   };
   info!("Listening on port {port} (audio on UDP {audio_port}). Pair a phone with `sonduit pair`.");
-  let served = server::serve(listener, context, args.allow_hosts, wait_for_shutdown()).await;
+  let served = server::serve(listener, context, args.allow_hosts, system::asked_to_stop()).await;
   info!("Shutting down");
   bridge.shutdown().await;
   // Settings changed just now may still be on their way to the disk.
@@ -145,25 +162,4 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     warn!("{e}");
   }
   served.map_err(|e| format!("server failed: {e}"))
-}
-
-fn hostname() -> String {
-  std::fs::read_to_string("/etc/hostname")
-    .map(|name| name.trim().to_string())
-    .ok()
-    .filter(|name| !name.is_empty())
-    .unwrap_or_else(|| "Sonduit".to_string())
-}
-
-/// Resolves on Ctrl-C or on SIGTERM, which is what `kill` and systemd send.
-async fn wait_for_shutdown() {
-  use tokio::signal::unix::{SignalKind, signal};
-  let Ok(mut terminate) = signal(SignalKind::terminate()) else {
-    let _ = tokio::signal::ctrl_c().await;
-    return;
-  };
-  tokio::select! {
-    _ = tokio::signal::ctrl_c() => {}
-    _ = terminate.recv() => {}
-  }
 }

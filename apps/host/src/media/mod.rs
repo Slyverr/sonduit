@@ -1,25 +1,37 @@
-//! The desktop's media players, through `playerctl`: what is playing, and pressing its buttons.
+//! The desktop's media players: what is playing, and pressing its buttons.
+//!
+//! Each system has a module with the same functions: `follow` (hearing of changes at once, where the
+//! system tells), `list` (the players and their tracks), `picture` (a track's cover, where the
+//! system hands it over instead of naming it in the track) and `press`.
 
 pub mod covers;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(windows)]
+mod windows;
 
-use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
 
 use sonduit_link::protocol::media::{MediaAction, NowPlaying};
-use tokio::io::{AsyncBufReadExt, BufReader, Lines};
-use tokio::process::{ChildStdout, Command};
 use tokio::sync::{mpsc, watch};
-use tracing::warn;
 
 use self::covers::Covers;
+#[cfg(target_os = "linux")]
+use self::linux as system;
+#[cfg(windows)]
+use self::windows as system;
 use crate::stats::LinkHub;
 
 /// How often the players are asked while a phone is connected, besides whenever one reports a
 /// change.
 const POLL: Duration = Duration::from_secs(1);
-/// Between the fields of a line; no title contains it.
-const SEPARATOR: char = '\u{1f}';
+
+#[cfg(target_os = "linux")]
+pub use self::linux::choose;
+
+/// The system's id of a player, and its track.
+type Player = (String, NowPlaying);
 
 /// The audio server's side of the players.
 pub struct MediaLink {
@@ -37,22 +49,22 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
     // The player the phones were last shown, which is the one their buttons are for.
     let mut shown = String::new();
     let mut poll = tokio::time::interval(POLL);
-    let mut changes = follow();
+    let mut changes = system::follow();
     loop {
       tokio::select! {
         _ = poll.tick() => {}
-        line = next_change(&mut changes) => if !line {
+        change = next(&mut changes) => if change.is_none() {
           changes = None;
           continue;
         },
         action = pressed.recv() => match action {
-          Some(action) => press(action, &shown).await,
+          Some(action) => system::press(action, &shown).await,
           None => break,
         },
       }
       // Nobody to tell: leave the players alone.
       let found = if phones.any_connected() {
-        current(&shown).await
+        pick(system::list().await, &shown)
       } else {
         None
       };
@@ -60,8 +72,9 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
         shown.clone_from(player);
       }
       let track = match found {
-        Some((_, mut track)) => {
-          track.art = covers.of(&track).await;
+        Some((player, mut track)) => {
+          let picture = system::picture(&player).await;
+          track.art = covers.of(&track, picture).await;
           Some(track)
         }
         None => None,
@@ -79,96 +92,19 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
   }
 }
 
-async fn press(action: MediaAction, player: &str) {
-  let command = match action {
-    MediaAction::PlayPause => "play-pause",
-    MediaAction::Next => "next",
-    MediaAction::Previous => "previous",
-  };
-  let mut playerctl = Command::new("playerctl");
-  if !player.is_empty() {
-    playerctl.arg(format!("--player={player}"));
-  }
-  if let Err(e) = playerctl.arg(command).status().await {
-    warn!("Cannot control media players (is playerctl installed?): {e}");
-  }
-}
-
-/// A line from `playerctl` whenever a player starts, stops or changes track, so phones hear of it at
-/// once. `None` without `playerctl`, which leaves the polling.
-fn follow() -> Option<Lines<BufReader<ChildStdout>>> {
-  let format = [
-    "{{playerInstance}}",
-    "{{status}}",
-    "{{title}}",
-    "{{mpris:artUrl}}",
-  ]
-  .join(" ");
-  let mut child = Command::new("playerctl")
-    .args(["--all-players", "--follow", "metadata", "--format", &format])
-    .stdout(Stdio::piped())
-    .stderr(Stdio::null())
-    .kill_on_drop(true)
-    .spawn()
-    .ok()?;
-  let lines = BufReader::new(child.stdout.take()?).lines();
-  // Reaped when it ends; it is killed if the host stops first.
-  tokio::spawn(async move { child.wait().await });
-  Some(lines)
-}
-
-/// Waits for the next line. `false` once there will be no more.
-async fn next_change(changes: &mut Option<Lines<BufReader<ChildStdout>>>) -> bool {
+/// Waits for the next change. `None` once there will be no more.
+async fn next(changes: &mut Option<mpsc::Receiver<()>>) -> Option<()> {
   match changes {
-    Some(lines) => matches!(lines.next_line().await, Ok(Some(_))),
+    Some(changes) => changes.recv().await,
     None => std::future::pending().await,
   }
 }
 
-/// The player to show and its track.
-async fn current(shown: &str) -> Option<(String, NowPlaying)> {
-  let format = [
-    "{{status}}",
-    "{{playerInstance}}",
-    "{{playerName}}",
-    "{{artist}}",
-    "{{title}}",
-    "{{mpris:artUrl}}",
-  ]
-  .join(&SEPARATOR.to_string());
-  let output = Command::new("playerctl")
-    .args(["--all-players", "metadata", "--format", &format])
-    .output()
-    .await
-    .ok()?;
-  choose(&String::from_utf8_lossy(&output.stdout), shown)
-}
-
-/// Picks from one line per player: the one already `shown` if it is playing, else the first one
-/// playing, else the one shown, else the first one paused. Staying with the one shown means the
-/// phone's play button resumes what its pause button stopped.
-pub fn choose(lines: &str, shown: &str) -> Option<(String, NowPlaying)> {
-  let parse = |line: &str| {
-    let mut fields = line.split(SEPARATOR);
-    let status = fields.next()?;
-    let instance = fields.next()?.to_string();
-    let [player, artist, title, art] = [(); 4].map(|()| fields.next().unwrap_or("").to_string());
-    let playing = match status {
-      "Playing" => true,
-      "Paused" => false,
-      _ => return None,
-    };
-    let track = NowPlaying {
-      playing,
-      title,
-      artist,
-      player,
-      art,
-    };
-    Some((instance, track.fitted()))
-  };
-  let mut players: Vec<_> = lines.lines().filter_map(parse).collect();
-  // Stable: what is left in the order playerctl listed it.
-  players.sort_by_key(|(instance, track)| (!track.playing, instance != shown));
+/// Picks the player to show: the one already `shown` if it is playing, else the first one playing,
+/// else the one shown, else the first one paused. Staying with the one shown means the phone's
+/// play button resumes what its pause button stopped.
+fn pick(mut players: Vec<Player>, shown: &str) -> Option<Player> {
+  // Stable: what is left in the order the system listed it.
+  players.sort_by_key(|(id, track)| (!track.playing, id != shown));
   players.into_iter().next()
 }

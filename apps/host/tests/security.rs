@@ -190,11 +190,12 @@ fn identity_and_devices_survive_a_restart_until_forgotten() {
     0
   );
 
-  use std::os::unix::fs::PermissionsExt;
-  assert_eq!(
-    std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-    0o600
-  );
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o600);
+  }
   std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
 
@@ -208,6 +209,8 @@ fn a_damaged_state_file_is_an_error_and_is_left_alone() {
   std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
 
+/// Needs a file that never finishes writing, which `mkfifo` makes.
+#[cfg(unix)]
 #[test]
 fn a_change_does_not_wait_for_the_disk_and_is_kept() {
   let path = state_path("change");

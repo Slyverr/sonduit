@@ -13,7 +13,6 @@ mod sockets;
 mod upkeep;
 
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
-use std::os::fd::AsRawFd;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
@@ -197,10 +196,10 @@ impl Receiver {
       .map(Arc::clone)
       .collect();
     let servers: Vec<_> = self.standbys.iter().map(|&(server, _)| server).collect();
-    let fds: Vec<_> = sockets.iter().map(|socket| socket.as_raw_fd()).collect();
+    let waited: Vec<_> = sockets.iter().map(AsRef::as_ref).collect();
 
     let mut ready = Vec::new();
-    socket::wait(&fds, TICK, &mut ready);
+    socket::wait(&waited, TICK, &mut ready);
 
     for at in ready {
       // An error, such as nothing listening yet: the next turn tries again.

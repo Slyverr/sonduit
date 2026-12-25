@@ -1,14 +1,8 @@
-//! The addresses a phone can use to reach this computer.
+//! Listing the interfaces with `ip`.
 
-use std::net::{IpAddr, Ipv4Addr};
-use std::time::Duration;
-
-use sonduit_link::protocol::addresses::{HostAddress, MAX_ADDRESSES};
 use tokio::process::Command;
-use tokio::sync::watch;
 
-/// How often the interfaces are looked at again, as a cable is plugged in or a network joined.
-const REFRESH: Duration = Duration::from_secs(5);
+use super::Interface;
 
 /// Interfaces that only containers and virtual machines can reach.
 const VIRTUAL: [&str; 4] = ["docker", "br-", "veth", "virbr"];
@@ -16,15 +10,6 @@ const VIRTUAL: [&str; 4] = ["docker", "br-", "veth", "virbr"];
 /// Interfaces of a VPN: the pairing screen lists them, but a running link must not fail over to
 /// one.
 const TUNNELS: [&str; 3] = ["tun", "wg", "tailscale"];
-
-/// One usable IPv4 address and the network it is on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Interface {
-  pub ip: Ipv4Addr,
-  pub prefix: u8,
-  /// USB tethering.
-  pub usb: bool,
-}
 
 /// The drivers a tethering phone shows up with.
 const TETHER_DRIVERS: [&str; 4] = ["rndis_host", "cdc_ncm", "cdc_ether", "ipheth"];
@@ -88,31 +73,6 @@ pub fn parse(output: &str, driver: impl Fn(&str) -> Option<String>) -> Vec<Strin
     .collect()
 }
 
-/// What phones are told.
-pub fn offered(interfaces: &[Interface]) -> Vec<HostAddress> {
-  interfaces
-    .iter()
-    .take(MAX_ADDRESSES)
-    .map(|&Interface { ip, usb, .. }| HostAddress { ip, usb })
-    .collect()
-}
-
-/// Whether `peer` is on a USB tethering network; `None` when it is on none of the computer's own
-/// networks, so the interface it comes through is not known.
-pub fn over_usb(interfaces: &[Interface], peer: IpAddr) -> Option<bool> {
-  let IpAddr::V4(peer) = peer else {
-    return None;
-  };
-  interfaces
-    .iter()
-    .filter(|i| {
-      let mask = u32::MAX.checked_shl(32 - u32::from(i.prefix)).unwrap_or(0);
-      u32::from(i.ip) & mask == u32::from(peer) & mask
-    })
-    .max_by_key(|i| i.prefix)
-    .map(|i| i.usb)
-}
-
 /// `None` when `ip` could not be run.
 async fn show() -> Option<String> {
   match Command::new("ip")
@@ -128,29 +88,9 @@ async fn show() -> Option<String> {
   }
 }
 
-/// Empty when they cannot be listed; the user then looks the address up.
-pub async fn local_addresses() -> Vec<String> {
-  show()
-    .await
-    .map_or_else(Vec::new, |output| parse(&output, driver))
-}
-
-/// The interfaces, kept up to date while someone holds the receiver.
-pub fn watch() -> watch::Receiver<Vec<Interface>> {
-  let (changed, receiver) = watch::channel(Vec::new());
-  tokio::spawn(async move {
-    let mut every = tokio::time::interval(REFRESH);
-    while !changed.is_closed() {
-      every.tick().await;
-      // Without `ip` there is nothing to follow; it was said once.
-      let Some(output) = show().await else { break };
-      changed.send_if_modified(|known| {
-        let found = interfaces(&output, driver);
-        let differs = *known != found;
-        *known = found;
-        differs
-      });
-    }
-  });
-  receiver
+/// The usable ones, USB tethering first, and those of a VPN when `tunnels` are wanted too.
+/// `None` when they cannot be listed.
+pub async fn interfaces_now(tunnels: bool) -> Option<Vec<Interface>> {
+  let left_out: &[&str] = if tunnels { &[] } else { &TUNNELS };
+  Some(usable(&show().await?, driver, left_out))
 }

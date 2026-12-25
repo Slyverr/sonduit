@@ -10,7 +10,7 @@ mod speaker;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -30,6 +30,7 @@ use self::media::{Media, Permissions};
 use self::mic::Mic;
 use self::speaker::{Listener, Speaker};
 use crate::addresses::{self, Interface};
+use crate::audio::MicPacket;
 use crate::media::MediaLink;
 use crate::security::SecurityStore;
 use crate::stats::LinkHub;
@@ -45,11 +46,13 @@ pub struct Links {
   pub security: Arc<RwLock<SecurityStore>>,
   pub stats: Arc<LinkHub>,
   /// Mic audio, to the virtual mic.
-  pub mic_tx: mpsc::Sender<Bytes>,
+  pub mic_tx: mpsc::Sender<MicPacket>,
   /// The profile of the phone that holds the virtual mic.
   pub mic_profile: Arc<AtomicU8>,
   /// Desktop sound, to the phones.
   pub speaker_tx: broadcast::Sender<Bytes>,
+  /// Kept true while some phone streams.
+  pub listening: Arc<AtomicBool>,
   /// Ids of devices whose connections are to end.
   pub disconnect: broadcast::Receiver<String>,
   /// The desktop's media players.
@@ -88,6 +91,7 @@ struct Server {
   sock: UdpSocket,
   security: Arc<RwLock<SecurityStore>>,
   stats: Arc<LinkHub>,
+  listening: Arc<AtomicBool>,
   /// By session id.
   connections: HashMap<[u8; 8], Connection>,
   seen: HashMap<[u8; 8], Instant>,
@@ -106,6 +110,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
     sock,
     security: links.security,
     stats: links.stats,
+    listening: links.listening,
     connections: HashMap::new(),
     seen: HashMap::new(),
     mic: Mic::new(links.mic_tx, links.mic_profile),
@@ -139,6 +144,8 @@ pub async fn serve(sock: UdpSocket, links: Links) {
         c.touched.elapsed() >= if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
       }),
     }
+    let listening = server.connections.values().any(|c| c.audio);
+    server.listening.store(listening, Ordering::Relaxed);
   }
 }
 

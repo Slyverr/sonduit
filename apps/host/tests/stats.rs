@@ -5,9 +5,16 @@ use sonduit_link::protocol::wire::{FRAME_PONG, LinkReport, Ping, decode_pong};
 
 const ID: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 
+/// An output that takes 10 ms at a time and holds 25 ms.
+fn mic_stats() -> MicStats {
+  let stats = MicStats::new(48_000, 480);
+  stats.set_cycle(480, 1_200);
+  stats
+}
+
 fn hub() -> Arc<LinkHub> {
   // 10 ms pacer frames at 48 kHz, 15 ms asked from PipeWire.
-  LinkHub::new(Arc::new(MicStats::new(48_000, 480, 15_000)))
+  LinkHub::new(Arc::new(mic_stats()))
 }
 
 fn ping(seq: u32) -> Ping {
@@ -117,7 +124,7 @@ fn a_silent_gap_between_mic_packets_is_reported_as_a_stall() {
 
 #[test]
 fn lateness_is_counted_only_from_two_milliseconds() {
-  let stats = MicStats::new(48_000, 480, 15_000);
+  let stats = mic_stats();
   stats.note_late(500);
   stats.note_late(2_500);
   stats.note_late(9_000);

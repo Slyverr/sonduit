@@ -102,16 +102,20 @@ pub struct MicSnapshot {
 }
 
 impl MicStats {
-  /// `frame_samples` = size of one playback cycle, `pw_latency_us` = latency requested from PipeWire.
-  pub fn new(sample_rate: u32, frame_samples: usize, pw_latency_us: u32) -> Self {
+  /// `frame_samples` = size of one playback cycle, of which one is on its way to the virtual mic.
+  pub fn new(sample_rate: u32, frame_samples: usize) -> Self {
     let s = Self::default();
-    let rate = sample_rate.max(1);
-    let frame_us = (frame_samples as u64 * 1_000_000 / rate as u64) as u32;
-    s.sample_rate.store(rate, Ordering::Relaxed);
-    s.frame_us.store(frame_us, Ordering::Relaxed);
-    s.pipeline_est_us
-      .store(frame_us.saturating_add(pw_latency_us), Ordering::Relaxed);
+    s.sample_rate.store(sample_rate.max(1), Ordering::Relaxed);
+    s.set_cycle(frame_samples, frame_samples);
     s
+  }
+
+  /// The playback stream takes `frame_samples` at a time and holds `waiting` that it already took.
+  pub fn set_cycle(&self, frame_samples: usize, waiting: usize) {
+    let rate = u64::from(self.sample_rate.load(Ordering::Relaxed).max(1));
+    let us = |samples: usize| (samples as u64 * 1_000_000 / rate) as u32;
+    self.frame_us.store(us(frame_samples), Ordering::Relaxed);
+    self.pipeline_est_us.store(us(waiting), Ordering::Relaxed);
   }
 
   #[allow(clippy::too_many_arguments)]

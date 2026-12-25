@@ -1,9 +1,8 @@
-//! The covers of the last tracks shown to phones. Browsers and local players keep theirs in files on
-//! this computer, which phones get a sealed copy of.
+//! The covers of the last tracks shown to phones. Some are on the web, where phones fetch them. The
+//! others are files on this computer or handed over by the system, and phones get a sealed copy.
 
 use std::collections::VecDeque;
-use std::ffi::OsString;
-use std::os::unix::ffi::OsStringExt;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::SystemTime;
@@ -11,12 +10,22 @@ use std::time::SystemTime;
 use sonduit_link::crypto::cover::{CoverRef, MAX_COVER};
 use sonduit_link::protocol::media::NowPlaying;
 
+use crate::system;
+
 /// How many covers are kept, for going back to an earlier track.
 const KEPT: usize = 8;
 
-struct Cover {
+/// What tells one cover from another.
+#[derive(PartialEq)]
+enum Source {
   /// The file and when it was written: players reuse names.
-  source: (PathBuf, SystemTime),
+  File(PathBuf, SystemTime),
+  /// The hash of a picture the system handed over.
+  Picture(u64),
+}
+
+struct Cover {
+  source: Source,
   reference: CoverRef,
   sealed: Arc<Vec<u8>>,
 }
@@ -32,10 +41,14 @@ pub struct Covers {
 }
 
 impl Covers {
-  /// What to tell phones for a track's cover. Browsers stop naming the cover of a track they come
-  /// back to, so the one it had before is used then.
-  pub async fn of(&self, track: &NowPlaying) -> String {
-    let art = self.publish(track.art.clone()).await;
+  /// What to tell phones for a track's cover, which is `picture` where the system hands it over.
+  /// Browsers stop naming the cover of a track they come back to, so the one it had before is used
+  /// then.
+  pub async fn of(&self, track: &NowPlaying, picture: Option<Vec<u8>>) -> String {
+    let art = match picture {
+      Some(picture) => self.seal_picture(&picture).unwrap_or_default(),
+      None => self.publish(track.art.clone()).await,
+    };
     if track.title.is_empty() {
       return art;
     }
@@ -64,7 +77,10 @@ impl Covers {
       return art;
     }
     match art.strip_prefix("file://") {
-      Some(path) => self.seal(&percent_decoded(path)).await.unwrap_or_default(),
+      Some(path) => self
+        .seal_file(&percent_decoded(path))
+        .await
+        .unwrap_or_default(),
       None => String::new(),
     }
   }
@@ -77,21 +93,33 @@ impl Covers {
       .map(|cover| Arc::clone(&cover.sealed))
   }
 
-  async fn seal(&self, path: &Path) -> Option<String> {
+  fn seal_picture(&self, picture: &[u8]) -> Option<String> {
+    let mut hash = DefaultHasher::new();
+    picture.hash(&mut hash);
+    let source = Source::Picture(hash.finish());
+    self
+      .already_sealed(&source)
+      .or_else(|| self.seal(source, picture))
+  }
+
+  async fn seal_file(&self, path: &Path) -> Option<String> {
     let found = tokio::fs::metadata(path).await.ok()?;
     if !found.is_file() || found.len() > MAX_COVER as u64 {
       return None;
     }
-    let source = (path.to_path_buf(), found.modified().ok()?);
+    let source = Source::File(path.to_path_buf(), found.modified().ok()?);
     if let Some(art) = self.already_sealed(&source) {
       return Some(art);
     }
-    let file = tokio::fs::read(path).await.ok()?;
-    // Whatever a player names, only a picture leaves this computer.
-    if !is_image(&file) {
+    self.seal(source, &tokio::fs::read(path).await.ok()?)
+  }
+
+  /// Whatever a player names, only a picture leaves this computer.
+  fn seal(&self, source: Source, file: &[u8]) -> Option<String> {
+    if !is_image(file) {
       return None;
     }
-    let (reference, sealed) = CoverRef::seal(&file)?;
+    let (reference, sealed) = CoverRef::seal(file)?;
     let art = reference.to_art();
     let cover = Cover {
       source,
@@ -102,8 +130,8 @@ impl Covers {
     Some(art)
   }
 
-  /// The reference of a file sealed before, which counts as the newest again.
-  fn already_sealed(&self, source: &(PathBuf, SystemTime)) -> Option<String> {
+  /// The reference of a cover sealed before, which counts as the newest again.
+  fn already_sealed(&self, source: &Source) -> Option<String> {
     let mut sealed = lock(&self.sealed);
     let at = sealed.iter().position(|cover| cover.source == *source)?;
     let cover = sealed.remove(at)?;
@@ -153,5 +181,5 @@ fn percent_decoded(path: &str) -> PathBuf {
       }
     }
   }
-  PathBuf::from(OsString::from_vec(bytes))
+  system::path_from_bytes(bytes)
 }

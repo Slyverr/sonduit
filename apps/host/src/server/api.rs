@@ -10,6 +10,18 @@ pub struct Health {
   pub name: String,
   pub device_id: String,
   pub version: String,
+  /// What the user still has to put right.
+  #[serde(default)]
+  pub setup: Setup,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Setup {
+  /// Apps cannot record phones' mics until a virtual audio cable is installed.
+  pub no_cable: bool,
+  /// The computer plays into that cable, so phones hear nothing.
+  pub cable_is_output: bool,
 }
 
 /// `POST /api/pair/start`, this computer only.
