@@ -1,9 +1,10 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { ChevronRight, Monitor, Play, Plus, ShieldCheck, Smartphone } from 'lucide-svelte';
+  import { AlertCircle, ChevronRight, Info, Monitor, Play, Plus, ShieldCheck, Smartphone } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
+  import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
@@ -13,6 +14,8 @@
 
   const ok = $derived(host.health !== null);
   const connected = $derived(host.devices.filter((d) => d.status === 'connected').length);
+  // Only for those who use a phone's mic: the sound needs no cable.
+  const needsCable = $derived(host.health?.setup?.noCable && host.devices.some((d) => d.allowMic));
   const summary = $derived(
     connected > 0
       ? $t('desktop.nConnected', { values: { n: connected } })
@@ -79,6 +82,17 @@
       {/if}
     {/if}
   </Card>
+
+  {#if host.health?.setup?.cableIsOutput}
+    <Notice tone="warning" icon={AlertCircle}>{$t('desktop.cableOutputHint')}</Notice>
+  {/if}
+
+  {#if needsCable}
+    <Notice tone="info" icon={Info}>
+      {$t('desktop.noCableHint')}
+      <a class="font-semibold underline" href="https://vb-audio.com/Cable/">{$t('desktop.getCable')}</a>
+    </Notice>
+  {/if}
 
   {#if ok}
     <Card class="card-list">

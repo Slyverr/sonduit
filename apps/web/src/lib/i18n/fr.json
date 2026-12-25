@@ -97,7 +97,10 @@
     "nConnected": "{n} connecté(s)",
     "nPairedOffline": "{n} hors ligne",
     "nonePaired": "Aucun appareil associé",
-    "pairedDevices": "Appareils associés"
+    "pairedDevices": "Appareils associés",
+    "noCableHint": "VB-CABLE est requis pour le micro du téléphone.",
+    "cableOutputHint": "Le son va vers VB-CABLE. Choisissez l’enceinte.",
+    "getCable": "Obtenir VB-CABLE"
   },
   "settings": {
     "appearance": "Apparence",
