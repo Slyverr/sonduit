@@ -1,5 +1,5 @@
-//! The app around the web screens: on Android it is the phone's side of the link, on Linux a
-//! window and tray icon for the host running on the same computer.
+//! The app around the web screens: on Android it is the phone's side of the link, on a
+//! computer a window and tray icon for the host running there.
 
 #[cfg(not(target_os = "android"))]
 mod desktop;

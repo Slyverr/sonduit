@@ -5,16 +5,9 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::thread;
 
-pub struct Instance(Option<UnixListener>);
+use crate::desktop::name;
 
-/// What this copy of the app is called. `SONDUIT_VARIANT=Next` makes a build under development
-/// "Sonduit Next", which runs beside the installed one.
-pub fn name() -> String {
-  match std::env::var("SONDUIT_VARIANT") {
-    Ok(variant) if !variant.is_empty() => format!("Sonduit {variant}"),
-    _ => "Sonduit".to_string(),
-  }
-}
+pub struct Instance(Option<UnixListener>);
 
 fn socket_path() -> PathBuf {
   std::env::var_os("XDG_RUNTIME_DIR")

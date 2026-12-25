@@ -1,9 +1,10 @@
 //! The host on this computer: where it is, starting it when it is not running, and a summary
 //! for the tray.
 
+use std::env::consts::EXE_SUFFIX;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
-use std::process::{Child, Command};
+use std::process::Child;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -66,22 +67,19 @@ impl Service {
     let Some(mut child) = self.0.lock().unwrap_or_else(PoisonError::into_inner).take() else {
       return;
     };
-    // Asked, not killed: it removes its audio devices on the way out.
-    let asked = Command::new("kill").arg(child.id().to_string()).status();
-    if !asked.is_ok_and(|status| status.success()) {
-      let _ = child.kill();
-    }
+    system::stop(&mut child);
     let _ = child.wait();
   }
 }
 
 /// The host's program: the one next to this app, else the one on the path.
 fn program() -> PathBuf {
+  let name = format!("sonduit{EXE_SUFFIX}");
   std::env::current_exe()
     .ok()
-    .map(|app| app.with_file_name("sonduit"))
+    .map(|app| app.with_file_name(&name))
     .filter(|host| host.is_file())
-    .unwrap_or_else(|| PathBuf::from("sonduit"))
+    .unwrap_or_else(|| PathBuf::from(name))
 }
 
 #[tauri::command(async)]

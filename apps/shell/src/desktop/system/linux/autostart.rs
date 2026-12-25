@@ -53,7 +53,7 @@ fn path() -> Option<PathBuf> {
 }
 
 /// An AppImage can be moved or replaced by a newer file, so its entry follows the one last run.
-pub fn follow_appimage() {
+pub fn follow() {
   let (Some(path), Some(appimage)) = (path(), appimage()) else {
     return;
   };
@@ -64,13 +64,11 @@ pub fn follow_appimage() {
   }
 }
 
-#[tauri::command]
-pub fn start_at_login() -> bool {
+pub fn enabled() -> bool {
   path().is_some_and(|path| path.exists())
 }
 
-#[tauri::command]
-pub fn set_start_at_login(on: bool) -> Result<(), String> {
+pub fn set(on: bool) -> Result<(), String> {
   let path = path().ok_or("there is no home folder to write to")?;
   let written = if on {
     path

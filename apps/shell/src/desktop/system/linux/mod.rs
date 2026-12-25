@@ -1,10 +1,13 @@
-//! Starting programs outside the app. An AppImage's launcher points the library, program and data
-//! paths into the AppImage, which the system's own programs must not inherit.
+//! Linux. An AppImage's launcher points the library, program and data paths into the AppImage, which
+//! the system's own programs must not inherit.
+
+pub mod autostart;
+pub mod instance;
 
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Child, Command};
 
 /// Lists of folders, from which the AppImage's own are taken out.
 const LISTS: [&str; 3] = ["LD_LIBRARY_PATH", "PATH", "XDG_DATA_DIRS"];
@@ -40,6 +43,19 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     command.env_remove(name);
   }
   command
+}
+
+pub fn open_url(url: &str) {
+  // A desktop without xdg-open has no browser to open it with.
+  let _ = command("xdg-open").arg(url).spawn();
+}
+
+/// Asked, not killed: the host removes its audio devices on the way out.
+pub fn stop(child: &mut Child) {
+  let asked = Command::new("kill").arg(child.id().to_string()).status();
+  if !asked.is_ok_and(|status| status.success()) {
+    let _ = child.kill();
+  }
 }
 
 /// The folders of a list that are not inside `appdir`, `None` when none is left.
