@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - The cover on the phone no longer disappears when a browser returns to an earlier video without naming its cover.
+- **Devices** on the computer says that the host is offline, instead of that no phone is paired.
 
 ## [0.6.0] - 2026-12-25
 
