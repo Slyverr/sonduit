@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Windows installer can also install [VB-CABLE](https://www.vb-cable.com), which apps need to hear the phone: tick
   **Install VB-CABLE**. Your speakers and microphone stay the default ones. VB-CABLE is a donationware by VB-Audio, all
   participations are welcome.
+- The host without the desktop app is also available for Windows, as `sonduit-host-…-windows-x86_64.zip`.
 
 ### Changed
 

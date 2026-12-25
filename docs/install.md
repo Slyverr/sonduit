@@ -57,6 +57,18 @@ as the computer's output. If apps do not list it, restart the computer.
 Removing Sonduit leaves VB-CABLE, as other programs may use it. It has its own entry in Windows'
 installed apps.
 
+### Without the desktop app
+
+`sonduit-host-…-windows-x86_64.zip` is the host alone, for the command line. Unpack it and, in that folder:
+
+```powershell
+.\sonduit.exe serve          # keep it running
+.\sonduit.exe pair           # in another terminal: shows a PIN and your address
+```
+
+The first time, Windows asks whether to let it through the firewall: choose **Allow**. For the microphone, install [VB-CABLE](https://www.vb-cable.com) yourself
+and restart the host.
+
 ## NixOS and Nix
 
 See [nix.md](nix.md).

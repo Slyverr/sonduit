@@ -59,8 +59,10 @@ nix profile add github:Slyverr/sonduit#desktop
 Sonduit has not been tried on many Windows computers yet: if something does not work, please
 [open an issue](https://github.com/Slyverr/sonduit/issues/new/choose).
 
-**Other distributions:** use the [AppImage](docs/install.md#appimage), the desktop app in one file,
-or the [command-line version](docs/install.md#other-linux).
+**Other distributions:** use the [AppImage](docs/install.md#appimage), the desktop app in one file.
+
+**Without a window:** there is a command-line version for [Linux](docs/install.md#other-linux) and
+[Windows](docs/install.md#without-the-desktop-app).
 
 ### On the phone
 
