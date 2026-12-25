@@ -47,7 +47,8 @@ the computer shows what is playing, it has the cover, the track and previous, pl
 
 The **Audio** screen has:
 
-- **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi).
+- **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi). A stall
+  that happens once is a short gap in Auto; Stable waits longer so that it is not heard.
 - **Smart audio**: pauses for calls and other apps.
 - **Echo cancellation**: keeps the computer's sound out of the microphone.
 
