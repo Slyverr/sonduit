@@ -41,8 +41,8 @@ sudo ufw allow in on <interface> to any port 8767 proto udp
 
 ## On the computer
 
-Choose **Sonduit Mic** as the microphone in the app you want to talk to. The desktop app sets, for
-each phone, whether it may use the microphone, the speaker and the media controls, and how loud it
+Choose **Sonduit Mic** (on Windows, **CABLE Output**) as the microphone in the app you want to
+talk to. The desktop app sets, for each phone, whether it may use the microphone, the speaker and the media controls, and how loud it
 is. These choices are kept for each phone until you forget it. Closing the window leaves a tray icon;
 **Quit** stops the host the app started. **Start at login** keeps it ready.
 
@@ -88,9 +88,10 @@ headphones, or connect the Bluetooth ones to the computer and use Sonduit for th
 | Option | Does |
 |---|---|
 | `--name <NAME>` | The name phones see, instead of the computer's own |
-| `--mic-name <NAME>` | The name of the microphone, instead of "Sonduit Mic" |
-| `--virtual-speaker` | Add a separate output and send only what is routed to it, instead of everything the computer plays |
-| `--speaker-name <NAME>` | The name of that output, instead of "Sonduit Speaker" |
+| `--mic-name <NAME>` | Linux: the name of the microphone, instead of "Sonduit Mic" |
+| `--virtual-speaker` | Linux: add a separate output and send only what is routed to it, instead of everything the computer plays |
+| `--speaker-name <NAME>` | Linux: the name of that output, instead of "Sonduit Speaker" |
+| `--mic-output <NAME>` | Windows: play the phone's microphone into the output with this in its name, instead of VB-CABLE's |
 | `--allow-host <NAME>` | Another name the computer is reached by, such as a VPN's; can be repeated |
 | `--no-audio` | Run without creating audio devices, for testing |
 

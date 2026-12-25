@@ -4,7 +4,7 @@
 
 # Sonduit
 
-**Use your phone as a microphone and speaker for your Linux desktop.**
+**Use your phone as a microphone and speaker for your Linux or Windows computer.**
 
 [![Latest release](https://img.shields.io/github/v/release/Slyverr/sonduit)](https://github.com/Slyverr/sonduit/releases/latest)
 [![CI](https://github.com/Slyverr/sonduit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Slyverr/sonduit/actions/workflows/ci.yml)
@@ -23,7 +23,8 @@ listen to it on the phone. The two connect directly over your own network, with 
 
 ## Features
 
-- **A microphone for every app.** Your phone shows up on the computer as *Sonduit Mic*.
+- **A microphone for every app.** Your phone shows up on the computer as *Sonduit Mic* (on Windows,
+  as [VB-CABLE](docs/install.md#windows)'s *CABLE Output*).
 - **Desktop sound on your phone.** Listen on its loudspeaker or your headphones.
 - **Encrypted.** Audio and controls are encrypted between the phone and the computer.
 - **Works in the background.** The link stays up with the screen off or another app in front.
@@ -34,7 +35,8 @@ listen to it on the phone. The two connect directly over your own network, with 
 
 ## Install
 
-You need a Linux computer with PipeWire and a phone with Android 7 or newer (tested on Android 16).
+You need a computer with Linux and PipeWire, or Windows 11 (experimental), and a phone with Android 7 or newer
+(tested on Android 16).
 
 ### On the computer
 
@@ -50,6 +52,12 @@ sudo apt install ./Sonduit_*_amd64.deb
 ```sh
 nix profile add github:Slyverr/sonduit#desktop
 ```
+
+**Windows 11 (experimental):** run `Sonduit_…_x64-setup.exe` from the
+[latest release](https://github.com/Slyverr/sonduit/releases/latest). For the microphone, also install
+[VB-CABLE](docs/install.md#windows), a donationware driver by VB-Audio. Sonduit has not been tried on
+many Windows computers yet: if something does not work, please
+[open an issue](https://github.com/Slyverr/sonduit/issues/new/choose).
 
 **Other distributions:** use the [AppImage](docs/install.md#appimage), the desktop app in one file,
 or the [command-line version](docs/install.md#other-linux).
@@ -67,11 +75,12 @@ and open it. Android will ask you to allow the installation. Most newer phones c
 2. **Pair them.** Choose **Pair a phone** on the computer and scan the code with the phone's camera,
    or type the address and PIN.
 3. **Connect** from the phone.
-4. **Pick the microphone.** Choose **Sonduit Mic** in the app you want to talk to.
+4. **Pick the microphone.** Choose **Sonduit Mic** (on Windows, **CABLE Output**) in the app you want to
+   talk to.
 
 > [!TIP]
 > If the phone gets no answer, your firewall may be blocking it.
-> [Open TCP 8765 and UDP 8767](docs/install.md#firewall), then try again.
+> On Linux, [open TCP 8765 and UDP 8767](docs/install.md#firewall), then try again.
 
 [Using Sonduit](docs/usage.md) explains the audio settings, permissions and commands.
 

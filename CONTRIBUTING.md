@@ -26,6 +26,8 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Test (screens) | `cd apps/web && bun test tests/` |
 | Lint (screens) | `cd apps/web && bun run lint` |
 | Package | `nix build` |
+| Package (Windows) | `scripts/windows-release.sh`, inside `nix develop .#windows` |
+| Lint and test (Windows) | the host's commands below, inside `nix develop .#windows`; tests run in Wine |
 | Test (host) | `cargo test --workspace` |
 | Lint (host) | `cargo clippy --workspace --all-targets -- -D warnings` |
 | Format (host) | `cargo fmt --all` |
@@ -54,6 +56,8 @@ Both test apps are called "Sonduit Next" and run next to the released ones. The 
   own subfolder, named after it; don't make a folder for a single file, and split a file that has come
   to cover more than one thing.
 - One concern per change, without unrelated refactors.
+- What differs between systems goes in one module per system (`linux.rs`, `windows.rs`) with the same
+  functions, beside a `mod.rs` that holds what they share. Another system is another such module.
 - Add tests for new behavior, in `tests/` folders, never inline in `src/`.
 - Discuss first: new dependencies, changes to the protocol or file formats, CI and build
   configuration, deleting files, anything security-related.
