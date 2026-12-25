@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
 ### Added
 
 - The Windows installer can also install [VB-CABLE](https://www.vb-cable.com), which apps need to hear the phone: tick
@@ -191,7 +193,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Slyverr/sonduit/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Slyverr/sonduit/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Slyverr/sonduit/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Slyverr/sonduit/compare/v0.6.0...v0.7.0
