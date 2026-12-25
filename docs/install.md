@@ -33,7 +33,7 @@ use the `.zsync` file of the release; you do not need to download it.
 ## Windows
 
 Windows 11 support is experimental. It works in our tests on a virtual machine, but has not been tried on
-many computers yet, nor on Windows 10 or with USB tethering. If something does not work, please
+many computers yet, nor with USB tethering. If something does not work, please
 [open an issue](https://github.com/Slyverr/sonduit/issues/new/choose) with your Windows version and
 sound device.
 
