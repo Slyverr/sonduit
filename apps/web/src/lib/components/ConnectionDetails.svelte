@@ -59,9 +59,13 @@
             <span class="t-caption">{path.label}</span>
             <span class="t-mono text-sm">{ms(path.total)}</span>
           </div>
-          <div class="flex flex-wrap gap-x-3 gap-y-1">
-            {#each path.legs.filter((leg) => leg.ms > 0) as leg (leg.name)}
-              <span class="t-caption t-mono">{legName[leg.name]} {leg.ms}</span>
+          <!-- Every leg keeps its place, also at zero: the numbers change all the time, the card must not. -->
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+            {#each path.legs as leg (leg.name)}
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-caption truncate">{legName[leg.name]}</span>
+                <span class="t-caption t-mono">{leg.ms}</span>
+              </div>
             {/each}
           </div>
         </div>
