@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Less delay in **Auto**: the buffers follow how late packets really come. One short network stall no longer keeps
+  the phone's speaker up to 60 ms behind for a minute; it is heard as a short gap instead.
+- **Ultra-Low** and **Stable** now shape the microphone's buffer on the computer too. Stable covers longer stalls,
+  at the cost of more delay after one. This needs both the phone and the computer on this version or newer.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added
