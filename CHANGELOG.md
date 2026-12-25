@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
 ### Added
 
 - **Auto** theme, now the default: the app follows the system's light or dark theme, also when it changes while the
@@ -151,7 +153,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Slyverr/sonduit/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Slyverr/sonduit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Slyverr/sonduit/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/Slyverr/sonduit/compare/v0.4.0...v0.4.1
