@@ -1,4 +1,4 @@
-import { setLightSystemBars } from './native.js';
+import { setSystemBars } from './native.js';
 
 const KEY = 'sonduit_theme';
 const systemLight = matchMedia('(prefers-color-scheme: light)');
@@ -9,7 +9,7 @@ export const theme = $state({ choice: 'auto' });
 function apply() {
   const light = theme.choice === 'auto' ? systemLight.matches : theme.choice === 'light';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  setLightSystemBars(light);
+  setSystemBars(theme.choice, light);
 }
 
 /** Shows the saved choice and, in Auto, keeps up with the system while the app is open. */

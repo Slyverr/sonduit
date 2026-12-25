@@ -7,6 +7,8 @@ const page = { dataset: {} };
 globalThis.$state = (value) => value;
 globalThis.window ??= globalThis;
 globalThis.matchMedia = () => system;
+const titleBar = [];
+window.__TAURI__ = { core: { invoke: (command, { theme }) => titleBar.push([command, theme]) } };
 globalThis.document = { documentElement: page };
 globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
 
@@ -41,6 +43,13 @@ test('a saved theme stays whatever the system does', () => {
   systemTurns('light');
   expect(page.dataset.theme).toBe('dark');
   expect(theme.choice).toBe('dark');
+});
+
+test('the title bar gets the choice, so that in auto it follows the system by itself', () => {
+  open('dark');
+  expect(titleBar.at(-1)).toEqual(['set_title_bar', 'dark']);
+  setTheme('auto');
+  expect(titleBar.at(-1)).toEqual(['set_title_bar', 'auto']);
 });
 
 test('going back to auto follows the system again', () => {

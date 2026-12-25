@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   **Install VB-CABLE**. Your speakers and microphone stay the default ones. VB-CABLE is a donationware by VB-Audio, all
   participations are welcome.
 
+### Changed
+
+- On Windows, the title bar follows the theme chosen in the app, and the installer has Sonduit's own picture.
+
 ### Fixed
 
 - On Windows, the phone's mic always goes into **CABLE Input**, not sometimes into the cable's 16-channel output. The app

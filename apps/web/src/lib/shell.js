@@ -19,6 +19,7 @@ export const setAudio = (microphone, speaker, microphoneGain, speakerGain, recor
 // The desktop app's own.
 export const hostUrl = () => invoke('host_url');
 export const openUrl = (url) => invoke('open_url', { url });
+export const setTitleBar = (theme) => invoke('set_title_bar', { theme });
 export const alwaysOnTop = () => invoke('always_on_top');
 export const startHost = () => invoke('start_host');
 export const startAtLogin = () => invoke('start_at_login');

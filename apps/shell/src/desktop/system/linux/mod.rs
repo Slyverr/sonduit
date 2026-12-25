@@ -9,6 +9,8 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::{Child, Command};
 
+use tauri::{Theme, WebviewWindow};
+
 /// Lists of folders, from which the AppImage's own are taken out.
 const LISTS: [&str; 3] = ["LD_LIBRARY_PATH", "PATH", "XDG_DATA_DIRS"];
 /// Set by the AppImage's GTK hook, for the app alone.
@@ -49,6 +51,9 @@ pub fn open_url(url: &str) {
   // A desktop without xdg-open has no browser to open it with.
   let _ = command("xdg-open").arg(url).spawn();
 }
+
+/// The desktop environment draws the title bar, in its own theme.
+pub fn set_title_bar(_window: &WebviewWindow, _theme: Option<Theme>) {}
 
 /// Asked, not killed: the host removes its audio devices on the way out.
 pub fn stop(child: &mut Child) {
