@@ -51,7 +51,8 @@ sudo apt install ./Sonduit_*_amd64.deb
 nix profile add github:Slyverr/sonduit#desktop
 ```
 
-**Other distributions:** use the [command-line version](docs/install.md#other-linux).
+**Other distributions:** use the [AppImage](docs/install.md#appimage), the desktop app in one file,
+or the [command-line version](docs/install.md#other-linux).
 
 ### On the phone
 
