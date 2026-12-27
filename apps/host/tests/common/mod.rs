@@ -38,6 +38,8 @@ pub struct Host {
   pub id: String,
   /// What the host's media players are doing.
   pub playing: watch::Sender<Option<NowPlaying>>,
+  /// The reference of the host user's picture.
+  pub picture: watch::Sender<String>,
   /// Media buttons the host was asked to press.
   pub pressed: mpsc::Receiver<MediaAction>,
   security: Arc<RwLock<SecurityStore>>,
@@ -74,6 +76,7 @@ pub async fn host_announcing(interfaces: Vec<Interface>) -> Host {
     listening: server.listening,
     disconnect: server.disconnect,
     playing: server.playing,
+    picture: server.picture,
     pressed: server.pressed,
     id,
     phone_secret,
@@ -93,6 +96,7 @@ struct Server {
   listening: Arc<AtomicBool>,
   disconnect: broadcast::Sender<String>,
   playing: watch::Sender<Option<NowPlaying>>,
+  picture: watch::Sender<String>,
   pressed: mpsc::Receiver<MediaAction>,
   task: JoinHandle<()>,
 }
@@ -109,6 +113,7 @@ async fn serve(
   let (speaker, _) = broadcast::channel(32);
   let (disconnect, disconnect_rx) = broadcast::channel(4);
   let (playing, now) = watch::channel(None);
+  let (picture, picture_rx) = watch::channel(String::new());
   let (actions, pressed) = mpsc::channel(8);
   let sock = udp::bind(port).await.unwrap();
   let addr = SocketAddr::from(([127, 0, 0, 1], sock.local_addr().unwrap().port()));
@@ -124,6 +129,7 @@ async fn serve(
       disconnect: disconnect_rx,
       media: MediaLink { now, actions },
       interfaces: watch::channel(interfaces).1,
+      picture: picture_rx,
     },
   ));
   // The server subscribes to the speaker channel when it starts running.
@@ -139,6 +145,7 @@ async fn serve(
     listening,
     disconnect,
     playing,
+    picture,
     pressed,
     task,
   }

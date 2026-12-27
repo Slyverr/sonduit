@@ -137,7 +137,7 @@ built from tokens with `@apply`. Variants are **data attributes** (`data-tone`, 
 | Row | `.row` / `SettingRow` | `flex justify-between gap-3 p-4`. Title + description left, control right |
 | Whole-row toggle | `SettingRow toggle` | The row is a `<label>`: the tap target is the row, not only the 44px switch. Press state `active:bg-secondary` |
 | Text stack | `.text-stack` | Title over description, `gap-1`, `min-w-0` so it truncates |
-| Icon tile | `IconTile` / `.tile` | 32 / 36 / 40px, tinted by tone |
+| Icon tile | `IconTile` / `.tile` | 32 / 36 / 40px, tinted by tone; a picture fills it in place of the icon |
 | Channel card | `ChannelCard` | Header (tile, title, route, switch) · level bar + % · expandable controls · full-width footer handle |
 | Segmented | `SegmentedControl` / `.seg` | Equal-width items, 32px high, inset 4px |
 | Chip | `.chip` | 40px (`lg`); on = tinted primary |

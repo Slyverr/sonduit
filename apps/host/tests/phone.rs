@@ -319,6 +319,7 @@ async fn the_computer_can_ask_an_open_app_to_connect() {
         actions: tokio::sync::mpsc::channel(1).0,
       },
       interfaces: watch::channel(Vec::new()).1,
+      picture: watch::channel(String::new()).1,
     },
   ));
   tokio::spawn(server::serve(
@@ -380,6 +381,23 @@ async fn a_phone_learns_where_else_the_computer_is() {
   assert_eq!(learned(&client).await, [LOOPBACK]);
   assert_eq!(client.server(), Some(LOOPBACK.ip.into()));
   assert_eq!(client.over_usb(), Some(true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_is_told_of_the_users_picture_and_of_its_removal() {
+  let mut host = host().await;
+  let (client, mut microphone, _speaker) = start(&host);
+  assert_eq!(client.picture(), None, "nothing said yet");
+  speak(&mut host, &mut microphone, 1000).await;
+
+  for reference in ["cover:12ab:34cd", ""] {
+    host.picture.send(reference.to_string()).unwrap();
+    let started = Instant::now();
+    while client.picture().as_deref() != Some(reference) {
+      assert!(started.elapsed() < PATIENCE, "got {:?}", client.picture());
+      tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+  }
 }
 
 #[tokio::test(flavor = "multi_thread")]

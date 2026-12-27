@@ -87,6 +87,11 @@ impl Stream {
     Some((self.host.clone(), said))
   }
 
+  /// The computer's id and the reference of its user's picture, once it has said.
+  pub fn picture(&self) -> Option<(String, String)> {
+    Some((self.host.clone(), self.client.picture()?))
+  }
+
   /// The address the computer answers at.
   pub fn server(&self) -> Option<IpAddr> {
     self.client.server()

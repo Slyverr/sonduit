@@ -137,6 +137,7 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       disconnect: disconnect_rx,
       media: media::watch(Arc::clone(&stats), Arc::clone(&covers)),
       interfaces: addresses::watch(),
+      picture: media::account::watch(Arc::clone(&covers)),
     },
   ));
   let context = Context {

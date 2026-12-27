@@ -55,6 +55,9 @@ names the computer and says whether the link goes over USB or Wi-Fi. Expand it f
 the computer shows what is playing, it has the cover, the track and previous, play or pause, and next,
 and the buttons of headphones on the phone do the same.
 
+The computer is shown with the picture of its user's account (on Linux, the one from the desktop's
+settings or `~/.face`), up to 2 MB. Only paired phones get it, encrypted.
+
 The **Audio** screen has:
 
 - **Auto** (balanced), **Ultra-Low** (fastest) and **Stable** (smoothest, for music or weak Wi-Fi). A stall

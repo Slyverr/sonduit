@@ -4,4 +4,5 @@ pub mod addresses;
 pub mod media;
 pub mod packet;
 pub mod pairing;
+pub mod picture;
 pub mod wire;

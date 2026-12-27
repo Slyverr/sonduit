@@ -59,7 +59,7 @@
 
   /* ── Icon tile & status dot ───────────────────────────────── */
   .tile {
-    @apply w-9 h-9 rounded-xl shrink-0 flex items-center justify-center transition-colors duration-200 bg-secondary text-muted-foreground;
+    @apply w-9 h-9 rounded-xl overflow-hidden shrink-0 flex items-center justify-center transition-colors duration-200 bg-secondary text-muted-foreground;
   }
   .tile[data-size="lg"] { @apply w-10 h-10; }
   .tile[data-tone="success"] { @apply bg-success/12 text-success; }

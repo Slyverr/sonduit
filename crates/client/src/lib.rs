@@ -139,6 +139,12 @@ impl Client {
     self.shared.media()
   }
 
+  /// The reference of the picture of the computer's user, for [`PairedHost::cover`]. Empty when
+  /// there is none, `None` until the computer has said.
+  pub fn picture(&self) -> Option<String> {
+    self.shared.picture()
+  }
+
   /// Presses a media button on the computer.
   pub fn press(&self, action: MediaAction) {
     let Some(connection) = self.shared.connection() else {

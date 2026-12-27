@@ -61,6 +61,8 @@ pub(crate) struct Shared {
   server: Mutex<Option<IpAddr>>,
   /// Where the computer last said it can be reached.
   addresses: Mutex<Vec<HostAddress>>,
+  /// The reference of the user's picture, once the computer has said.
+  picture: Mutex<Option<String>>,
 }
 
 impl Default for Shared {
@@ -83,6 +85,7 @@ impl Default for Shared {
       media: Mutex::default(),
       server: Mutex::default(),
       addresses: Mutex::default(),
+      picture: Mutex::default(),
     }
   }
 }
@@ -156,6 +159,18 @@ impl Shared {
       .addresses
       .lock()
       .unwrap_or_else(PoisonError::into_inner) = addresses;
+  }
+
+  pub fn picture(&self) -> Option<String> {
+    self
+      .picture
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .clone()
+  }
+
+  pub fn set_picture(&self, reference: &str) {
+    *self.picture.lock().unwrap_or_else(PoisonError::into_inner) = Some(reference.to_string());
   }
 
   pub fn measured(&self, stats: Stats) {
