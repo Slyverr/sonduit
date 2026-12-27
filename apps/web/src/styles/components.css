@@ -111,6 +111,12 @@
   .chip[data-on="true"] { @apply border-primary/40 bg-primary/12 text-primary font-semibold; }
   .chip[data-size="lg"] { @apply h-10 px-3 rounded-xl; }
 
+  /* ── Swatch (backgrounds) ─────────────────────────────────── */
+  .swatch {
+    @apply h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border border-border text-muted-foreground;
+  }
+  .swatch[data-on="true"] { @apply outline-2 outline-offset-2 outline-primary text-primary; }
+
   /* ── Inputs ───────────────────────────────────────────────── */
   .field {
     @apply w-full h-10 px-3 rounded-xl bg-secondary border border-border text-sm font-mono focus:outline-none focus:border-primary;
