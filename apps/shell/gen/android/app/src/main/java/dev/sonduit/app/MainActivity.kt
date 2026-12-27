@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -79,6 +80,11 @@ class MainActivity : TauriActivity() {
     fun microphoneAllowed(): Boolean =
       ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
+
+    /** The name the user gave the phone in Android's settings, else its model. */
+    @JavascriptInterface
+    fun deviceName(): String =
+      Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.ifBlank { null } ?: Build.MODEL
 
     /** The pairing link the app was opened with, once. */
     @JavascriptInterface

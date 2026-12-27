@@ -7,6 +7,9 @@ const bridge = () => window.SonduitBridge;
 /** Whether Android lets the app record. Without the bridge there is nothing to ask. */
 export const microphoneAllowed = () => bridge()?.microphoneAllowed() ?? true;
 
+/** What the phone is called in its own settings. */
+export const deviceName = () => bridge()?.deviceName();
+
 /** The pairing link the app was opened with, once. */
 export const takePairLink = () => bridge()?.takePairLink();
 
