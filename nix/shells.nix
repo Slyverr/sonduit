@@ -70,6 +70,8 @@
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator ];
         # TLS for the web view, which the update check needs; a package's wrapper sets this itself.
         GIO_EXTRA_MODULES = "${pkgs.glib-networking}/lib/gio/modules";
+        # Without its settings, GTK's file chooser ends the app.
+        GSETTINGS_SCHEMA_DIR = "${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}/glib-2.0/schemas";
       };
 
       # For building the host and the desktop app for Windows, and running the host in Wine:

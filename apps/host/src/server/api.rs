@@ -55,6 +55,9 @@ pub struct Devices {
 pub struct Device {
   pub id: String,
   pub name: String,
+  /// What to show it with (see [`crate::security::TrustedPeer::picture`]).
+  #[serde(default)]
+  pub picture: String,
   pub status: DeviceStatus,
   /// While connected: through USB tethering or not, when that can be told.
   #[serde(default)]
@@ -89,6 +92,8 @@ pub enum DeviceStatus {
 pub struct DeviceChanges {
   /// What this computer calls it. Blank is ignored.
   pub name: Option<String>,
+  /// One of another kind than [`Device::picture`] says is ignored.
+  pub picture: Option<String>,
   pub allow_mic: Option<bool>,
   pub allow_speaker: Option<bool>,
   pub allow_media: Option<bool>,

@@ -21,12 +21,18 @@ use crate::system;
 const MAX_PIN_ATTEMPTS: u8 = 5;
 /// Exchanges a phone may have begun and not finished; past this the oldest is dropped.
 const MAX_EXCHANGES: usize = 16;
+/// The longest picture of a device, as text. A little over what 128 x 128 pixels can take.
+const MAX_PICTURE: usize = 100_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrustedPeer {
   /// Start of the hash of the device's public key.
   pub id: String,
   pub name: String,
+  /// What the computer shows it with: `icon:` and a name the screens know, a small image as a
+  /// `data:` address, or nothing for the usual icon.
+  #[serde(default)]
+  pub picture: String,
   /// Hex X25519 public key.
   pub pub_key: String,
   /// No longer used. Kept because versions before 0.7.1 do not read a file without it.
@@ -351,6 +357,7 @@ impl SecurityStore {
     let peer = TrustedPeer {
       id: device_id(&public),
       name: clean_name(name).unwrap_or_else(|| "Paired device".to_string()),
+      picture: String::new(),
       pub_key: hex::encode(public),
       token: hex::encode(keys::random::<32>()),
       allow_mic: true,
@@ -385,16 +392,19 @@ impl SecurityStore {
     self.pairings.get(id)
   }
 
-  /// Changes a device's name, what it may do or how loud it is, keeping volumes in range. A blank
-  /// name leaves the one it has.
+  /// Changes a device's name, picture, what it may do or how loud it is, keeping volumes in range. A
+  /// blank name leaves the one it has, as does a picture of another kind.
   /// `false` when there is no device with this id.
   pub fn change(&mut self, id: &str, change: impl FnOnce(&mut TrustedPeer)) -> bool {
     let Some(peer) = self.peers.get_mut(id) else {
       return false;
     };
-    let name = peer.name.clone();
+    let (name, picture) = (peer.name.clone(), peer.picture.clone());
     change(peer);
     peer.name = clean_name(&peer.name).unwrap_or(name);
+    if !is_picture(&peer.picture) {
+      peer.picture = picture;
+    }
 
     for gain in [&mut peer.mic_gain, &mut peer.speaker_gain] {
       // Never silent: that is what the permissions are for.
@@ -439,6 +449,26 @@ impl SecurityStore {
 fn clean_name(name: &str) -> Option<String> {
   let name: String = name.trim().chars().take(40).collect();
   (!name.is_empty()).then_some(name)
+}
+
+/// Whether `picture` is one a device may have. The screens show it as it is, so nothing that could
+/// make them fetch something passes.
+fn is_picture(picture: &str) -> bool {
+  if let Some(icon) = picture.strip_prefix("icon:") {
+    return (1..=20).contains(&icon.len()) && icon.bytes().all(|b| b.is_ascii_lowercase());
+  }
+  let image = ["webp", "png", "jpeg"]
+    .iter()
+    .find_map(|kind| picture.strip_prefix(&format!("data:image/{kind};base64,")));
+  match image {
+    Some(image) => {
+      picture.len() <= MAX_PICTURE
+        && image
+          .bytes()
+          .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+    }
+    None => picture.is_empty(),
+  }
 }
 
 fn device_id(public: &[u8; 32]) -> String {
