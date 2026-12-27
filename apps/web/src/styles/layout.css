@@ -185,7 +185,7 @@
     align-items: start;
   }
   /* Lists and notices take the full width, after the cards. */
-  .has-rail .stack > :not(.card) {
+  .has-rail .stack > :not(.card, .stack-column) {
     grid-column: 1 / -1;
     order: 1;
   }
