@@ -119,6 +119,13 @@
   max-width: none;
 }
 
+/* Fields that share a row on a phone held sideways (below). */
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 /* Shown only on a phone held sideways (below). */
 .rail-only {
   display: none;
@@ -198,6 +205,18 @@
   }
   .has-rail .fab-anchor .sonduit-shell {
     max-width: none;
+  }
+  /* A sheet has to fit without scrolling. */
+  .sheet {
+    max-width: 40rem;
+    max-height: 100dvh;
+    gap: 0.75rem;
+  }
+  .sheet-grip {
+    display: none;
+  }
+  .field-row {
+    flex-direction: row;
   }
   .has-rail > .messages {
     position: absolute;

@@ -12,9 +12,9 @@
   <Dialog.Portal>
     <Dialog.Overlay class="anim-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
     <Dialog.Content
-      class="anim-sheet fixed bottom-0 left-1/2 z-50 flex w-full max-w-[480px] -translate-x-1/2 flex-col gap-4 max-h-[88dvh] overflow-y-auto rounded-t-3xl border border-b-0 border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground shadow-2xl focus:outline-none"
+      class="sheet anim-sheet fixed bottom-0 left-1/2 z-50 flex w-full max-w-[480px] -translate-x-1/2 flex-col gap-4 max-h-[88dvh] overflow-y-auto rounded-t-3xl border border-b-0 border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground shadow-2xl focus:outline-none"
     >
-      <div class="h-1 w-10 shrink-0 self-center rounded-full bg-border"></div>
+      <div class="sheet-grip h-1 w-10 shrink-0 self-center rounded-full bg-border"></div>
       <div class="flex items-center justify-between">
         <Dialog.Title class="text-base font-bold tracking-tight">{title}</Dialog.Title>
         <Dialog.Close

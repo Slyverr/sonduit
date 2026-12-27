@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - When the computer asks to connect, the phone shows it in a dialog with a **Connect** button, on any screen of the app.
+- The phone's pairing sheet is shorter and points to **Pair a phone** in the desktop app. It fits on a phone held
+  sideways.
 - Messages appear over the bottom of the screen, on every tab, instead of pushing the controls down. They can be closed.
 
 ### Fixed
