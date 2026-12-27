@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **When headphones disconnect**, in the phone's **Audio** screen: pause what the computer is playing (the default),
   mute the speaker as before, or keep playing out loud. It works with **Smart audio** off too. Pausing needs this
   version on both.
+- With **Quick-connect notification** on, the computer can ask the phone to connect while the app is closed. The request
+  comes as a notification. Only the phone needs this version.
 
 ### Changed
 

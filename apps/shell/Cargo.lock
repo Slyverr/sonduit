@@ -3061,6 +3061,7 @@ name = "sonduit-app"
 version = "0.10.0"
 dependencies = [
  "gdkx11",
+ "jni",
  "oboe",
  "serde",
  "serde_json",

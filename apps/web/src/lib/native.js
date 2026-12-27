@@ -20,12 +20,14 @@ export const takePairLink = () => bridge()?.takePairLink();
 export const showLink = (notice) => bridge()?.showLink(JSON.stringify(notice));
 export const hideLink = () => bridge()?.hideLink();
 
-/** A notification that offers to connect, also with the app closed. */
-export const showQuickConnect = (title, text, connect) => bridge()?.showQuickConnect(title, text, connect);
-export const hideQuickConnect = () => bridge()?.hideQuickConnect();
+/**
+ * While the app is away and there is no link: a notification that offers to connect, and another when
+ * the computer asks. `notice` is what they say, null for neither.
+ */
+export const setQuickConnect = (notice, linked) => bridge()?.setQuickConnect(notice ? JSON.stringify(notice) : '', linked);
 
-/** Whether the app was opened with that notification's button, once. */
-export const takeQuickConnect = () => bridge()?.takeQuickConnect();
+/** The id of the computer one of those was pressed for, '' for the selected one, once; else null. */
+export const takeQuickConnect = () => bridge()?.takeQuickConnect() ?? null;
 
 /** While on, the app raises `sonduit:smartaudio` on the window, and `sonduit:audioevent` for a low battery. */
 export const watchAudio = (on) => bridge()?.watchAudio(on);

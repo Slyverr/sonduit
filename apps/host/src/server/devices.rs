@@ -69,7 +69,7 @@ pub(super) async fn change(
   StatusCode::NO_CONTENT.into_response()
 }
 
-/// Asks the device's app, if open, to connect; its user decides.
+/// Asks the device's app, if it is open or listening, to connect; its user decides.
 pub(super) async fn connect(
   _: ThisComputer,
   State(context): State<Arc<Context>>,

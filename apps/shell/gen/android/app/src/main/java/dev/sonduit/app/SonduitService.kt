@@ -65,8 +65,9 @@ class SonduitService : Service() {
     return START_NOT_STICKY
   }
 
-  // Swiping the app away ends the link, so nothing is left running unseen.
+  // Swiping the app away ends the link, so nothing records unseen.
   override fun onTaskRemoved(rootIntent: Intent?) {
+    QuickConnect.appClosed(applicationContext)
     stopSelf()
   }
 

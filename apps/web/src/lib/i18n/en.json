@@ -132,7 +132,7 @@
     "onTop": "Keep on top",
     "onTopDesc": "The window stays above other windows",
     "quickConnect": "Quick-connect notification",
-    "quickConnectDesc": "Keep a Connect button in the notification shade",
+    "quickConnectDesc": "Connect, or be asked to, with the app closed",
     "meters": "Level meters",
     "metersDesc": "Moving bars · off saves battery"
   },
@@ -153,7 +153,9 @@
     "unmuteMic": "Unmute mic",
     "muteSpeaker": "Mute speaker",
     "unmuteSpeaker": "Unmute speaker",
-    "quick": "Connect to {host}"
+    "quick": "Connect to {host}",
+    "requests": "Connection requests",
+    "askBody": "Tap to open the app and connect"
   },
   "dock": {
     "title": "Desktop media",

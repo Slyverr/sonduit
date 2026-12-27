@@ -48,20 +48,16 @@ class MainActivity : TauriActivity() {
       runOnUiThread { SonduitService.stop(this@MainActivity) }
     }
 
-    /** Offers to connect from a notification, which stays when the app is closed. */
+    /** What to offer from notifications while the app is away, nothing when empty, and whether a link is up. */
     @JavascriptInterface
-    fun showQuickConnect(title: String, text: String, connect: String) {
-      QuickConnect.show(applicationContext, title, text, connect)
+    fun setQuickConnect(notice: String, linked: Boolean) {
+      val parsed = runCatching { JSONObject(notice) }.getOrNull()
+      runOnUiThread { QuickConnect.update(applicationContext, parsed, linked) }
     }
 
+    /** The computer to connect to when a notification asked for it, empty for the selected one; once. */
     @JavascriptInterface
-    fun hideQuickConnect() {
-      QuickConnect.hide(applicationContext)
-    }
-
-    /** Whether the app was opened with the notification's button, once. */
-    @JavascriptInterface
-    fun takeQuickConnect(): Boolean = connectAsked.also { connectAsked = false }
+    fun takeQuickConnect(): String? = connectAsked.also { connectAsked = null }
 
     /** Reports what else the phone is doing with audio while `on`. */
     @JavascriptInterface
@@ -121,7 +117,7 @@ class MainActivity : TauriActivity() {
   private fun receiveConnect(intent: Intent?): Boolean {
     if (intent?.action != QuickConnect.ACTION) return false
     if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
-    connectAsked = true
+    connectAsked = intent.getStringExtra(QuickConnect.HOST) ?: ""
     return true
   }
 
@@ -155,11 +151,22 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  override fun onStart() {
+    super.onStart()
+    QuickConnect.appShown(applicationContext)
+  }
+
+  override fun onStop() {
+    super.onStop()
+    QuickConnect.appHidden(applicationContext)
+  }
+
   override fun onDestroy() {
     if (isFinishing) {
       smart?.stop()
       headset?.stop()
       SonduitService.stop(this)
+      QuickConnect.appClosed(applicationContext)
     }
     super.onDestroy()
   }
@@ -173,7 +180,7 @@ class MainActivity : TauriActivity() {
     private var pairLink = ""
 
     @Volatile
-    private var connectAsked = false
+    private var connectAsked: String? = null
 
     /** The notification's button: the web screen disconnects, as if tapped there. */
     fun disconnect() = dispatch("sonduit:disconnect")

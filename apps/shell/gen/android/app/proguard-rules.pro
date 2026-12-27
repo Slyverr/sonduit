@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Found by name from src/phone/listener.rs.
+-keepclasseswithmembers class dev.sonduit.app.ListenService { native <methods>; }
