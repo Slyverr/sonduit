@@ -58,7 +58,7 @@
           <span>{$t(statusKey(device.status))}</span>
           <ShieldCheck class="w-3 h-3 text-success" />
           {#if connected}
-            <LinkKind usb={device.overUsb} />
+            <LinkKind usb={device.overUsb} compact />
           {/if}
         </div>
       </div>

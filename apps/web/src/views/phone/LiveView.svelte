@@ -157,7 +157,7 @@
         {#snippet hint()}
           {#if link.bluetooth && link.prefs.spkEnabled && !link.speakerBlocked}
             <InfoPopover label={$t('live.btTitle')} title={$t('live.btTitle')} body={$t('live.btBody')}>
-              <Bluetooth class="w-4 h-4 text-warning" />
+              <Bluetooth class="w-4 h-4 text-muted-foreground" />
             </InfoPopover>
           {/if}
         {/snippet}

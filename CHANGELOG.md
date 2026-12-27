@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   paired keep their name until you rename them.
 - The desktop app's **Live** page shows each connected phone by name, with its microphone and speaker controls, and a
   button to pair another one.
+- Quieter icons: the computer shows Wi-Fi or USB as an icon alone, and the phone's Bluetooth sign is gray, as it is no
+  warning.
 
 ### Fixed
 
