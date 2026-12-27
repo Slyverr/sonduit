@@ -1,6 +1,6 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { ChevronDown, Mic, MicOff, ShieldCheck, Smartphone, Trash2, Unplug, Volume2, VolumeX } from 'lucide-svelte';
+  import { ChevronDown, Mic, MicOff, Pencil, ShieldCheck, Smartphone, Trash2, Unplug, Volume2, VolumeX } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
@@ -14,7 +14,8 @@
   import { ui } from '$lib/ui.svelte.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
-  let { device } = $props();
+  /** `live` keeps to what is used while connected; the rest is under Devices. */
+  let { device, live = false } = $props();
 
   const connected = $derived(device.status === 'connected');
   // Speech sits well below full scale, so the meter is stretched to show it.
@@ -53,16 +54,18 @@
           <Unplug class="w-4 h-4" />
         </Button>
       {/if}
-      <Button
-        variant="ghost"
-        size="icon"
-        title={$t('devices.forgetDevice')}
-        aria-label={$t('devices.forgetNamed', { values: { name: device.name } })}
-        class="text-muted-foreground hover:text-destructive"
-        onclick={() => (ui.forget = { name: device.name, run: () => host.forget(device.id) })}
-      >
-        <Trash2 class="w-4 h-4" />
-      </Button>
+      {#if !live}
+        <Button
+          variant="ghost"
+          size="icon"
+          title={$t('devices.forgetDevice')}
+          aria-label={$t('devices.forgetNamed', { values: { name: device.name } })}
+          class="text-muted-foreground hover:text-destructive"
+          onclick={() => (ui.forget = { name: device.name, run: () => host.forget(device.id) })}
+        >
+          <Trash2 class="w-4 h-4" />
+        </Button>
+      {/if}
     </div>
   </div>
 
@@ -107,11 +110,20 @@
     {/if}
   </div>
 
-  <SettingRow title={$t('devices.allowMedia')} desc={$t('devices.allowMediaDesc')} toggle>
-    <Switch checked={device.allowMedia} onCheckedChange={(on) => change({ allowMedia: on })} />
-  </SettingRow>
-  <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
-    <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
-  </SettingRow>
+  {#if !live}
+    <SettingRow title={$t('devices.allowMedia')} desc={$t('devices.allowMediaDesc')} toggle>
+      <Switch checked={device.allowMedia} onCheckedChange={(on) => change({ allowMedia: on })} />
+    </SettingRow>
+    <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
+      <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
+    </SettingRow>
+    <button class="row row-press" onclick={() => (ui.rename = { name: device.name, run: (name) => change({ name }) })}>
+      <div class="text-stack">
+        <div class="text-sm font-medium">{$t('devices.name')}</div>
+        <div class="t-sub truncate">{device.name}</div>
+      </div>
+      <Pencil class="w-4 h-4 text-muted-foreground shrink-0" />
+    </button>
+  {/if}
   {/if}
 </Card>

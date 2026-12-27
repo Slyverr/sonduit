@@ -348,14 +348,9 @@ impl SecurityStore {
   /// Puts a device on the list. Only for one that has proved it may be there.
   pub fn trust(&mut self, name: &str, public: [u8; 32]) -> Result<TrustedPeer, PairError> {
     let pairing = Pairing::for_host(&self.secret, public).ok_or(PairError::BadKey)?;
-    let name: String = name.trim().chars().take(40).collect();
     let peer = TrustedPeer {
       id: device_id(&public),
-      name: if name.is_empty() {
-        "Paired device".to_string()
-      } else {
-        name
-      },
+      name: clean_name(name).unwrap_or_else(|| "Paired device".to_string()),
       pub_key: hex::encode(public),
       token: hex::encode(keys::random::<32>()),
       allow_mic: true,
@@ -390,13 +385,17 @@ impl SecurityStore {
     self.pairings.get(id)
   }
 
-  /// Changes what a device may do or how loud it is, keeping volumes in range.
+  /// Changes a device's name, what it may do or how loud it is, keeping volumes in range. A blank
+  /// name leaves the one it has.
   /// `false` when there is no device with this id.
   pub fn change(&mut self, id: &str, change: impl FnOnce(&mut TrustedPeer)) -> bool {
     let Some(peer) = self.peers.get_mut(id) else {
       return false;
     };
+    let name = peer.name.clone();
     change(peer);
+    peer.name = clean_name(&peer.name).unwrap_or(name);
+
     for gain in [&mut peer.mic_gain, &mut peer.speaker_gain] {
       // Never silent: that is what the permissions are for.
       *gain = if gain.is_finite() {
@@ -434,6 +433,12 @@ impl SecurityStore {
       peer.last_seen_unix = unix_now();
     }
   }
+}
+
+/// A name short enough to show, or `None` when it is blank.
+fn clean_name(name: &str) -> Option<String> {
+  let name: String = name.trim().chars().take(40).collect();
+  (!name.is_empty()).then_some(name)
 }
 
 fn device_id(public: &[u8; 32]) -> String {

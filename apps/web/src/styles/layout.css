@@ -76,6 +76,9 @@
   justify-content: flex-end;
   padding-inline: var(--page-x);
 }
+.is-window .fab-row {
+  max-width: none;
+}
 .fab {
   pointer-events: auto;
   width: var(--fab-size);
@@ -232,6 +235,13 @@
   }
   .is-window > .app-scroll {
     padding: 1.5rem;
+  }
+  /* The page has the button itself. */
+  .is-window .fab-anchor {
+    display: none;
+  }
+  .is-window .has-fab {
+    padding-bottom: 0;
   }
   .is-window > .app-scroll > .sonduit-shell {
     max-width: 60rem;

@@ -49,6 +49,9 @@ pub(super) async fn change(
   Json(changes): Json<DeviceChanges>,
 ) -> Response {
   let found = context.store_mut().change(&id, |device| {
+    if let Some(name) = changes.name {
+      device.name = name;
+    }
     device.allow_mic = changes.allow_mic.unwrap_or(device.allow_mic);
     device.allow_speaker = changes.allow_speaker.unwrap_or(device.allow_speaker);
     device.allow_media = changes.allow_media.unwrap_or(device.allow_media);
