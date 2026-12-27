@@ -19,6 +19,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The ring that shows how far the track is sits right on the play button and glows while it plays.
 
+### Fixed
+
+- **Settings** in two columns, on a phone held sideways or in a wide window, no longer leaves a gap above the version and
+  the update button.
+
 ## [0.11.0] - 2026-12-27
 
 ### Added

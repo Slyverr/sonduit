@@ -92,35 +92,37 @@
     </div>
   </Card>
 
-  {#if desktop}
-    <Card class="card-list">
-      <SettingRow title={$t('settings.autostart')} desc={$t('settings.autostartDesc')} toggle>
-        <Switch checked={atLogin} onCheckedChange={startAtLogin} />
-      </SettingRow>
-      {#if onTop !== null}
-        <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
-          <Switch checked={onTop} onCheckedChange={keepOnTop} />
+  <div class="stack-column">
+    {#if desktop}
+      <Card class="card-list">
+        <SettingRow title={$t('settings.autostart')} desc={$t('settings.autostartDesc')} toggle>
+          <Switch checked={atLogin} onCheckedChange={startAtLogin} />
         </SettingRow>
-      {/if}
-    </Card>
-  {/if}
+        {#if onTop !== null}
+          <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
+            <Switch checked={onTop} onCheckedChange={keepOnTop} />
+          </SettingRow>
+        {/if}
+      </Card>
+    {/if}
 
-  {@render children?.()}
+    {@render children?.()}
 
-  <Card class="card-list">
-    <div class="row-main p-4">
-      <img src={logo} alt="" class="w-10 h-10 shrink-0" />
-      <div class="text-stack flex-1">
-        <div class="t-title">{$t('app.name')}</div>
-        <div class="t-sub t-mono">v{APP_VERSION}</div>
+    <Card class="card-list">
+      <div class="row-main p-4">
+        <img src={logo} alt="" class="w-10 h-10 shrink-0" />
+        <div class="text-stack flex-1">
+          <div class="t-title">{$t('app.name')}</div>
+          <div class="t-sub t-mono">v{APP_VERSION}</div>
+        </div>
+        {#if typeof update === 'object'}
+          <a class="pill shrink-0" href={update.url}>{$t('settings.newVersion', { values: { v: update.version } })}</a>
+        {:else}
+          <Button size="sm" variant="secondary" class="shrink-0" onclick={checkUpdate} disabled={update === 'checking'}>
+            {update === 'latest' ? $t('settings.upToDate') : update === 'failed' ? $t('settings.checkFailed') : $t('settings.checkUpdate')}
+          </Button>
+        {/if}
       </div>
-      {#if typeof update === 'object'}
-        <a class="pill shrink-0" href={update.url}>{$t('settings.newVersion', { values: { v: update.version } })}</a>
-      {:else}
-        <Button size="sm" variant="secondary" class="shrink-0" onclick={checkUpdate} disabled={update === 'checking'}>
-          {update === 'latest' ? $t('settings.upToDate') : update === 'failed' ? $t('settings.checkFailed') : $t('settings.checkUpdate')}
-        </Button>
-      {/if}
-    </div>
-  </Card>
+    </Card>
+  </div>
 </div>
