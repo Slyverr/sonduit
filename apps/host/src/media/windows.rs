@@ -64,6 +64,7 @@ pub async fn press(action: MediaAction, player: &str) {
     if let Some(session) = find(&sessions, &player).or(sessions.first()) {
       match action {
         MediaAction::PlayPause => session.TryTogglePlayPauseAsync()?.join()?,
+        MediaAction::Pause => session.TryPauseAsync()?.join()?,
         MediaAction::Next => session.TrySkipNextAsync()?.join()?,
         MediaAction::Previous => session.TrySkipPreviousAsync()?.join()?,
       };

@@ -1,18 +1,27 @@
 package dev.sonduit.app
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 
 /**
  * Tells what the phone plays into: `attached`, anything besides itself; `worn`, a headset its microphone cannot hear, and `bluetooth`,
  * which adds delay. Only what is certainly worn counts: a plain headphone jack or Bluetooth music
- * output may be a loudspeaker. Main thread only.
+ * output may be a loudspeaker. `onGone` comes when headphones are taken away and the sound is about to
+ * come out of the phone itself. Main thread only.
  */
-class Headset(context: Context, private val onChange: (attached: Boolean, worn: Boolean, bluetooth: Boolean) -> Unit) {
+class Headset(
+  private val context: Context,
+  private val onChange: (attached: Boolean, worn: Boolean, bluetooth: Boolean) -> Unit,
+  private val onGone: () -> Unit,
+) {
   private val audio = context.getSystemService(AudioManager::class.java)
 
   private val devices = object : AudioDeviceCallback() {
@@ -21,13 +30,27 @@ class Headset(context: Context, private val onChange: (attached: Boolean, worn: 
     override fun onAudioDevicesRemoved(removed: Array<AudioDeviceInfo>) = report()
   }
 
+  private val noisy = object : BroadcastReceiver() {
+    override fun onReceive(received: Context?, intent: Intent?) = onGone()
+  }
+  private var listening = false
+
   /** Android calls back at once with the devices there are, so this also reports the present state. */
   fun start() {
     audio.unregisterAudioDeviceCallback(devices)
     audio.registerAudioDeviceCallback(devices, Handler(Looper.getMainLooper()))
+
+    if (listening) return
+    listening = true
+    val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    ContextCompat.registerReceiver(context, noisy, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
   }
 
-  fun stop() = audio.unregisterAudioDeviceCallback(devices)
+  fun stop() {
+    audio.unregisterAudioDeviceCallback(devices)
+    if (listening) context.unregisterReceiver(noisy)
+    listening = false
+  }
 
   private fun report() {
     val attached = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type } - IGNORED

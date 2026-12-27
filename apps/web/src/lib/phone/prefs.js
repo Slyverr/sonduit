@@ -15,6 +15,8 @@ const DEFAULTS = {
   echoCancel: true,
   /** Make way for calls and other apps' audio. */
   smartAudio: true,
+  /** When headphones are taken away: 'pause' what plays, 'mute' the speaker, or 'keep' playing. */
+  headphonesGone: 'pause',
   /** Offer to connect from a notification. */
   quickConnect: false,
   /** Moving level bars on Live. They cost processor time and battery. */

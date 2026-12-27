@@ -29,8 +29,14 @@ fn state_and_buttons_round_trip_and_are_not_mistaken_for_each_other() {
   assert_eq!(decode_state(&frame), Some(state));
   assert_eq!(decode_action(&frame), None);
 
-  encode_action(MediaAction::Next, &mut frame);
-  assert_eq!(decode_action(&frame), Some(MediaAction::Next));
+  for action in [
+    MediaAction::PlayPause,
+    MediaAction::Pause,
+    MediaAction::Next,
+  ] {
+    encode_action(action, &mut frame);
+    assert_eq!(decode_action(&frame), Some(action));
+  }
   assert_eq!(decode_state(&frame), None);
 }
 

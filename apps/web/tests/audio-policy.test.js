@@ -6,6 +6,7 @@ import {
   effectiveAudio,
   needsEchoCancel,
   normalizeSmart,
+  onHeadphonesGone,
   smartNotices,
   smartReasons,
 } from '../src/lib/audio-policy.js';
@@ -102,4 +103,16 @@ describe('smartNotices', () => {
     expect(smartNotices(busy, { micEnabled: false, spkEnabled: true })).toEqual(['smart.spkMedia']);
     expect(smartNotices(busy, { micEnabled: false, spkEnabled: false })).toEqual([]);
   });
+});
+
+test('headphones that go pause the computer, silence the phone, or change nothing', () => {
+  const into = { heard: true, canControl: true };
+  expect(onHeadphonesGone('pause', into)).toEqual({ mute: false, pause: true });
+  expect(onHeadphonesGone('mute', into)).toEqual({ mute: true, pause: false });
+  expect(onHeadphonesGone('keep', into)).toEqual({ mute: false, pause: false });
+
+  // A computer that does not let the phone pause it must still not play out loud.
+  expect(onHeadphonesGone('pause', { heard: true, canControl: false })).toEqual({ mute: true, pause: false });
+  // Nor is what someone hears at the computer paused, when the phone was not playing it.
+  expect(onHeadphonesGone('pause', { heard: false, canControl: true })).toEqual({ mute: false, pause: false });
 });

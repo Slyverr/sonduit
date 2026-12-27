@@ -175,7 +175,11 @@
     "aec": "Echo cancellation",
     "aecDesc": "Cleans up mic echo and noise",
     "smart": "Smart audio",
-    "smartDesc": "Pauses for other apps and calls"
+    "smartDesc": "Pauses for other apps and calls",
+    "gone": "When headphones disconnect",
+    "gonePause": "Pause media",
+    "goneMute": "Mute speaker",
+    "goneKeep": "Keep playing"
   },
   "diag": {
     "title": "Connection",

@@ -102,9 +102,13 @@ class MainActivity : TauriActivity() {
     onEvent = { dispatch("sonduit:audioevent", "'$it'") },
   ).also { smart = it }
 
-  private fun headset() = headset ?: Headset(applicationContext) { attached, worn, bluetooth ->
-    dispatch("sonduit:headset", "{ attached: $attached, worn: $worn, bluetooth: $bluetooth }")
-  }.also { headset = it }
+  private fun headset() = headset ?: Headset(
+    applicationContext,
+    onChange = { attached, worn, bluetooth ->
+      dispatch("sonduit:headset", "{ attached: $attached, worn: $worn, bluetooth: $bluetooth }")
+    },
+    onGone = { dispatch("sonduit:audioevent", "'noisy'") },
+  ).also { headset = it }
 
   /** Keeps a `sonduit://pair` link for the web screen to take. */
   private fun receive(intent: Intent?): Boolean {

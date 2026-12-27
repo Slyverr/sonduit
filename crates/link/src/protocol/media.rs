@@ -16,6 +16,8 @@ const MAX_ART: usize = 500;
 #[serde(rename_all = "lowercase")]
 pub enum MediaAction {
   PlayPause,
+  /// Leaves a paused player alone, unlike `PlayPause`.
+  Pause,
   Next,
   Previous,
 }

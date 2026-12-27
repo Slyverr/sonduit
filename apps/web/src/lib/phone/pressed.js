@@ -13,9 +13,9 @@ export function createPressed(now = Date.now) {
     /** The media state to show from now on, given the one shown and what was pressed. */
     press(media, action) {
       until = now() + ANSWER_MS;
-      if (action === 'playpause') {
+      if (action === 'playpause' || action === 'pause') {
         player = media?.track?.player;
-        playing = !media?.track?.playing;
+        playing = action === 'playpause' && !media?.track?.playing;
       } else {
         player = undefined;
       }

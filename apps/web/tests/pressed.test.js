@@ -39,3 +39,9 @@ test('skipping leaves playing as reported', () => {
   expect(pressed.applyTo(media(false))).toEqual(media(false));
   expect(pressed.waiting()).toBe(true);
 });
+
+test('pause never shows as playing, whatever was heard last', () => {
+  const pressed = createPressed(() => 0);
+  expect(pressed.press(media(true), 'pause')).toEqual(media(false));
+  expect(pressed.press(media(false), 'pause')).toEqual(media(false));
+});
