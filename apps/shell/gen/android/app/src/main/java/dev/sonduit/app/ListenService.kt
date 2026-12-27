@@ -91,7 +91,7 @@ class ListenService : Service() {
 
   companion object {
     private const val NOTICE = "notice"
-    private const val OFFERS = "quick-connect"
+    private const val OFFERS = "offer"
     private const val REQUESTS = "connect-request"
     private const val OFFER = 2
     private const val REQUEST = 3
@@ -123,10 +123,7 @@ class ListenService : Service() {
     /** The notification with a button that connects to the selected computer. */
     private fun offer(context: Context, notice: JSONObject): Notification {
       val label = notice.text("connect")
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        context.getSystemService(NotificationManager::class.java)
-          .createNotificationChannel(NotificationChannel(OFFERS, label, NotificationManager.IMPORTANCE_LOW))
-      }
+      createQuietChannel(context, OFFERS, label, before = "quick-connect")
       val button = Button(label, label, R.drawable.ic_n_power, Tone.ON, connect(context, OFFER, null))
       return NotificationViews.build(context, OFFERS, notice.text("title"), notice.text("text"), listOf(button))
         .setOngoing(true)

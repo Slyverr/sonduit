@@ -25,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The notifications that stay while the phone is connected or offers to connect no longer show a number on the app's
+  icon.
 - The phone no longer stays on "Connecting…" on a Wi-Fi that drops packets marked as voice: the computer notices and
   sends that phone ordinary ones. Only the computer needs this version.
 

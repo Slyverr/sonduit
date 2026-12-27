@@ -1,9 +1,12 @@
 package dev.sonduit.app
 
 import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -33,6 +36,19 @@ data class Player(
   val playPause: Pair<String, PendingIntent?>,
   val next: Pair<String, PendingIntent?>,
 )
+
+/**
+ * Creates the channel `id` of a notification that only stands for something running, so it adds nothing to
+ * the count on the app's icon. Android keeps that choice as a channel was first made, so `before`, the
+ * channel of older versions, which did count, is deleted.
+ */
+fun createQuietChannel(context: Context, id: String, name: CharSequence, before: String) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+  val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
+  val manager = context.getSystemService(NotificationManager::class.java)
+  manager.createNotificationChannel(channel)
+  manager.deleteNotificationChannel(before)
+}
 
 /** The app's own notification layout, inside the system's header. */
 object NotificationViews {
