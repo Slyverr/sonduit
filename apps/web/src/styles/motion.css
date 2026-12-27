@@ -24,12 +24,11 @@
   button, a, [role="switch"] { transition-property: color, background-color, border-color, opacity, transform, box-shadow; transition-duration: 150ms; transition-timing-function: ease; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* Set by lib/motion-choice.svelte.js from the system or the user's own choice. */
+[data-motion="reduced"] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 @keyframes icon-pop { 0% { transform: scale(0.5) rotate(-20deg); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
 @keyframes text-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }

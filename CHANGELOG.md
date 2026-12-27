@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Motion** in **Settings**: less movement, or all of it, whatever the system is set to. **Auto** follows the system,
+  as before.
+
 ### Changed
 
 - The ring that shows how far the track is sits right on the play button and glows while it plays.

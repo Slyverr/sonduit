@@ -130,10 +130,8 @@ body,
   transition: transform 1s linear;
 }
 /* A transition of no length still redraws on every change: the meters drop it altogether. */
-@media (prefers-reduced-motion: reduce) {
-  .vu-fill:not(.drain) {
-    transition: none;
-  }
+[data-motion="reduced"] .vu-fill:not(.drain) {
+  transition: none;
 }
 [dir="rtl"] .vu-fill {
   transform-origin: right center;

@@ -199,7 +199,8 @@ from the phone's channel rows (switch = permission, slider = this computer's vol
 ## Motion
 
 Durations from `lib/motion.js`: fast 140ms, base 200ms, slow 280ms, `cubicOut`. Everything
-goes through `dur()` so *reduce motion* is honoured. What comes and goes in a column uses
+goes through `dur()` so *reduce motion* is honoured: the system's, or the choice in Settings over it
+(`data-motion` on the page, never the media query). What comes and goes in a column uses
 `transition:reveal`, which pushes the rest along with it. Animate `translate` / `scale`, never
 `transform` on an element Tailwind positions. Use motion for: tab changes, accordions, sheets/dialogs, FAB pop, notices. Not for: static content, idle loops, anything > 300ms (the one
 exception: a countdown bar draws each one-second tick over that second, so it does not step).

@@ -74,8 +74,8 @@ The **Audio** screen has:
 
 These choices belong to the phone and are the same for every computer it is paired with.
 
-**Settings** has the theme, the language, an update check and two switches: **Level meters**, which use
-some battery, and **Quick-connect notification**. While the app is closed or behind others and there is no
+**Settings** has the theme, how much things move, the language, an update check and two switches: **Level
+meters**, which use some battery, and **Quick-connect notification**. While the app is closed or behind others and there is no
 link, that one keeps a Connect button in the notification shade, and the computer can still ask to connect: the
 request comes as a notification. It uses a little battery, a request can be late or missed while the screen is off,
 and after restarting the phone the app has to be opened once.

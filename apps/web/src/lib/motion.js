@@ -6,7 +6,7 @@ import { slide } from 'svelte/transition';
 export const easing = cubicOut;
 
 export function reducedMotion() {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return document.documentElement.dataset.motion === 'reduced';
 }
 
 export const dur = (ms) => (reducedMotion() ? 0 : ms);
