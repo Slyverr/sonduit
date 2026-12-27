@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- When pairing, the phone suggests the name it has in Android's settings instead of "Android Phone". Phones already
+  paired keep their name.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added

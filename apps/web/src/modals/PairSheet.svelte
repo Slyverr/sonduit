@@ -4,12 +4,13 @@
   import Button from '$lib/components/ui/Button.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import Sheet from '$lib/components/ui/Sheet.svelte';
+  import { deviceName } from '$lib/native.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { ui } from '$lib/ui.svelte.js';
 
   let address = $state('');
   let pin = $state('');
-  let name = $state('Android Phone');
+  let name = $state(deviceName() || 'Android Phone');
   let busy = $state(false);
   let error = $state('');
   /** The computer's key, when the details came from its code. */
@@ -56,7 +57,7 @@
 
     <div class="flex flex-col gap-2">
       <label for="name-input" class="t-label">{$t('devices.nameLabel')}</label>
-      <input id="name-input" bind:value={name} type="text" required class="field" />
+      <input id="name-input" bind:value={name} type="text" maxlength="40" required class="field" />
     </div>
 
     <div class="flex flex-col gap-2">
