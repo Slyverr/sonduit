@@ -1,0 +1,9 @@
+# Tauri writes this into its web view class (generated/RustWebView.kt). A view without a window holds back
+# what is posted to it, and with that every answer to the web screen, which goes on during a link after the
+# app is closed (MainActivity.kt).
+[env]
+WRY_RUSTWEBVIEW_CLASS_EXTENSION = """
+    override fun post(action: Runnable): Boolean =
+        if (isAttachedToWindow) super.post(action)
+        else android.os.Handler(android.os.Looper.getMainLooper()).post(action)
+"""

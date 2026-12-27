@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Closing the phone app during a connection no longer ends it: the sound goes on behind the notification, which has the
+  button to end it.
 - The ring that shows how far the track is sits right on the play button and glows while it plays.
 
 ### Fixed
