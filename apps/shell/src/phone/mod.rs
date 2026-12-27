@@ -4,6 +4,7 @@ mod audio;
 mod commands;
 mod controls;
 mod link_view;
+mod listener;
 mod stream;
 mod testing;
 

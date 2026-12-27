@@ -132,7 +132,7 @@
     "onTop": "Siempre visible",
     "onTopDesc": "La ventana se queda sobre las demás",
     "quickConnect": "Notificación de conexión",
-    "quickConnectDesc": "Un botón Conectar en las notificaciones",
+    "quickConnectDesc": "Conectar o recibir solicitudes, app cerrada",
     "meters": "Medidores de nivel",
     "metersDesc": "Barras en vivo · sin ellas, más batería"
   },
@@ -153,7 +153,9 @@
     "unmuteMic": "Activar micro",
     "muteSpeaker": "Silenciar altavoz",
     "unmuteSpeaker": "Activar altavoz",
-    "quick": "Conectar con {host}"
+    "quick": "Conectar con {host}",
+    "requests": "Solicitudes de conexión",
+    "askBody": "Toca para abrir la app y conectar"
   },
   "dock": {
     "title": "Medios del equipo",

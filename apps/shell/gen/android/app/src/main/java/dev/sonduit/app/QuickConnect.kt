@@ -1,37 +1,50 @@
 package dev.sonduit.app
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.os.Build
+import org.json.JSONObject
 
 /**
- * A notification whose button connects to the selected computer. It only opens the app, so nothing
- * has to stay running for it.
+ * Lets the user connect while the app is not on screen: from a notification with a button, or when
+ * the computer asks. [ListenService] does both, whenever there is neither the app nor a link to look at.
  */
 object QuickConnect {
   const val ACTION = "dev.sonduit.app.CONNECT"
-  private const val CHANNEL = "quick-connect"
-  private const val NOTIFICATION = 2
 
-  fun show(context: Context, title: String, text: String, connect: String) {
-    val manager = context.getSystemService(NotificationManager::class.java)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      manager.createNotificationChannel(NotificationChannel(CHANNEL, connect, NotificationManager.IMPORTANCE_LOW))
-    }
-    val press = PendingIntent.getActivity(
-      context, NOTIFICATION, Intent(context, MainActivity::class.java).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE,
-    )
-    val button = Button(connect, connect, R.drawable.ic_n_power, Tone.ON, press)
-    val notification = NotificationViews.build(context, CHANNEL, title, text, listOf(button))
-      .setOngoing(true)
-      .build()
-    manager.notify(NOTIFICATION, notification)
+  /** The id of the computer to connect to; the selected one without it. */
+  const val HOST = "host"
+
+  /** What the notifications say; null while the user has this switched off. */
+  private var notice: JSONObject? = null
+  private var linked = false
+  private var onScreen = false
+
+  /** What the web screen says of the switch and the link. */
+  fun update(context: Context, notice: JSONObject?, linked: Boolean) {
+    this.notice = notice
+    this.linked = linked
+    settle(context)
   }
 
-  fun hide(context: Context) {
-    context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+  fun appShown(context: Context) {
+    onScreen = true
+    ListenService.dismissRequest(context)
+    settle(context)
+  }
+
+  fun appHidden(context: Context) {
+    onScreen = false
+    settle(context)
+  }
+
+  /** The app is closing, which ends the link without the web screen to tell. */
+  fun appClosed(context: Context) {
+    onScreen = false
+    linked = false
+    settle(context)
+  }
+
+  private fun settle(context: Context) {
+    val notice = notice
+    if (notice != null && !linked && !onScreen) ListenService.start(context, notice) else ListenService.stop(context)
   }
 }

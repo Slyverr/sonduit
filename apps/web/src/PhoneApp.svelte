@@ -23,9 +23,8 @@
   import { linkNotice, playerNotice, showsMedia } from '$lib/phone/view.js';
   import {
     hideLink,
-    hideQuickConnect,
+    setQuickConnect,
     showLink,
-    showQuickConnect,
     takePairLink,
     takeQuickConnect,
   } from '$lib/native.js';
@@ -64,7 +63,10 @@
   }
 
   function quickConnect() {
-    if (takeQuickConnect()) link.connect();
+    const id = takeQuickConnect();
+    if (id === null) return;
+    if (id) link.connectTo(id);
+    else link.connect();
   }
 
   onMount(() => {
@@ -75,9 +77,16 @@
   });
 
   $effect(() => {
-    if (!link.prefs.quickConnect || !link.host || link.state !== 'disconnected') return hideQuickConnect();
-    const text = $t('background.quick', { values: { host: link.host } });
-    showQuickConnect($t('app.name'), text, $t('common.connect'));
+    const notice = link.prefs.quickConnect && link.host && {
+      title: $t('app.name'),
+      text: $t('background.quick', { values: { host: link.host } }),
+      connect: $t('common.connect'),
+      requests: $t('background.requests'),
+      // Filled in there: any of the paired computers may ask.
+      ask: $t('live.askTitle', { values: { host: '{host}' } }),
+      askBody: $t('background.askBody'),
+    };
+    setQuickConnect(notice || null, link.state !== 'disconnected');
   });
 
   $effect(() => {

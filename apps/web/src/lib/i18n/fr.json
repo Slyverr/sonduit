@@ -132,7 +132,7 @@
     "onTop": "Toujours au premier plan",
     "onTopDesc": "La fenêtre reste au-dessus des autres",
     "quickConnect": "Notification de connexion",
-    "quickConnectDesc": "Un bouton Connecter dans les notifications",
+    "quickConnectDesc": "Se connecter ou être sollicité, app fermée",
     "meters": "Vumètres",
     "metersDesc": "Barres animées · désactivez pour l’autonomie"
   },
@@ -153,7 +153,9 @@
     "unmuteMic": "Activer le micro",
     "muteSpeaker": "Couper le son",
     "unmuteSpeaker": "Activer le son",
-    "quick": "Se connecter à {host}"
+    "quick": "Se connecter à {host}",
+    "requests": "Demandes de connexion",
+    "askBody": "Touchez pour ouvrir l’app et vous connecter"
   },
   "dock": {
     "title": "Média du bureau",
