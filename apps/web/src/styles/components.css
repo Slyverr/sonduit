@@ -158,6 +158,13 @@
   .route { @apply flex items-center gap-1 min-w-0; }
   .route-arrow { @apply w-3.5 h-3.5 shrink-0 opacity-70 rtl:rotate-180; }
 
+  /* ── Progress ring: touches its button, whose light it carries on ── */
+  .rim { @apply absolute -inset-[3px] -rotate-90 overflow-visible pointer-events-none rounded-full; transition: box-shadow 280ms ease; }
+  .rim-track { stroke: color-mix(in srgb, var(--primary) 28%, transparent); }
+  .rim-done { stroke: color-mix(in srgb, var(--primary) 45%, var(--foreground)); }
+  .rim[data-lit="true"] { box-shadow: 0 0 16px 1px color-mix(in srgb, var(--primary) 45%, transparent); }
+  .rim[data-lit="true"] .rim-done { filter: drop-shadow(0 0 2px var(--primary)); }
+
   /* ── Media dock ───────────────────────────────────────────── */
   .dock-card {
     @apply flex items-center gap-3 rounded-2xl border border-border bg-card p-2 shadow-sm;

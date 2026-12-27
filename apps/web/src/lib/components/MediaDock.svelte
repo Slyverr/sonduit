@@ -67,7 +67,7 @@
           {/key}
         </Button>
         {#if track?.length}
-          <ProgressRing value={track.position / track.length} />
+          <ProgressRing value={track.position / track.length} lit={playing} />
         {/if}
       </div>
       <Button variant="ghost" class="h-9 w-9 p-0" disabled={!media.canControl} aria-label={$t('dock.next')} onclick={() => onAction('next')}>
