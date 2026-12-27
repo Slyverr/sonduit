@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Backgrounds, in **Settings** on the phone and the computer: three drawn ones, or a photo of your own, which stays on
+  the device. The cards over them look like glass. Without one, everything looks as before.
 - **Motion** in **Settings**: less movement, or all of it, whatever the system is set to. **Auto** follows the system,
   as before.
 

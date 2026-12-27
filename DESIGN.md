@@ -56,6 +56,15 @@ A tone is one of `primary | success | warning | danger | muted`, never a free co
 The theme is **Auto** by default: it follows the system, also while the app is open. Dark and Light in
 Settings fix it. No `light-dark()`: old Android WebViews do not have it. Tailwind 4 needs Chrome 111, Safari 16.4 or newer.
 
+### Backgrounds and glass
+
+Plain by default. A background the user chooses (`lib/backdrop.svelte.js`) sets `data-glass` on the page, and
+`styles/glass.css` does the rest: cards, bars and the media dock let 34% of it through; dialogs,
+sheets and popovers stay solid. The drawn scenes are mixed from the tokens above, so they follow the
+theme. A photo gets a layer of `background` over it, thicker the less its lightness suits the theme, so
+text stays readable, and is softened once, when it is chosen. No `backdrop-filter`: it halves the frame rate
+on phones. Components do not know about any of this: no glass classes in the markup.
+
 ## Spacing
 
 One scale. Spacing exists only as **padding** and **gap**.

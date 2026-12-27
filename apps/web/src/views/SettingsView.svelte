@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { t, locale } from 'svelte-i18n';
   import { Sun, Moon, SunMoon } from 'lucide-svelte';
+  import BackdropPicker from '$lib/components/BackdropPicker.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
@@ -72,6 +73,11 @@
     <div class="flex flex-col gap-2">
       <span class="t-label">{$t('settings.motion')}</span>
       <SegmentedControl options={motions} value={motion.choice} onchange={setMotion} />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span class="t-label">{$t('settings.background')}</span>
+      <BackdropPicker />
     </div>
 
     <div class="flex flex-col gap-2">

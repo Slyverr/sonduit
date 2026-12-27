@@ -1,0 +1,64 @@
+/*
+ * The background and the glass over it. `data-glass` is on the page while there is a background
+ * (lib/backdrop.svelte.js). The scenes are drawn from the theme's colours, so they suit both themes.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+[data-scene="aurora"] {
+  background:
+    radial-gradient(90% 60% at 10% 0%, color-mix(in srgb, var(--primary) 55%, transparent), transparent),
+    radial-gradient(80% 60% at 100% 45%, color-mix(in srgb, var(--success) 45%, transparent), transparent),
+    radial-gradient(90% 50% at 20% 100%, color-mix(in srgb, var(--primary) 35%, transparent), transparent),
+    var(--background);
+}
+[data-scene="dusk"] {
+  background:
+    radial-gradient(90% 60% at 90% 0%, color-mix(in srgb, var(--destructive) 45%, transparent), transparent),
+    radial-gradient(90% 60% at 0% 55%, color-mix(in srgb, var(--primary) 45%, transparent), transparent),
+    radial-gradient(80% 50% at 90% 100%, color-mix(in srgb, var(--destructive) 28%, transparent), transparent),
+    var(--background);
+}
+[data-scene="ember"] {
+  background:
+    radial-gradient(90% 60% at 15% 0%, color-mix(in srgb, var(--warning) 45%, transparent), transparent),
+    radial-gradient(80% 60% at 100% 60%, color-mix(in srgb, var(--destructive) 42%, transparent), transparent),
+    radial-gradient(90% 50% at 0% 100%, color-mix(in srgb, var(--warning) 25%, transparent), transparent),
+    var(--background);
+}
+
+/* Text has to stay readable on any photo: the less it suits the theme, the more of the theme's own
+   background lies over it. */
+.backdrop[data-scene="photo"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  opacity: calc(0.3 + 0.45 * var(--light));
+}
+[data-theme="light"] .backdrop[data-scene="photo"]::after {
+  opacity: calc(0.75 - 0.45 * var(--light));
+}
+
+/* With the theme's own attribute, to win over its colours. */
+[data-glass][data-theme] {
+  --border: color-mix(in srgb, var(--foreground) 15%, transparent);
+  --muted: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --secondary: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+[data-glass] :is(.app-frame, .app-dock) {
+  background: transparent;
+}
+[data-glass] .seg-item[data-active="true"] {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+}
+/* Dialogs, sheets and popovers stay solid: they lie over other text. No backdrop-filter: it halves the
+   frame rate on phones, and all that lies behind these is soft already. */
+[data-glass] :is(.card, .nav-bar, .dock-card, .app-top .pill) {
+  background: color-mix(in srgb, var(--card) 66%, transparent);
+}
+[data-glass] :is(.card, .dock-card) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+}

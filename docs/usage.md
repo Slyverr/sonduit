@@ -80,6 +80,9 @@ link, that one keeps a Connect button in the notification shade, and the compute
 request comes as a notification. It uses a little battery, a request can be late or missed while the screen is off,
 and after restarting the phone the app has to be opened once.
 
+**Background**, there and in the desktop app's settings, puts a picture behind the cards, which then look
+like glass. A photo is softened, so that text stays readable. Choose your photo again to replace it.
+
 ### Bluetooth headphones
 
 Bluetooth adds delay of its own, often more than the rest of the way together, and an app cannot take
