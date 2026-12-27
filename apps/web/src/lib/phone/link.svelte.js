@@ -5,6 +5,7 @@ import {
   effectiveAudio,
   needsEchoCancel,
   normalizeSmart,
+  onHeadphonesGone,
   smartNotices,
   smartReasons,
 } from '../audio-policy.js';
@@ -210,8 +211,12 @@ class PhoneLink {
 
   audioEvent(name) {
     if (name === 'noisy') {
-      // Headphones came out: the computer's sound must not start blasting from the phone.
-      if (!this.prefs.spkEnabled) return;
+      const { mute, pause } = onHeadphonesGone(this.prefs.headphonesGone, {
+        heard: this.status.running && this.prefs.spkEnabled && !this.speakerBlocked,
+        canControl: this.status.media?.canControl,
+      });
+      if (pause) this.pressMedia('pause');
+      if (!mute) return;
       this.prefs.spkEnabled = false;
       this.unplugged = true;
       this.apply();

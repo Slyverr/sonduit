@@ -16,6 +16,7 @@ const SEPARATOR: char = '\u{1f}';
 pub async fn press(action: MediaAction, player: &str) {
   let command = match action {
     MediaAction::PlayPause => "play-pause",
+    MediaAction::Pause => "pause",
     MediaAction::Next => "next",
     MediaAction::Previous => "previous",
   };

@@ -18,6 +18,7 @@ describe('prefs', () => {
       profile: 'auto',
       echoCancel: true,
       smartAudio: true,
+      headphonesGone: 'pause',
       quickConnect: false,
       meters: true,
     };
@@ -42,6 +43,7 @@ describe('prefs', () => {
       profile: 'stable',
       echoCancel: false,
       smartAudio: false,
+      headphonesGone: 'keep',
       quickConnect: true,
       meters: false,
     };

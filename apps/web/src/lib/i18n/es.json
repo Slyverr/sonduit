@@ -175,7 +175,11 @@
     "aec": "Cancelación de eco",
     "aecDesc": "Limpia el eco y el ruido del micro",
     "smart": "Audio inteligente",
-    "smartDesc": "Pausa por otras apps y llamadas"
+    "smartDesc": "Pausa por otras apps y llamadas",
+    "gone": "Al quitar auriculares",
+    "gonePause": "Pausar",
+    "goneMute": "Silenciar",
+    "goneKeep": "Seguir sonando"
   },
   "diag": {
     "title": "Conexión",

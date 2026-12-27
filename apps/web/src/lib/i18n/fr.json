@@ -175,7 +175,11 @@
     "aec": "Annulation d’écho",
     "aecDesc": "Réduit l’écho et le bruit du micro",
     "smart": "Audio intelligent",
-    "smartDesc": "Pause pour les autres applis et appels"
+    "smartDesc": "Pause pour les autres applis et appels",
+    "gone": "Casque débranché",
+    "gonePause": "Pause",
+    "goneMute": "Couper le son",
+    "goneKeep": "Continuer"
   },
   "diag": {
     "title": "Connexion",

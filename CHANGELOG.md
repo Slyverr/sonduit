@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **When headphones disconnect**, in the phone's **Audio** screen: pause what the computer is playing (the default),
+  mute the speaker as before, or keep playing out loud. It works with **Smart audio** off too. Pausing needs this
+  version on both.
+
 ### Fixed
 
 - The phone no longer stays on "Connecting…" on a Wi-Fi that drops packets marked as voice: the computer notices and

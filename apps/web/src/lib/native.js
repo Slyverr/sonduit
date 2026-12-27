@@ -27,12 +27,12 @@ export const hideQuickConnect = () => bridge()?.hideQuickConnect();
 /** Whether the app was opened with that notification's button, once. */
 export const takeQuickConnect = () => bridge()?.takeQuickConnect();
 
-/** While on, the app raises `sonduit:smartaudio` and `sonduit:audioevent` on the window. */
+/** While on, the app raises `sonduit:smartaudio` on the window, and `sonduit:audioevent` for a low battery. */
 export const watchAudio = (on) => bridge()?.watchAudio(on);
 
 /**
  * From now on the app raises `sonduit:headset` with whether anything is attached to play into, whether
- * it is a worn headset, and whether it is over Bluetooth.
+ * it is a worn headset, and whether it is over Bluetooth, and `sonduit:audioevent` when headphones go.
  */
 export const watchHeadset = () => bridge()?.watchHeadset();
 

@@ -24,7 +24,7 @@ import org.json.JSONObject
  *  - microphone: Android gave it to another app and silences ours: "pause".
  *  - a phone call, or ringing, pauses both. A call in an app gets the microphone, and lowers the
  *    speaker: its player runs all through the call, and Android does not tell when it is silent.
- *  - unplugged headphones and a low battery are passed on as one-off events.
+ *  - a low battery is passed on as a one-off event.
  *
  * It yields quickly and resumes slowly, so a change of track does not flap. Main thread only.
  */
@@ -121,7 +121,6 @@ class SmartAudio(
   private val events = object : BroadcastReceiver() {
     override fun onReceive(received: Context?, intent: Intent?) {
       when (intent?.action) {
-        AudioManager.ACTION_AUDIO_BECOMING_NOISY -> onEvent("noisy")
         Intent.ACTION_BATTERY_LOW -> onEvent("lowBattery")
       }
     }
@@ -146,7 +145,6 @@ class SmartAudio(
     }
     readMode()
     val filter = IntentFilter().apply {
-      addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
       addAction(Intent.ACTION_BATTERY_LOW)
     }
     ContextCompat.registerReceiver(context, events, filter, ContextCompat.RECEIVER_NOT_EXPORTED)

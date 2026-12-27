@@ -68,3 +68,14 @@ export function smartNotices(smart, switches) {
   if (speaker === 'smart.spkCall' && mic === 'smart.micCall') return ['smart.call'];
   return [speaker, mic].filter(Boolean);
 }
+
+/**
+ * What to do once headphones are gone, for the choice in the settings. `heard`: the computer's sound
+ * was playing into them. `canControl`: it has a player that the phone can pause; without one, the
+ * speaker is muted instead, so that nothing plays out loud.
+ */
+export function onHeadphonesGone(choice, { heard, canControl }) {
+  if (!heard || choice === 'keep') return { mute: false, pause: false };
+  const pause = choice === 'pause' && Boolean(canControl);
+  return { mute: !pause, pause };
+}

@@ -65,6 +65,9 @@ The **Audio** screen has:
   that happens once is a short gap in Auto; Stable waits longer so that it is not heard.
 - **Smart audio**: pauses for phone calls and other apps' sound. A call in an app gets the microphone, and the
   computer's sound is lowered until it ends.
+- **When headphones disconnect**: pauses what the computer is playing, mutes the speaker until they are back, or
+  keeps playing on the phone's loudspeaker. When the computer has no player that the phone can pause, the first
+  mutes the speaker too.
 - **Echo cancellation**: keeps the computer's sound and background noise out of the microphone, at the
   cost of a little delay. Ultra-Low does without it while the speaker is off or a headset with a
   microphone is plugged in, so the microphone then picks up more of the room.
