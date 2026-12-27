@@ -13,6 +13,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle, Thread};
+use std::time::Instant;
 
 use sonduit_dsp::playout::Playout;
 use sonduit_dsp::ring::{Producer, ring};
@@ -23,6 +24,7 @@ pub use sonduit_link::protocol::media::{MediaAction, MediaState, NowPlaying};
 use sonduit_link::protocol::packet::{self, SAMPLE_RATE};
 pub use sonduit_link::quality::budget::Budget;
 pub use sonduit_tune::Profile;
+use sonduit_tune::ReadTuner;
 
 pub use self::host::{PairedHost, PairedHosts, Route, http};
 pub use self::stream::path::{Path, PathPolicy, Step};
@@ -52,6 +54,8 @@ pub struct Speaker {
   playout: Playout,
   /// What the output device may take at once, which is the least worth keeping queued.
   pull: usize,
+  /// How unevenly the output device takes its audio.
+  reads: ReadTuner,
   shared: Arc<Shared>,
 }
 
@@ -101,6 +105,7 @@ impl Client {
     let speaker = Speaker {
       playout: Playout::new(to_play, SAMPLE_RATE),
       pull: 0,
+      reads: ReadTuner::new(Instant::now()),
       shared,
     };
     Ok((client, microphone, speaker))
@@ -224,9 +229,11 @@ impl Speaker {
 
   /// Fills `out` with the next audio to play, silence while there is none. Never blocks.
   pub fn read(&mut self, out: &mut [i16]) {
-    // A read takes its samples at once, on top of what late packets drain.
-    let usual = self.shared.target.load(Ordering::Relaxed) + out.len();
-    let worst = self.shared.worst.load(Ordering::Relaxed);
+    self.reads.on_read(Instant::now(), out.len());
+
+    // A read takes its samples at once, on top of what late packets and early reads drain.
+    let usual = self.shared.target.load(Ordering::Relaxed) + out.len() + self.reads.usual();
+    let worst = self.shared.worst.load(Ordering::Relaxed) + self.reads.worst();
 
     let (target, limit) = self.shared.profile().speaker_buffer(usual, worst);
     let target = target.max(self.pull);
