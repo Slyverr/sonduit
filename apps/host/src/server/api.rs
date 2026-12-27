@@ -87,6 +87,8 @@ pub enum DeviceStatus {
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceChanges {
+  /// What this computer calls it. Blank is ignored.
+  pub name: Option<String>,
   pub allow_mic: Option<bool>,
   pub allow_speaker: Option<bool>,
   pub allow_media: Option<bool>,

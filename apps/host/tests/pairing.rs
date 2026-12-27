@@ -155,6 +155,31 @@ async fn a_phone_pairs_with_the_pin_and_can_be_forgotten() {
 }
 
 #[tokio::test]
+async fn a_paired_phone_can_be_renamed() {
+  let (client, _disconnect, at) = host().await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  pair(at, &started.pin, None).await.unwrap();
+  let list: Devices = client.get("/api/devices").await.unwrap();
+  let path = format!("/api/devices/{}", list.devices[0].id);
+
+  let long = "x".repeat(60);
+  for (asked, shown) in [
+    ("  Kitchen phone ", "Kitchen phone"),
+    ("   ", "Kitchen phone"),
+    (long.as_str(), &long[..40]),
+  ] {
+    let changes = DeviceChanges {
+      name: Some(asked.to_string()),
+      ..DeviceChanges::default()
+    };
+    client.patch(&path, &changes).await.unwrap();
+
+    let list: Devices = client.get("/api/devices").await.unwrap();
+    assert_eq!(list.devices[0].name, shown);
+  }
+}
+
+#[tokio::test]
 async fn listening_in_shows_neither_the_pin_nor_the_phone() {
   let (client, _disconnect, host) = host().await;
   let (at, heard) = in_the_middle(host, |message| message).await;

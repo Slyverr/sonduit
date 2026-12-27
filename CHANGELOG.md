@@ -8,10 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Devices can be renamed on the computer: open one under **Devices** and choose **Name**.
+
 ### Changed
 
 - When pairing, the phone suggests the name it has in Android's settings instead of "Android Phone". Phones already
-  paired keep their name.
+  paired keep their name until you rename them.
+- The desktop app's **Live** page shows each connected phone by name, with its microphone and speaker controls, and a
+  button to pair another one.
 
 ## [0.9.0] - 2026-12-25
 

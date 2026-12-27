@@ -8,6 +8,7 @@ the address and PIN in the phone app.
 
 A phone can pair with several computers and uses one at a time: choose it under **Devices**. A computer
 can have several phones connected; its microphone follows one of them until that one goes quiet.
+To tell phones apart, open one under **Devices** in the desktop app and choose **Name**.
 
 The PIN is never sent. Both sides prove to each other that they know it, and what they exchange is
 encrypted, so nobody else on the network can read it or take the place of either one. Scanning the code
