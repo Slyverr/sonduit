@@ -1,18 +1,26 @@
 //! The tray icon: the host's state at a glance, and the way back to the window.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
+use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItem, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, State, Wry, include_image};
 
-use super::{host, name, show};
+use super::{hide, host, is_open, name, show};
 
 const REFRESH: Duration = Duration::from_secs(3);
 
 /// The menu's tick, which is also the record of the setting.
 pub struct AlwaysOnTop(CheckMenuItem<Wry>);
+
+/// The item that opens the window, or hides it while it is open.
+struct OpenItem {
+  item: MenuItem<Wry>,
+  /// What it says now, so that an open menu is not redrawn for nothing.
+  open: AtomicBool,
+}
 
 fn state_line(connected: Option<usize>) -> String {
   match connected {
@@ -23,9 +31,24 @@ fn state_line(connected: Option<usize>) -> String {
   }
 }
 
+fn open_label(open: bool) -> &'static str {
+  if open { "Hide Sonduit" } else { "Open Sonduit" }
+}
+
+/// Makes the menu say what choosing its first item does now. Just after showing or hiding, `open`
+/// is what was asked for: the window itself only tells a moment later.
+pub fn window_changed(app: &AppHandle, open: bool) {
+  if let Some(shown) = app.try_state::<OpenItem>()
+    && shown.open.swap(open, Ordering::Relaxed) != open
+  {
+    let _ = shown.item.set_text(open_label(open));
+  }
+}
+
 pub fn create(app: &mut App) -> tauri::Result<()> {
   let state = MenuItemBuilder::new("Sonduit").enabled(false).build(app)?;
-  let open = MenuItemBuilder::with_id("open", "Open Sonduit").build(app)?;
+  let is_open_now = is_open(app.handle());
+  let open = MenuItemBuilder::with_id("open", open_label(is_open_now)).build(app)?;
   let pin = CheckMenuItemBuilder::with_id("pin", "Always on Top")
     .checked(false)
     .build(app)?;
@@ -38,6 +61,10 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
     .item(&quit)
     .build()?;
   app.manage(AlwaysOnTop(pin.clone()));
+  app.manage(OpenItem {
+    item: open,
+    open: AtomicBool::new(is_open_now),
+  });
 
   let tray = TrayIconBuilder::new()
     // A build under development is told apart by its colours.
@@ -50,6 +77,7 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
     .menu(&menu)
     .show_menu_on_left_click(false)
     .on_menu_event(move |app, event| match event.id().as_ref() {
+      "open" if is_open(app) => hide(app),
       "open" => show(app),
       "pin" => keep_on_top(app, pin.is_checked().unwrap_or(false)),
       "quit" => app.exit(0),
@@ -67,9 +95,12 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
     })
     .build(app)?;
 
+  let app = app.handle().clone();
   thread::spawn(move || {
     let mut shown = String::new();
     loop {
+      // Not every system tells when a window is minimized.
+      window_changed(&app, is_open(&app));
       let line = state_line(host::connected_devices());
       if line != shown {
         let _ = state.set_text(&line);

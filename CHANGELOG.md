@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   paired keep their name until you rename them.
 - The desktop app's **Live** page shows each connected phone by name, with its microphone and speaker controls, and a
   button to pair another one.
+- The tray menu hides the window while it is open, instead of offering to open it.
 - Quieter icons: the computer shows Wi-Fi or USB as an icon alone, and the phone's Bluetooth sign is gray, as it is no
   warning.
 - Cards, notices and settings open and close smoothly instead of jumping into place.
