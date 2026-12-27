@@ -56,7 +56,7 @@
       <div class="row p-0 relative group">
         <button onclick={onOpenDevices} aria-label={link.host} class="absolute inset-0 rounded-xl cursor-pointer"></button>
         <div class="row-main pointer-events-none">
-          <IconTile tone={connected ? 'success' : 'muted'} size="lg" ring={connected}>
+          <IconTile picture={connecting ? '' : link.picture} tone={connected ? 'success' : 'muted'} size="lg" ring={connected}>
             {#if connecting}
               <Loader2 class="w-5 h-5 animate-spin text-primary" />
             {:else}

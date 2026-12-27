@@ -1,5 +1,7 @@
 //! The covers of the last tracks shown to phones. Some are on the web, where phones fetch them. The
 //! others are files on this computer or handed over by the system, and phones get a sealed copy.
+//!
+//! The picture of the computer's user is offered the same way, apart from them.
 
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -30,6 +32,32 @@ struct Cover {
   sealed: Arc<Vec<u8>>,
 }
 
+impl Source {
+  /// `None` for what is no file, or too large to offer.
+  async fn of_file(path: &Path) -> Option<Self> {
+    let found = tokio::fs::metadata(path).await.ok()?;
+    if !found.is_file() || found.len() > MAX_COVER as u64 {
+      return None;
+    }
+    Some(Self::File(path.to_path_buf(), found.modified().ok()?))
+  }
+}
+
+impl Cover {
+  /// Whatever file is named, only a picture leaves this computer.
+  fn seal(source: Source, file: &[u8]) -> Option<Self> {
+    if !is_image(file) {
+      return None;
+    }
+    let (reference, sealed) = CoverRef::seal(file)?;
+    Some(Self {
+      source,
+      reference,
+      sealed: Arc::new(sealed),
+    })
+  }
+}
+
 /// A track, told apart by its player, artist and title.
 type TrackKey = [String; 3];
 
@@ -38,6 +66,8 @@ pub struct Covers {
   /// Newest last, as are the tracks.
   sealed: Mutex<VecDeque<Cover>>,
   tracks: Mutex<VecDeque<(TrackKey, String)>>,
+  /// The user's picture, which no track pushes out.
+  account: Mutex<Option<Cover>>,
 }
 
 impl Covers {
@@ -85,10 +115,23 @@ impl Covers {
     }
   }
 
+  /// What to tell phones for the user's picture: a reference to the first of `files` that is one,
+  /// or nothing.
+  pub async fn account(&self, files: &[PathBuf]) -> String {
+    for file in files {
+      if let Some(art) = self.seal_account(file).await {
+        return art;
+      }
+    }
+    lock(&self.account).take();
+    String::new()
+  }
+
   /// The sealed bytes behind `token`, while that cover is kept.
   pub fn sealed(&self, token: &str) -> Option<Arc<Vec<u8>>> {
     lock(&self.sealed)
       .iter()
+      .chain(lock(&self.account).iter())
       .find(|cover| cover.reference.token == token)
       .map(|cover| Arc::clone(&cover.sealed))
   }
@@ -103,29 +146,30 @@ impl Covers {
   }
 
   async fn seal_file(&self, path: &Path) -> Option<String> {
-    let found = tokio::fs::metadata(path).await.ok()?;
-    if !found.is_file() || found.len() > MAX_COVER as u64 {
-      return None;
-    }
-    let source = Source::File(path.to_path_buf(), found.modified().ok()?);
+    let source = Source::of_file(path).await?;
     if let Some(art) = self.already_sealed(&source) {
       return Some(art);
     }
     self.seal(source, &tokio::fs::read(path).await.ok()?)
   }
 
-  /// Whatever a player names, only a picture leaves this computer.
-  fn seal(&self, source: Source, file: &[u8]) -> Option<String> {
-    if !is_image(file) {
-      return None;
+  async fn seal_account(&self, path: &Path) -> Option<String> {
+    let source = Source::of_file(path).await?;
+    if let Some(known) = lock(&self.account).as_ref()
+      && known.source == source
+    {
+      return Some(known.reference.to_art());
     }
-    let (reference, sealed) = CoverRef::seal(file)?;
-    let art = reference.to_art();
-    let cover = Cover {
-      source,
-      reference,
-      sealed: Arc::new(sealed),
-    };
+
+    let cover = Cover::seal(source, &tokio::fs::read(path).await.ok()?)?;
+    let art = cover.reference.to_art();
+    *lock(&self.account) = Some(cover);
+    Some(art)
+  }
+
+  fn seal(&self, source: Source, file: &[u8]) -> Option<String> {
+    let cover = Cover::seal(source, file)?;
+    let art = cover.reference.to_art();
     keep(&mut lock(&self.sealed), cover);
     Some(art)
   }

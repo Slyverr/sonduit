@@ -33,6 +33,17 @@ pub fn hostname() -> Option<String> {
   Some(name.trim().to_string()).filter(|name| !name.is_empty())
 }
 
+/// Where the user's picture may be, the likeliest first: the one set in the desktop's settings, then
+/// the files that login screens have long read.
+pub fn account_pictures() -> Vec<PathBuf> {
+  let settings = set("USER").map(|user| PathBuf::from("/var/lib/AccountsService/icons").join(user));
+  let home = set("HOME");
+  let faces = [".face", ".face.icon"]
+    .into_iter()
+    .filter_map(|name| Some(home.as_ref()?.join(name)));
+  settings.into_iter().chain(faces).collect()
+}
+
 /// Whether to print in color.
 pub fn colors() -> bool {
   colors_wanted()

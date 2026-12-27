@@ -86,3 +86,30 @@ async fn a_picture_from_the_system_is_offered_sealed() {
   };
   assert_eq!(covers.of(&other, Some(b"not a picture".to_vec())).await, "");
 }
+
+#[tokio::test]
+async fn the_users_picture_outlasts_the_covers_and_follows_its_file() {
+  let folder = std::env::temp_dir().join(format!("sonduit-account-{}", std::process::id()));
+  fs::create_dir_all(&folder).unwrap();
+  let files = ["missing", "notes", "face"].map(|name| folder.join(name));
+  let face = b"\x89PNG\r\n\x1a\na face";
+  fs::write(&files[1], b"not a picture").unwrap();
+  fs::write(&files[2], face).unwrap();
+  let covers = Covers::default();
+
+  let art = covers.account(&files).await;
+  let reference = CoverRef::from_art(&art).expect("a reference");
+  for number in 0..20 {
+    let cover = folder.join(format!("{number}.png"));
+    fs::write(&cover, b"\x89PNG\r\n\x1a\na cover").unwrap();
+    covers.publish(format!("file://{}", cover.display())).await;
+  }
+  let sealed = covers.sealed(&reference.token).expect("still served");
+  assert_eq!(reference.open(&sealed).as_deref(), Some(&face[..]));
+  assert_eq!(covers.account(&files).await, art, "not sealed again");
+
+  fs::remove_file(&files[2]).unwrap();
+  assert_eq!(covers.account(&files).await, "");
+  assert!(covers.sealed(&reference.token).is_none(), "gone with it");
+  fs::remove_dir_all(folder).unwrap();
+}

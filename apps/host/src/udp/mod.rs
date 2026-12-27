@@ -20,6 +20,7 @@ use sonduit_link::crypto::session::{
 };
 use sonduit_link::protocol::addresses::encode_addresses;
 use sonduit_link::protocol::packet::{self, Direction, parse_audio};
+use sonduit_link::protocol::picture::encode_picture;
 use sonduit_link::protocol::wire::{FRAME_PING, decode_ping};
 use sonduit_tune::Profile;
 use tokio::net::UdpSocket;
@@ -59,6 +60,8 @@ pub struct Links {
   pub media: MediaLink,
   /// The computer's network interfaces, as they are now.
   pub interfaces: watch::Receiver<Vec<Interface>>,
+  /// The reference of the user's picture, empty without one.
+  pub picture: watch::Receiver<String>,
 }
 
 /// Binds the audio port, tuned for voice.
@@ -99,6 +102,7 @@ struct Server {
   speaker: Speaker,
   media: Media,
   interfaces: watch::Receiver<Vec<Interface>>,
+  picture: watch::Receiver<String>,
   wire: Vec<u8>,
 }
 
@@ -117,6 +121,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
     speaker: Speaker::default(),
     media: Media::new(links.media),
     interfaces: links.interfaces,
+    picture: links.picture,
     wire: Vec::with_capacity(2048),
   };
   let mut prune = tokio::time::interval(Duration::from_secs(2));
@@ -138,7 +143,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
       () = server.media.changed() => server.send_media(None).await,
       _ = media_refresh.tick() => {
         server.send_media(None).await;
-        server.send_addresses(None).await;
+        server.introduce(None).await;
       }
       _ = prune.tick() => server.end(|_, c| {
         c.touched.elapsed() >= if c.confirmed { IDLE_TTL } else { UNCONFIRMED_TTL }
@@ -214,7 +219,7 @@ impl Server {
           .retain(|other, c| *other == sid || c.peer != peer || !c.audio);
         self.mic.restart(&peer);
         self.send_media(Some(sid)).await;
-        self.send_addresses(Some(sid)).await;
+        self.introduce(Some(sid)).await;
       }
     }
     self.mark_seen(peer);
@@ -305,17 +310,25 @@ impl Server {
   }
 
   /// Tells every streaming phone, or only the one on connection `only`, where this computer can
-  /// be reached. Sent over and over, so a change or a lost frame is made up for.
-  async fn send_addresses(&mut self, only: Option<[u8; 8]>) {
-    let offered = addresses::offered(&self.interfaces.borrow());
-    if offered.is_empty() {
-      return;
-    }
+  /// be reached and its user's picture. Sent over and over, so a change or a lost frame is made up
+  /// for.
+  async fn introduce(&mut self, only: Option<[u8; 8]>) {
     let mut plain = Vec::new();
-    encode_addresses(&offered, &mut plain);
+    let offered = addresses::offered(&self.interfaces.borrow());
+    if !offered.is_empty() {
+      encode_addresses(&offered, &mut plain);
+      self.tell(&plain, only).await;
+    }
+
+    encode_picture(&self.picture.borrow(), &mut plain);
+    self.tell(&plain, only).await;
+  }
+
+  /// Sends a control message to every streaming phone, or only the one on connection `only`.
+  async fn tell(&mut self, plain: &[u8], only: Option<[u8; 8]>) {
     for (sid, conn) in &self.connections {
       if conn.audio && only.is_none_or(|only| only == *sid) {
-        conn.session.seal_ctrl(&plain, &mut self.wire);
+        conn.session.seal_ctrl(plain, &mut self.wire);
         let _ = self.sock.send_to(&self.wire, conn.addr).await;
       }
     }

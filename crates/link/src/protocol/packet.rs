@@ -33,6 +33,8 @@ pub const MEDIA_STATE: u8 = 0x14;
 pub const MEDIA_ACTION: u8 = 0x15;
 /// Where the computer can be reached (see [`crate::protocol::addresses`]). Older phones ignore it.
 pub const HOST_ADDRESSES: u8 = 0x16;
+/// The picture of the computer's user (see [`crate::protocol::picture`]). Older phones ignore it.
+pub const HOST_PICTURE: u8 = 0x17;
 
 const HEADER: usize = 5;
 const FEC_HEADER: usize = 7;

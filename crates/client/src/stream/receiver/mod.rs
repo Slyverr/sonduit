@@ -22,6 +22,7 @@ use sonduit_link::crypto::session::{FRAME_ACCEPT, Pairing, ReplayWindow};
 use sonduit_link::protocol::addresses::decode_addresses;
 use sonduit_link::protocol::media::decode_state;
 use sonduit_link::protocol::packet::{self, Direction, parse_audio};
+use sonduit_link::protocol::picture::decode_picture;
 use sonduit_link::quality::fec::FecPolicy;
 use sonduit_link::socket;
 use sonduit_tune::Profile;
@@ -259,6 +260,8 @@ impl Receiver {
       self.shared.dismiss();
     } else if let Some(addresses) = decode_addresses(plain) {
       self.learned(addresses);
+    } else if let Some(reference) = decode_picture(plain) {
+      self.shared.set_picture(reference);
     } else if let Some(media) = decode_state(plain) {
       self.shared.set_media(Some(media));
     } else if let Some((now_us, lost)) = self.monitor.on_pong(plain) {

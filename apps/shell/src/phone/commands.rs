@@ -99,8 +99,18 @@ pub struct Status {
   microphone_silent: bool,
   /// What the computer says is playing.
   media: Option<MediaState>,
+  /// The picture of the computer's user, once it has said.
+  picture: Option<Picture>,
   /// The connection figures, while the computer is answering.
   link: Option<LinkView>,
+}
+
+#[derive(Serialize)]
+pub struct Picture {
+  /// The computer's id.
+  host: String,
+  /// The reference [`cover`] takes, empty when there is no picture.
+  art: String,
 }
 
 fn pairing_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -275,6 +285,11 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   // One no longer wanted, as a microphone switched off, is not refused any more.
   let missing = state.stream().as_ref().is_none_or(Stream::lost);
   let linked = stats.is_some_and(|s| s.connected);
+  // Read before the answer is put together: the lock would be held until it is.
+  let (media, picture) = state
+    .stream()
+    .as_ref()
+    .map_or((None, None), |stream| (stream.media(), stream.picture()));
   Ok(Status {
     running,
     linked,
@@ -287,7 +302,8 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
     microphone_level,
     speaker_level,
     microphone_silent: stats.is_some() && state.controls.microphone_silent.load(Ordering::Relaxed),
-    media: state.stream().as_ref().and_then(Stream::media),
+    media,
+    picture: picture.map(|(host, art)| Picture { host, art }),
     link: stats
       .filter(|s| s.connected)
       .map(|s| link_view(&s, state.profile(), &state.controls)),
@@ -316,7 +332,8 @@ pub fn announce(app: AppHandle) -> Result<Option<String>, String> {
   Ok(hosts.announce().map(|host| host.id().to_string()))
 }
 
-/// The image behind a track's `cover:` art, empty when the computer no longer has it.
+/// The image behind a `cover:` reference, a track's or the user's picture. Empty when the computer
+/// no longer has it.
 #[tauri::command(async)]
 pub fn cover(app: AppHandle, state: State<'_, App>, art: String) -> Result<Response, String> {
   let hosts = paired_hosts(&app)?;

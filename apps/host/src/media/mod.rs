@@ -4,6 +4,7 @@
 //! system tells), `list` (the players and their tracks), `picture` (a track's cover, where the
 //! system hands it over instead of naming it in the track) and `press`.
 
+pub mod account;
 pub mod covers;
 #[cfg(target_os = "linux")]
 mod linux;

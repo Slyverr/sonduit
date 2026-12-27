@@ -9,9 +9,11 @@ import {
   smartReasons,
 } from '../audio-policy.js';
 import { microphoneAllowed, watchAudio, watchHeadset } from '../native.js';
+import { shrinkPicture } from '../picture.js';
 import { poll } from '../poll.js';
 import * as shell from '../shell.js';
 import { coverCache } from './covers.js';
+import { pictureKeeper } from './pictures.js';
 import { loadPrefs, savePrefs } from './prefs.js';
 import { connectionState, selectedName } from './view.js';
 
@@ -26,6 +28,7 @@ const IDLE = {
   microphoneSilent: false,
   speakerLevel: 0,
   media: null,
+  picture: null,
   link: null,
 };
 
@@ -48,6 +51,11 @@ class PhoneLink {
   computers = $state();
   /** The selected computer's name; null when not paired, undefined until known. */
   host = $derived(selectedName(this.computers));
+  /** The pictures of the computers' users, `{ image }` by computer id. */
+  pictures = $state.raw({});
+  #pictures = pictureKeeper(localStorage, shell.cover, shrinkPicture, (all) => (this.pictures = all));
+  /** The selected computer's, as an address to show. */
+  picture = $derived(this.pictures[this.computers?.selected]?.image);
   status = $state(IDLE);
   prefs = $state(loadPrefs(localStorage));
   error = $state('');
@@ -252,6 +260,7 @@ class PhoneLink {
     await this.#run(async () => {
       if (id === this.computers?.selected) this.status = IDLE;
       await shell.forget(id);
+      this.#pictures.forget(id);
       await this.#reload();
     });
   }
@@ -282,6 +291,7 @@ class PhoneLink {
       const status = await shell.status();
       const before = this.#holds();
       this.status = { ...status, media: withCover(status.media) };
+      if (status.picture) this.#pictures.told(status.picture);
       this.micAllowed = microphoneAllowed();
       if (before !== this.#holds()) this.apply();
       this.#watchForAnswer();

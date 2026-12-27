@@ -25,7 +25,7 @@
         <Card>
           <div class="row">
             <div class="row-main">
-              <IconTile icon={Monitor} tone={statusTone(state)} />
+              <IconTile icon={Monitor} picture={link.pictures[computer.id]?.image} tone={statusTone(state)} />
               <div class="text-stack">
                 <div class="t-title truncate">{computer.name}</div>
                 <div class="flex items-center gap-2 t-sub">
