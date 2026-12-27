@@ -9,6 +9,9 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::{Child, Command};
 
+use gdkx11::X11Screen;
+use gdkx11::gdk::{Atom, Screen};
+use gdkx11::glib::object::Cast;
 use tauri::{Theme, WebviewWindow};
 
 /// Lists of folders, from which the AppImage's own are taken out.
@@ -54,6 +57,13 @@ pub fn open_url(url: &str) {
 
 /// The desktop environment draws the title bar, in its own theme.
 pub fn set_title_bar(_window: &WebviewWindow, _theme: Option<Theme>) {}
+
+/// Some window managers, such as Hyprland, leave this to the user and ignore apps that ask.
+pub fn can_keep_on_top() -> bool {
+  Screen::default()
+    .and_then(|screen| screen.downcast::<X11Screen>().ok())
+    .is_some_and(|screen| screen.supports_net_wm_hint(&Atom::intern("_NET_WM_STATE_ABOVE")))
+}
 
 /// Asked, not killed: the host removes its audio devices on the way out.
 pub fn stop(child: &mut Child) {

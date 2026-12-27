@@ -35,6 +35,10 @@ oboe = "0.6"
 sonduit-link = { path = "../../crates/link" }
 tauri = { version = "2", features = ["image-png", "linux-ksni", "tray-icon"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The version Tauri uses.
+gdkx11 = "0.19"
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Win32_Security",

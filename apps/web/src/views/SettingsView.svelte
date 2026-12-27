@@ -17,7 +17,8 @@
   /** `children`: the settings only one of the two apps has. */
   let { desktop = false, children } = $props();
 
-  let onTop = $state(false);
+  /** `null` where windows cannot stay on top, so there is no switch. */
+  let onTop = $state(null);
   let atLogin = $state(false);
   onMount(async () => {
     // The tray menu can change it too, so it is read each time the screen opens.
@@ -79,9 +80,11 @@
       <SettingRow title={$t('settings.autostart')} desc={$t('settings.autostartDesc')} toggle>
         <Switch checked={atLogin} onCheckedChange={startAtLogin} />
       </SettingRow>
-      <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
-        <Switch checked={onTop} onCheckedChange={keepOnTop} />
-      </SettingRow>
+      {#if onTop !== null}
+        <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
+          <Switch checked={onTop} onCheckedChange={keepOnTop} />
+        </SettingRow>
+      {/if}
     </Card>
   {/if}
 

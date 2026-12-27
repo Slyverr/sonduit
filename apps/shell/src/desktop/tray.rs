@@ -8,12 +8,12 @@ use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItem, Me
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, State, Wry, include_image};
 
-use super::{hide, host, is_open, name, show};
+use super::{hide, host, is_open, name, show, system};
 
 const REFRESH: Duration = Duration::from_secs(3);
 
-/// The menu's tick, which is also the record of the setting.
-pub struct AlwaysOnTop(CheckMenuItem<Wry>);
+/// The menu's tick, which is also the record of the setting. `None` where windows cannot stay on top.
+pub struct AlwaysOnTop(Option<CheckMenuItem<Wry>>);
 
 /// The item that opens the window, or hides it while it is open.
 struct OpenItem {
@@ -49,17 +49,18 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
   let state = MenuItemBuilder::new("Sonduit").enabled(false).build(app)?;
   let is_open_now = is_open(app.handle());
   let open = MenuItemBuilder::with_id("open", open_label(is_open_now)).build(app)?;
-  let pin = CheckMenuItemBuilder::with_id("pin", "Always on Top")
-    .checked(false)
-    .build(app)?;
+  let pin = if system::can_keep_on_top() {
+    let pin = CheckMenuItemBuilder::with_id("pin", "Always on Top");
+    Some(pin.checked(false).build(app)?)
+  } else {
+    None
+  };
   let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
-  let menu = MenuBuilder::new(app)
-    .item(&state)
-    .separator()
-    .items(&[&open, &pin])
-    .separator()
-    .item(&quit)
-    .build()?;
+  let mut menu = MenuBuilder::new(app).item(&state).separator().item(&open);
+  if let Some(pin) = &pin {
+    menu = menu.item(pin);
+  }
+  let menu = menu.separator().item(&quit).build()?;
   app.manage(AlwaysOnTop(pin.clone()));
   app.manage(OpenItem {
     item: open,
@@ -79,7 +80,7 @@ pub fn create(app: &mut App) -> tauri::Result<()> {
     .on_menu_event(move |app, event| match event.id().as_ref() {
       "open" if is_open(app) => hide(app),
       "open" => show(app),
-      "pin" => keep_on_top(app, pin.is_checked().unwrap_or(false)),
+      "pin" => keep_on_top(app, is_checked(pin.as_ref())),
       "quit" => app.exit(0),
       _ => {}
     })
@@ -119,13 +120,20 @@ fn keep_on_top(app: &AppHandle, on_top: bool) {
   }
 }
 
+fn is_checked(pin: Option<&CheckMenuItem<Wry>>) -> bool {
+  pin.is_some_and(|pin| pin.is_checked().unwrap_or(false))
+}
+
+/// `None` where windows cannot stay on top.
 #[tauri::command]
-pub fn always_on_top(pin: State<'_, AlwaysOnTop>) -> bool {
-  pin.0.is_checked().unwrap_or(false)
+pub fn always_on_top(pin: State<'_, AlwaysOnTop>) -> Option<bool> {
+  pin.0.as_ref().map(|pin| is_checked(Some(pin)))
 }
 
 #[tauri::command]
 pub fn set_always_on_top(app: AppHandle, pin: State<'_, AlwaysOnTop>, on_top: bool) {
-  let _ = pin.0.set_checked(on_top);
+  if let Some(pin) = &pin.0 {
+    let _ = pin.set_checked(on_top);
+  }
   keep_on_top(&app, on_top);
 }
