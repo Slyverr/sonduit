@@ -42,6 +42,7 @@ async fn a_track_the_player_returns_to_without_a_cover_keeps_its_own() {
     artist: "Artist".into(),
     player: "firefox".into(),
     art,
+    ..NowPlaying::default()
   };
   let covers = Covers::default();
 
@@ -69,6 +70,7 @@ async fn a_picture_from_the_system_is_offered_sealed() {
     artist: "Artist".into(),
     player: "player".into(),
     art: String::new(),
+    ..NowPlaying::default()
   };
   let picture = b"\xff\xd8\xff a cover".to_vec();
   let covers = Covers::default();

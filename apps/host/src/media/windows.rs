@@ -1,5 +1,7 @@
 //! Windows: players that show up in the system's media controls.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use sonduit_link::crypto::cover::MAX_COVER;
 use sonduit_link::protocol::media::{MediaAction, NowPlaying};
 use tokio::sync::mpsc;
@@ -14,6 +16,9 @@ use windows::Storage::Streams::DataReader;
 use windows::core::Result;
 
 use super::Player;
+
+/// The start of 1970 in Windows' time: tenths of a microsecond since 1601.
+const UNIX_TICKS: i64 = 116_444_736_000_000_000;
 
 /// Polling is enough: asking costs no new process here.
 pub fn follow() -> Option<mpsc::Receiver<()>> {
@@ -95,12 +100,35 @@ fn player(session: &Session) -> Option<Player> {
   };
   let properties = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
   let id = id(session)?;
+  let (position, length) = timeline(session, playing).unwrap_or_default();
   let track = NowPlaying {
     playing,
     title: properties.Title().ok()?.to_string(),
     artist: properties.Artist().ok()?.to_string(),
     player: id.strip_suffix(".exe").unwrap_or(&id).to_string(),
     art: String::new(),
+    position,
+    length,
   };
   Some((id, track.fitted()))
+}
+
+/// How far the track is and how long it is, in milliseconds. Apps say where they are only now and
+/// then, so the time since counts too.
+fn timeline(session: &Session, playing: bool) -> Result<(u32, u32)> {
+  let timeline = session.GetTimelineProperties()?;
+  let start = timeline.StartTime()?.Duration;
+  let length = timeline.EndTime()?.Duration - start;
+  let mut position = timeline.Position()?.Duration - start;
+
+  if playing {
+    let now = SystemTime::now()
+      .duration_since(UNIX_EPOCH)
+      .unwrap_or_default();
+    let now = i64::try_from(now.as_nanos() / 100).unwrap_or(i64::MAX - UNIX_TICKS) + UNIX_TICKS;
+    position += (now - timeline.LastUpdatedTime()?.UniversalTime).max(0);
+  }
+
+  let millis = |ticks: i64| u32::try_from(ticks.max(0) / 10_000).unwrap_or(u32::MAX);
+  Ok((millis(position.min(length)), millis(length)))
 }

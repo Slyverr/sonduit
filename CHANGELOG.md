@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   phone control it.
 - The phone shows a computer with the picture of its user's account, so several computers are easy to tell apart. It is
   sent encrypted, to paired phones only, and needs this version on both.
+- A ring around the play button shows how far the track is, for players that say so. It needs this version on both.
 
 ### Changed
 

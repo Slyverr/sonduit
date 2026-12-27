@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use sonduit_link::protocol::media::{
   MediaAction, MediaState, NowPlaying, decode_action, decode_state, encode_action, encode_state,
 };
@@ -33,6 +35,32 @@ fn state_and_buttons_round_trip_and_are_not_mistaken_for_each_other() {
 }
 
 #[test]
+fn a_track_moves_on_only_while_it_plays_and_has_a_length() {
+  let track = |playing, length| NowPlaying {
+    playing,
+    position: 1000,
+    length,
+    ..NowPlaying::default()
+  };
+  let after = |track: NowPlaying| track.after(Duration::from_secs(2)).position;
+
+  assert_eq!(after(track(true, 60_000)), 3000);
+  assert_eq!(after(track(true, 2000)), 2000, "stops at the end");
+  assert_eq!(after(track(false, 60_000)), 1000);
+  assert_eq!(after(track(true, 0)), 1000);
+}
+
+#[test]
+fn a_computer_that_does_not_say_how_far_it_is_still_shows_its_track() {
+  let mut frame = vec![sonduit_link::protocol::packet::MEDIA_STATE];
+  frame.extend_from_slice(
+    br#"{"canControl":true,"canSee":true,"track":{"playing":true,"title":"Song","artist":"","player":"","art":""}}"#,
+  );
+  let track = decode_state(&frame).unwrap().track.unwrap();
+  assert_eq!((track.position, track.length), (0, 0));
+}
+
+#[test]
 fn the_longest_track_fits_one_datagram() {
   // Four bytes a character, and quotes that JSON has to escape.
   let long = "𝄞\"".repeat(1000);
@@ -42,6 +70,8 @@ fn the_longest_track_fits_one_datagram() {
     artist: long.clone(),
     player: long.clone(),
     art: format!("https://{}", "a".repeat(2000)),
+    position: u32::MAX,
+    length: u32::MAX,
   }
   .fitted();
   assert_eq!(track.title.chars().count(), 100);

@@ -3,6 +3,7 @@
 use std::net::{IpAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::Instant;
 
 use sonduit_link::crypto::session::Session;
 use sonduit_link::protocol::addresses::HostAddress;
@@ -55,8 +56,8 @@ pub(crate) struct Shared {
   /// What the output device adds, in microseconds.
   pub output_delay: AtomicU32,
   measured: Mutex<Stats>,
-  /// What the computer last said is playing.
-  media: Mutex<Option<MediaState>>,
+  /// What the computer last said is playing, and when.
+  media: Mutex<Option<(MediaState, Instant)>>,
   /// The address of the current connection.
   server: Mutex<Option<IpAddr>>,
   /// Where the computer last said it can be reached.
@@ -126,16 +127,21 @@ impl Shared {
       .unwrap_or_else(PoisonError::into_inner) = connection;
   }
 
+  /// The track is as far as it must be by now.
   pub fn media(&self) -> Option<MediaState> {
-    self
+    let (mut media, told) = self
       .media
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
-      .clone()
+      .clone()?;
+    media.track = media.track.map(|track| track.after(told.elapsed()));
+
+    Some(media)
   }
 
   pub fn set_media(&self, media: Option<MediaState>) {
-    *self.media.lock().unwrap_or_else(PoisonError::into_inner) = media;
+    let told = media.map(|media| (media, Instant::now()));
+    *self.media.lock().unwrap_or_else(PoisonError::into_inner) = told;
   }
 
   pub fn server(&self) -> Option<IpAddr> {

@@ -12,7 +12,7 @@ mod linux;
 mod windows;
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sonduit_link::protocol::media::{MediaAction, NowPlaying};
 use tokio::sync::{mpsc, watch};
@@ -27,6 +27,9 @@ use crate::stats::LinkHub;
 /// How often the players are asked while a phone is connected, besides whenever one reports a
 /// change.
 const POLL: Duration = Duration::from_secs(1);
+
+/// How far the position may be from where it should be: players round it, and are asked late.
+const JUMP_MS: u32 = 1500;
 
 #[cfg(target_os = "linux")]
 pub use self::linux::choose;
@@ -49,6 +52,7 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
   tokio::spawn(async move {
     // The player the phones were last shown, which is the one their buttons are for.
     let mut shown = String::new();
+    let mut asked = Instant::now();
     let mut poll = tokio::time::interval(POLL);
     let mut changes = system::follow();
     loop {
@@ -80,8 +84,10 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
         }
         None => None,
       };
+      let passed = asked.elapsed();
+      asked = Instant::now();
       now.send_if_modified(|old| {
-        let changed = *old != track;
+        let changed = differs(old.take(), track.as_ref(), passed);
         *old = track;
         changed
       });
@@ -91,6 +97,21 @@ pub fn watch(phones: Arc<LinkHub>, covers: Arc<Covers>) -> MediaLink {
     now: now_rx,
     actions,
   }
+}
+
+/// Whether phones have to be told of `new`, `passed` after `old`. They count the time themselves.
+pub fn differs(old: Option<NowPlaying>, new: Option<&NowPlaying>, passed: Duration) -> bool {
+  let (Some(old), Some(new)) = (&old, new) else {
+    return old.is_some() || new.is_some();
+  };
+  let expected = old.clone().after(passed);
+  let jumped = expected.position.abs_diff(new.position) > JUMP_MS;
+
+  jumped
+    || NowPlaying {
+      position: new.position,
+      ..expected
+    } != *new
 }
 
 /// Waits for the next change. `None` once there will be no more.

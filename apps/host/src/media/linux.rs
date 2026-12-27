@@ -69,6 +69,8 @@ pub async fn list() -> Vec<Player> {
     "{{artist}}",
     "{{title}}",
     "{{mpris:artUrl}}",
+    "{{position}}",
+    "{{mpris:length}}",
   ]
   .join(&SEPARATOR.to_string());
   let output = Command::new("playerctl")
@@ -92,6 +94,10 @@ pub fn choose(lines: &str, shown: &str) -> Option<Player> {
   pick(parse(lines), shown)
 }
 
+fn millis(us: u64) -> u32 {
+  u32::try_from(us / 1000).unwrap_or(u32::MAX)
+}
+
 /// One line per player.
 fn parse(lines: &str) -> Vec<Player> {
   let parse = |line: &str| {
@@ -99,6 +105,13 @@ fn parse(lines: &str) -> Vec<Player> {
     let status = fields.next()?;
     let instance = fields.next()?.to_string();
     let [player, artist, title, art] = [(); 4].map(|()| fields.next().unwrap_or("").to_string());
+    // In microseconds; nothing from a player that does not know.
+    let [position, length] = [(); 2].map(|()| {
+      fields
+        .next()
+        .and_then(|us| us.parse().ok())
+        .map_or(0, millis)
+    });
     let playing = match status {
       "Playing" => true,
       "Paused" => false,
@@ -110,6 +123,8 @@ fn parse(lines: &str) -> Vec<Player> {
       artist,
       player,
       art,
+      position,
+      length,
     };
     Some((instance, track.fitted()))
   };
