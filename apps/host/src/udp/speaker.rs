@@ -1,11 +1,9 @@
 //! The desktop's sound on its way to the phones.
 
-use std::net::SocketAddr;
-
 use sonduit_link::crypto::session::Session;
 use sonduit_link::protocol::packet::{Direction, encode_audio};
-use tokio::net::UdpSocket;
 
+use super::outlet::{Destination, Outlet};
 use crate::audio::pcm;
 
 /// Numbering and reused buffers of the downlink.
@@ -22,7 +20,7 @@ pub(super) struct Speaker {
 /// One phone that is to get the frame.
 pub(super) struct Listener<'a> {
   pub session: &'a Session,
-  pub addr: SocketAddr,
+  pub to: Destination,
   pub gain: f32,
   /// It asked for the previous frame to be sent along.
   pub redundant: bool,
@@ -31,7 +29,7 @@ pub(super) struct Listener<'a> {
 impl Speaker {
   pub async fn send<'a>(
     &mut self,
-    sock: &UdpSocket,
+    outlet: &Outlet,
     frame: &[u8],
     listeners: impl Iterator<Item = Listener<'a>>,
   ) {
@@ -62,8 +60,7 @@ impl Speaker {
       listener
         .session
         .seal_audio(seq, &self.plain, &mut self.wire);
-      // A send that fails is a lost packet; the phone's next handshake recovers a dead link.
-      let _ = sock.send_to(&self.wire, listener.addr).await;
+      outlet.send(&self.wire, listener.to).await;
     }
     if sent {
       self.seq = self.seq.wrapping_add(1);

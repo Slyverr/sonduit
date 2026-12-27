@@ -62,6 +62,9 @@ pub fn tune(sock: &impl AsRawSocket) {
   };
 }
 
+/// Nothing is marked on Windows.
+pub fn prioritize(_sock: &impl AsRawSocket, _voice: bool) {}
+
 pub fn wait(socks: &[&UdpSocket], timeout: Duration, ready: &mut Vec<usize>) {
   const POLLIN: i16 = 0x0300;
   let mut fds: Vec<_> = socks

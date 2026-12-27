@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- The phone no longer stays on "Connecting…" on a Wi-Fi that drops packets marked as voice: the computer notices and
+  sends that phone ordinary ones. Only the computer needs this version.
+
 ## [0.10.0] - 2026-12-27
 
 ### Added

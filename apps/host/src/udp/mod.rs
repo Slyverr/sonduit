@@ -5,6 +5,7 @@
 mod handshake;
 mod media;
 mod mic;
+mod outlet;
 pub mod reorder;
 mod speaker;
 
@@ -29,6 +30,7 @@ use tracing::info;
 
 use self::media::{Media, Permissions};
 use self::mic::Mic;
+use self::outlet::Outlet;
 use self::speaker::{Listener, Speaker};
 use crate::addresses::{self, Interface};
 use crate::audio::MicPacket;
@@ -79,6 +81,8 @@ struct Connection {
   /// The phone's one-time key and our answer, so a resent `HELLO` gets the same `ACCEPT`.
   hello: [u8; 32],
   accept: [u8; ACCEPT_LEN],
+  /// How many times it was asked for again before the phone used the keys.
+  unheard: u32,
   audio_window: ReplayWindow,
   control_window: ReplayWindow,
   /// A frame opened under these keys: only then may the connection replace or register anything.
@@ -91,7 +95,7 @@ struct Connection {
 }
 
 struct Server {
-  sock: UdpSocket,
+  outlet: Outlet,
   security: Arc<RwLock<SecurityStore>>,
   stats: Arc<LinkHub>,
   listening: Arc<AtomicBool>,
@@ -111,7 +115,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
   let mut disconnect = links.disconnect;
   let mut speaker_rx = links.speaker_tx.subscribe();
   let mut server = Server {
-    sock,
+    outlet: Outlet::new(sock),
     security: links.security,
     stats: links.stats,
     listening: links.listening,
@@ -129,7 +133,7 @@ pub async fn serve(sock: UdpSocket, links: Links) {
   let mut buf = [0u8; 4096];
   loop {
     tokio::select! {
-      packet = server.sock.recv_from(&mut buf) => {
+      packet = server.outlet.receive(&mut buf) => {
         if let Ok((len, from)) = packet {
           server.receive(&mut buf[..len], from).await;
         }
@@ -234,7 +238,7 @@ impl Server {
           conn
             .session
             .seal_ctrl(&[packet::CONNECT_REQUEST], &mut self.wire);
-          let _ = self.sock.send_to(&self.wire, from).await;
+          self.outlet.send(&self.wire, conn.destination()).await;
         }
       } else if tag == packet::DISCONNECT {
         self.end(|other, _| *other == sid);
@@ -254,7 +258,7 @@ impl Server {
         let over_usb = addresses::over_usb(&self.interfaces.borrow(), from.ip());
         self.stats.set_over_usb(&peer, over_usb);
         conn.session.seal_ctrl(&pong, &mut self.wire);
-        let _ = self.sock.send_to(&self.wire, from).await;
+        self.outlet.send(&self.wire, conn.destination()).await;
       }
       return;
     }
@@ -297,13 +301,13 @@ impl Server {
       .connections
       .iter()
       .filter(|(sid, c)| c.audio && only.is_none_or(|only| only == **sid))
-      .filter_map(|(sid, c)| Some((*sid, c.addr, self.permissions(&c.id)?)))
+      .filter_map(|(sid, c)| Some((*sid, self.permissions(&c.id)?)))
       .collect();
-    for (sid, addr, allowed) in listening {
+    for (sid, allowed) in listening {
       if let Some(conn) = self.connections.get(&sid) {
         self
           .media
-          .send(&self.sock, &conn.session, addr, allowed)
+          .send(&self.outlet, &conn.session, conn.destination(), allowed)
           .await;
       }
     }
@@ -329,7 +333,7 @@ impl Server {
     for (sid, conn) in &self.connections {
       if conn.audio && only.is_none_or(|only| only == *sid) {
         conn.session.seal_ctrl(plain, &mut self.wire);
-        let _ = self.sock.send_to(&self.wire, conn.addr).await;
+        self.outlet.send(&self.wire, conn.destination()).await;
       }
     }
   }
@@ -376,7 +380,7 @@ impl Server {
         .seal_ctrl(&[packet::DISCONNECT], &mut self.wire);
       // Sent a few times, as nothing answers it and a lost one would let the phone come back.
       for _ in 0..3 {
-        let _ = self.sock.send_to(&self.wire, conn.addr).await;
+        self.outlet.send(&self.wire, conn.destination()).await;
       }
       self.stats.remove(&conn.peer);
     }
@@ -414,7 +418,7 @@ impl Server {
           let peer = store.peer(&c.id).filter(|p| p.allow_speaker)?;
           Some(Listener {
             session: &c.session,
-            addr: c.addr,
+            to: c.destination(),
             gain: peer.speaker_gain,
             redundant: c.redundant,
           })
@@ -423,7 +427,7 @@ impl Server {
     };
     self
       .speaker
-      .send(&self.sock, frame, listeners.into_iter())
+      .send(&self.outlet, frame, listeners.into_iter())
       .await;
   }
 }
