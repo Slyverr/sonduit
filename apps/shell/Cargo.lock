@@ -3060,6 +3060,7 @@ dependencies = [
 name = "sonduit-app"
 version = "0.9.0"
 dependencies = [
+ "gdkx11",
  "oboe",
  "serde",
  "serde_json",

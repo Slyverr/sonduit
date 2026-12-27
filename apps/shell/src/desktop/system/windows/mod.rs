@@ -39,6 +39,10 @@ pub fn set_title_bar(window: &WebviewWindow, theme: Option<Theme>) {
   let _ = window.set_theme(theme);
 }
 
+pub fn can_keep_on_top() -> bool {
+  true
+}
+
 /// The host leaves nothing behind here, and Windows has no way to ask a program without a window.
 pub fn stop(child: &mut Child) {
   let _ = child.kill();
