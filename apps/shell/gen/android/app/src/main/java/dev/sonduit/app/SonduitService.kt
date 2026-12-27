@@ -2,7 +2,6 @@ package dev.sonduit.app
 
 import android.Manifest
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -96,12 +95,8 @@ class SonduitService : Service() {
   }
 
   private fun build(notice: JSONObject): Notification {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      // Named after the app: the title changes with the computer.
-      val name = applicationInfo.loadLabel(packageManager)
-      val channel = NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW)
-      getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
+    // Named after the app: the title changes with the computer.
+    createQuietChannel(this, CHANNEL, applicationInfo.loadLabel(packageManager), before = "link")
     val buttons = listOf(
       channelButton(notice, "mic", R.drawable.ic_n_mic, R.drawable.ic_n_mic_off, ACTION_MICROPHONE),
       channelButton(notice, "speaker", R.drawable.ic_n_speaker, R.drawable.ic_n_speaker_off, ACTION_SPEAKER),
@@ -162,7 +157,7 @@ class SonduitService : Service() {
   }
 
   companion object {
-    private const val CHANNEL = "link"
+    private const val CHANNEL = "running"
     private const val NOTIFICATION = 1
     /** Between looks at the link, as often as the web screen does by itself while out of sight. */
     private const val LOOK_MS = 1000L
