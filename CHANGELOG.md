@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Devices can be renamed on the computer: open one under **Devices** and choose **Name**.
+- The buttons of headphones on the phone play, pause and skip what the computer is playing, when the computer lets the
+  phone control it.
 
 ### Changed
 

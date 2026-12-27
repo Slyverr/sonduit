@@ -26,6 +26,7 @@ import org.json.JSONObject
 class SonduitService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
   private var wifiLock: WifiManager.WifiLock? = null
+  private var buttons: MediaButtons? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -46,6 +47,8 @@ class SonduitService : Service() {
       return START_NOT_STICKY
     }
     running = this
+    val buttons = buttons ?: MediaButtons(this, MainActivity::media).also { buttons = it }
+    buttons.update(notice.optJSONObject("media"))
     ServiceCompat.startForeground(this, NOTIFICATION, build(notice), types())
     acquireLocks()
     return START_NOT_STICKY
@@ -58,12 +61,14 @@ class SonduitService : Service() {
 
   override fun onDestroy() {
     running = null
+    buttons?.release()
     wakeLock?.takeIf { it.isHeld }?.release()
     wifiLock?.takeIf { it.isHeld }?.release()
     super.onDestroy()
   }
 
   private fun update(notice: JSONObject) {
+    buttons?.update(notice.optJSONObject("media"))
     getSystemService(NotificationManager::class.java).notify(NOTIFICATION, build(notice))
   }
 

@@ -52,7 +52,8 @@ is. These choices are kept for each phone until you forget it. Closing the windo
 A link stays up with the screen off or another app in front, behind a notification. Its header
 names the computer and says whether the link goes over USB or Wi-Fi. Expand it for **Mic**,
 **Speaker** and **End**; a channel blocked on the computer shows as muted and cannot be pressed. While
-the computer shows what is playing, it has the cover, the track and previous, play or pause, and next.
+the computer shows what is playing, it has the cover, the track and previous, play or pause, and next,
+and the buttons of headphones on the phone do the same.
 
 The **Audio** screen has:
 
