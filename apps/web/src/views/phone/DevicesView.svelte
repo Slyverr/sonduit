@@ -7,6 +7,7 @@
   import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { link } from '$lib/phone/link.svelte.js';
+  import { reveal } from '$lib/motion.js';
   import { ui } from '$lib/ui.svelte.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 </script>
@@ -22,37 +23,39 @@
     {:else}
       {#each link.computers?.all ?? [] as computer (computer.id)}
         {@const state = computer.id === link.computers.selected ? link.state : 'disconnected'}
-        <Card>
-          <div class="row">
-            <div class="row-main">
-              <IconTile icon={Monitor} picture={link.pictures[computer.id]?.image} tone={statusTone(state)} />
-              <div class="text-stack">
-                <div class="t-title truncate">{computer.name}</div>
-                <div class="flex items-center gap-2 t-sub">
-                  <StatusDot tone={statusTone(state)} />
-                  <span class="truncate">{$t(statusKey(state))}</span>
+        <div transition:reveal>
+          <Card>
+            <div class="row">
+              <div class="row-main">
+                <IconTile icon={Monitor} picture={link.pictures[computer.id]?.image} tone={statusTone(state)} />
+                <div class="text-stack">
+                  <div class="t-title truncate">{computer.name}</div>
+                  <div class="flex items-center gap-2 t-sub">
+                    <StatusDot tone={statusTone(state)} />
+                    <span class="truncate">{$t(statusKey(state))}</span>
+                  </div>
                 </div>
               </div>
+              <div class="flex items-center gap-2 shrink-0">
+                {#if state === 'disconnected'}
+                  <Button size="sm" onclick={() => link.connectTo(computer.id)}>{$t('common.connect')}</Button>
+                {:else}
+                  <Button variant="destructive" size="sm" onclick={() => link.disconnect()}>{$t('common.disconnect')}</Button>
+                {/if}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title={$t('devices.forgetDesktop')}
+                  aria-label={$t('devices.forgetNamed', { values: { name: computer.name } })}
+                  class="text-muted-foreground hover:text-destructive"
+                  onclick={() => (ui.forget = { name: computer.name, run: () => link.forget(computer.id) })}
+                >
+                  <Trash2 class="w-4 h-4" />
+                </Button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              {#if state === 'disconnected'}
-                <Button size="sm" onclick={() => link.connectTo(computer.id)}>{$t('common.connect')}</Button>
-              {:else}
-                <Button variant="destructive" size="sm" onclick={() => link.disconnect()}>{$t('common.disconnect')}</Button>
-              {/if}
-              <Button
-                variant="ghost"
-                size="icon"
-                title={$t('devices.forgetDesktop')}
-                aria-label={$t('devices.forgetNamed', { values: { name: computer.name } })}
-                class="text-muted-foreground hover:text-destructive"
-                onclick={() => (ui.forget = { name: computer.name, run: () => link.forget(computer.id) })}
-              >
-                <Trash2 class="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       {/each}
       {#if link.computers}
         <Button variant="secondary" class="w-full" onclick={() => (ui.pairSheet = true)}>

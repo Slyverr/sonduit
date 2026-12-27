@@ -6,6 +6,7 @@
   import Card from '$lib/components/ui/Card.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
+  import { DURATION, reveal } from '$lib/motion.js';
   import * as shell from '$lib/shell.js';
 
   const session = $derived(pairing.session);
@@ -24,52 +25,54 @@
 </script>
 
 {#if session}
-  <Card class="card-pad">
-    <div class="flex items-start justify-between gap-3">
-      <div class="text-stack">
-        <div class="t-heading">{$t('devices.enterTitle')}</div>
-        <div class="t-sub">{$t('devices.enterHint')}</div>
-      </div>
-      <Button variant="ghost" size="icon" aria-label={$t('devices.cancelPairing')} title={$t('devices.cancelPairing')} onclick={() => pairing.stop()}>
-        <X class="w-4 h-4" />
-      </Button>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-center gap-6">
-      {#if session.code}
-        <div class="p-2 bg-white rounded-xl border border-border shrink-0">
-          <img src={session.code} alt={$t('devices.codeAlt')} class="w-32 h-32 block" />
+  <div transition:reveal={{ duration: DURATION.slow }}>
+    <Card class="card-pad">
+      <div class="flex items-start justify-between gap-3">
+        <div class="text-stack">
+          <div class="t-heading">{$t('devices.enterTitle')}</div>
+          <div class="t-sub">{$t('devices.enterHint')}</div>
         </div>
-      {/if}
-      <div class="flex flex-col items-center gap-1">
-        <span class="t-label">{$t('devices.pin')}</span>
-        <span class="text-3xl t-mono font-bold whitespace-nowrap" dir="ltr">{session.pin.slice(0, 3)} {session.pin.slice(3)}</span>
-        <span class="t-caption tabular">{$t('devices.expiresIn', { values: { s: session.left } })}</span>
-      </div>
-    </div>
-
-    {#each session.addresses as address (address)}
-      <div class="flex items-center justify-between gap-3 rounded-xl bg-secondary/60 px-3 py-1">
-        <span class="t-label shrink-0">{$t('devices.address')}</span>
-        <span class="t-mono text-sm truncate flex-1 text-end" dir="ltr">{address}</span>
-        <Button variant="ghost" size="icon" title={$t('desktop.copyAddr')} aria-label={$t('desktop.copyAddr')} onclick={() => copy(address)}>
-          {#if copied === address}
-            <Check class="w-4 h-4 text-success" />
-          {:else}
-            <Copy class="w-4 h-4" />
-          {/if}
+        <Button variant="ghost" size="icon" aria-label={$t('devices.cancelPairing')} title={$t('devices.cancelPairing')} onclick={() => pairing.stop()}>
+          <X class="w-4 h-4" />
         </Button>
       </div>
-    {/each}
 
-    {#if port}
-      <span class="t-caption">{$t('devices.firewallHint', { values: { tcp: port, udp: port + 2 } })}</span>
-    {/if}
+      <div class="flex flex-wrap items-center justify-center gap-6">
+        {#if session.code}
+          <div class="p-2 bg-white rounded-xl border border-border shrink-0">
+            <img src={session.code} alt={$t('devices.codeAlt')} class="w-32 h-32 block" />
+          </div>
+        {/if}
+        <div class="flex flex-col items-center gap-1">
+          <span class="t-label">{$t('devices.pin')}</span>
+          <span class="text-3xl t-mono font-bold whitespace-nowrap" dir="ltr">{session.pin.slice(0, 3)} {session.pin.slice(3)}</span>
+          <span class="t-caption tabular">{$t('devices.expiresIn', { values: { s: session.left } })}</span>
+        </div>
+      </div>
 
-    <div class="vu-track">
-      <div class="vu-fill drain bg-primary" style:transform="scaleX({progress})"></div>
-    </div>
-  </Card>
+      {#each session.addresses as address (address)}
+        <div class="flex items-center justify-between gap-3 rounded-xl bg-secondary/60 px-3 py-1">
+          <span class="t-label shrink-0">{$t('devices.address')}</span>
+          <span class="t-mono text-sm truncate flex-1 text-end" dir="ltr">{address}</span>
+          <Button variant="ghost" size="icon" title={$t('desktop.copyAddr')} aria-label={$t('desktop.copyAddr')} onclick={() => copy(address)}>
+            {#if copied === address}
+              <Check class="w-4 h-4 text-success" />
+            {:else}
+              <Copy class="w-4 h-4" />
+            {/if}
+          </Button>
+        </div>
+      {/each}
+
+      {#if port}
+        <span class="t-caption">{$t('devices.firewallHint', { values: { tcp: port, udp: port + 2 } })}</span>
+      {/if}
+
+      <div class="vu-track">
+        <div class="vu-fill drain bg-primary" style:transform="scaleX({progress})"></div>
+      </div>
+    </Card>
+  </div>
 {/if}
 
 {#if pairing.paired}
