@@ -96,6 +96,14 @@ impl Stream {
     self.client.over_usb()
   }
 
+  /// Opens the devices that were taken away again. The link goes on meanwhile.
+  pub fn reopen_devices(&mut self) -> Result<(), String> {
+    if testing::devices_fail() {
+      return Err("failed for testing".into());
+    }
+    self.devices.reopen()
+  }
+
   /// A device was taken away.
   pub fn lost(&self) -> bool {
     self.devices.lost() || testing::devices_fail()
