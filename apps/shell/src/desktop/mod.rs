@@ -50,11 +50,13 @@ pub fn run() {
       }
       Ok(())
     })
-    .on_window_event(|window, event| {
-      if let WindowEvent::CloseRequested { api, .. } = event {
-        let _ = window.hide();
+    .on_window_event(|window, event| match event {
+      WindowEvent::CloseRequested { api, .. } => {
+        hide(window.app_handle());
         api.prevent_close();
       }
+      WindowEvent::Focused(true) => tray::window_changed(window.app_handle(), true),
+      _ => {}
     })
     .invoke_handler(tauri::generate_handler![
       crate::platform,
@@ -81,7 +83,23 @@ fn show(app: &AppHandle) {
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
+    tray::window_changed(app, true);
   }
+}
+
+/// Leaves only the tray icon.
+fn hide(app: &AppHandle) {
+  if let Some(window) = app.get_webview_window("main") {
+    let _ = window.hide();
+    tray::window_changed(app, false);
+  }
+}
+
+/// The window is there to be seen, if perhaps behind others.
+fn is_open(app: &AppHandle) -> bool {
+  app.get_webview_window("main").is_some_and(|window| {
+    window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+  })
 }
 
 /// Opens a web link in the user's browser.
