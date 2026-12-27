@@ -1,11 +1,9 @@
 //! What is playing, on its way to the phones, and their buttons on the way back.
 
-use std::net::SocketAddr;
-
 use sonduit_link::crypto::session::Session;
 use sonduit_link::protocol::media::{MediaState, NowPlaying, decode_action, encode_state};
-use tokio::net::UdpSocket;
 
+use super::outlet::{Destination, Outlet};
 use crate::media::MediaLink;
 
 pub(super) struct Media {
@@ -42,9 +40,9 @@ impl Media {
   /// Tells one phone what it may know.
   pub async fn send(
     &mut self,
-    sock: &UdpSocket,
+    outlet: &Outlet,
     session: &Session,
-    addr: SocketAddr,
+    to: Destination,
     allowed: Permissions,
   ) {
     let track: Option<NowPlaying> = if allowed.see {
@@ -61,8 +59,7 @@ impl Media {
     };
     encode_state(&state, &mut self.plain);
     session.seal_ctrl(&self.plain, &mut self.wire);
-    // Lost frames are made up for by the next one.
-    let _ = sock.send_to(&self.wire, addr).await;
+    outlet.send(&self.wire, to).await;
   }
 
   /// Passes on a button, if the frame is one and the device may press it.
