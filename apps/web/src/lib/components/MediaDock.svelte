@@ -6,6 +6,7 @@
   import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
+  import ProgressRing from '$lib/components/ui/ProgressRing.svelte';
   import { dur, easing, DURATION } from '$lib/motion.js';
 
   let { media, onAction, inline = false } = $props();
@@ -45,25 +46,30 @@
       {/key}
     </div>
 
-    <div class="flex items-center gap-1 shrink-0" dir="ltr">
+    <div class="flex items-center gap-2 shrink-0" dir="ltr">
       <Button variant="ghost" class="h-9 w-9 p-0" disabled={!media.canControl} aria-label={$t('dock.previous')} onclick={() => onAction('previous')}>
         <SkipBack class="w-4 h-4" />
       </Button>
-      <Button class="h-10 w-10 p-0 rounded-full" disabled={!media.canControl} aria-label={playing ? $t('dock.pause') : $t('dock.play')} onclick={() => onAction('playpause')}>
-        {#key playing}
-          <span class="icon-pop">
-            {#if !media.canSee}
-              <!-- Play state is private: one neutral play/pause mark. -->
-              <Play class="w-3 h-3 fill-current" />
-              <Pause class="w-3 h-3 fill-current" />
-            {:else if playing}
-              <Pause class="w-4 h-4 fill-current" />
-            {:else}
-              <Play class="w-4 h-4 fill-current" />
-            {/if}
-          </span>
-        {/key}
-      </Button>
+      <div class="relative shrink-0">
+        <Button class="h-10 w-10 p-0 rounded-full" disabled={!media.canControl} aria-label={playing ? $t('dock.pause') : $t('dock.play')} onclick={() => onAction('playpause')}>
+          {#key playing}
+            <span class="icon-pop">
+              {#if !media.canSee}
+                <!-- Play state is private: one neutral play/pause mark. -->
+                <Play class="w-3 h-3 fill-current" />
+                <Pause class="w-3 h-3 fill-current" />
+              {:else if playing}
+                <Pause class="w-4 h-4 fill-current" />
+              {:else}
+                <Play class="w-4 h-4 fill-current" />
+              {/if}
+            </span>
+          {/key}
+        </Button>
+        {#if track?.length}
+          <ProgressRing value={track.position / track.length} />
+        {/if}
+      </div>
       <Button variant="ghost" class="h-9 w-9 p-0" disabled={!media.canControl} aria-label={$t('dock.next')} onclick={() => onAction('next')}>
         <SkipForward class="w-4 h-4" />
       </Button>

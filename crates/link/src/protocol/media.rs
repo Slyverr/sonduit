@@ -1,6 +1,8 @@
 //! What the computer is playing, and the buttons a phone presses. Both travel on the encrypted
 //! control stream, as a tag followed by JSON.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
 use crate::protocol::packet::{MEDIA_ACTION, MEDIA_STATE};
@@ -27,9 +29,24 @@ pub struct NowPlaying {
   pub player: String,
   /// The cover's `http` or `https` address, or empty.
   pub art: String,
+  /// How far it is, in milliseconds.
+  #[serde(default)]
+  pub position: u32,
+  /// How long it is, in milliseconds. Zero when the player does not say, as for a live stream.
+  #[serde(default)]
+  pub length: u32,
 }
 
 impl NowPlaying {
+  /// The same, `later` on: nobody has to be told of time passing.
+  pub fn after(mut self, later: Duration) -> Self {
+    if self.playing && self.length > 0 {
+      let passed = u32::try_from(later.as_millis()).unwrap_or(u32::MAX);
+      self.position = self.position.saturating_add(passed).min(self.length);
+    }
+    self
+  }
+
   /// The same, cut to what fits a frame.
   pub fn fitted(mut self) -> Self {
     for text in [&mut self.title, &mut self.artist, &mut self.player] {

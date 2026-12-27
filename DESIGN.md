@@ -142,6 +142,7 @@ built from tokens with `@apply`. Variants are **data attributes** (`data-tone`, 
 | Segmented | `SegmentedControl` / `.seg` | Equal-width items, 32px high, inset 4px |
 | Chip | `.chip` | 40px (`lg`); on = tinted primary |
 | Pill | `.pill` | 24px, header status / Support |
+| Progress ring | `ProgressRing` | 2px, `foreground` on `border`, 2px off a round 40px button so neither hides the other |
 | Notice | `Notice` / `.notice` | Tones `info | warning | danger`; slides in |
 | Button | `Button` | 40px (`sm` 32px, `lg` 48px, `icon` 32px); `.btn-cta` 44px for a dialog's links; one primary per card at most |
 | Dialog / Sheet | `Dialog`, `Sheet` | `p-4 gap-3`/`gap-4`, portaled, close on Back |
