@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The desktop app's **Live** page shows each connected phone by name, with its microphone and speaker controls, and a
   button to pair another one.
 
+### Fixed
+
+- Switching Bluetooth headphones on or off no longer makes the phone reconnect to the computer.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added

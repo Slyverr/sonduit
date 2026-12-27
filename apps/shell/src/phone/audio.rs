@@ -30,10 +30,12 @@ pub struct Devices {
   input: Option<AudioStreamAsync<Input, Capture>>,
   /// Whether `input` was opened without the echo canceller.
   input_raw: bool,
-  output: AudioStreamAsync<Output, Playback>,
-  lost: Arc<AtomicBool>,
-  /// Kept here, as the microphone is opened again each time it is switched on.
+  output: Option<AudioStreamAsync<Output, Playback>>,
+  input_lost: Arc<AtomicBool>,
+  output_lost: Arc<AtomicBool>,
+  /// Kept here, as either device may be opened again while the link goes on.
   microphone: Arc<Mutex<Microphone>>,
+  speaker: Arc<Mutex<Speaker>>,
   controls: Arc<Controls>,
 }
 
@@ -43,7 +45,49 @@ impl Devices {
     speaker: Speaker,
     controls: Arc<Controls>,
   ) -> Result<Self, String> {
+    let mut devices = Self {
+      input: None,
+      input_raw: false,
+      output: None,
+      input_lost: Arc::default(),
+      output_lost: Arc::default(),
+      microphone: Arc::new(Mutex::new(microphone)),
+      speaker: Arc::new(Mutex::new(speaker)),
+      controls,
+    };
+    devices.open_output()?;
+
+    if !devices.controls.microphone_closed.load(Ordering::Relaxed) {
+      devices.open_input()?;
+    }
+    Ok(devices)
+  }
+
+  /// Opens again what Android has taken away, and only that: the link and the other device go on.
+  /// What fails stays lost, to be tried again.
+  pub fn reopen(&mut self) -> Result<(), String> {
+    if self.output_lost.load(Ordering::Relaxed) {
+      self.open_output()?;
+    }
+    if self.input_lost.load(Ordering::Relaxed) {
+      self.close_input();
+
+      if !self.controls.microphone_closed.load(Ordering::Relaxed) {
+        self.open_input()?;
+      }
+    }
+    Ok(())
+  }
+
+  fn open_output(&mut self) -> Result<(), String> {
+    // The old one lets go of the speaker before the new one takes it.
+    if let Some(mut output) = self.output.take() {
+      let _ = output.stop();
+    }
+    // Lost until it runs. A flag of its own, as the old one's may still be raised.
     let lost = Arc::new(AtomicBool::new(false));
+    self.output_lost = Arc::new(AtomicBool::new(true));
+
     let mut output = AudioStreamBuilder::default()
       .set_direction::<Output>()
       .set_performance_mode(PerformanceMode::LowLatency)
@@ -57,8 +101,8 @@ impl Devices {
       .set_buffer_capacity_in_frames(OUTPUT_CAPACITY)
       .set_sharing_mode(SharingMode::Shared)
       .set_callback(Playback {
-        speaker,
-        controls: Arc::clone(&controls),
+        speaker: Arc::clone(&self.speaker),
+        controls: Arc::clone(&self.controls),
         lost: Arc::clone(&lost),
         callbacks: 0,
         xruns: 0,
@@ -71,22 +115,14 @@ impl Devices {
     output
       .start()
       .map_err(|e| format!("cannot start the speaker: {e}"))?;
-    let mut devices = Self {
-      input: None,
-      input_raw: false,
-      output,
-      lost,
-      microphone: Arc::new(Mutex::new(microphone)),
-      controls,
-    };
-    if !devices.controls.microphone_closed.load(Ordering::Relaxed) {
-      devices.open_input()?;
-    }
-    Ok(devices)
+
+    self.output = Some(output);
+    self.output_lost = lost;
+    Ok(())
   }
 
   /// Opens, closes or reopens the microphone to match what is wanted; the speaker plays on. A
-  /// failure counts as a lost device, so both are asked for again.
+  /// failure counts as a lost device, so it is asked for again.
   pub fn apply_microphone(&mut self) {
     let closed = self.controls.microphone_closed.load(Ordering::Relaxed);
     let raw = self.controls.microphone_raw.load(Ordering::Relaxed);
@@ -99,12 +135,13 @@ impl Devices {
       && self.input.is_none()
       && let Err(e) = self.open_input()
     {
+      // Asked for again with the next look at the link.
       eprintln!("{e}");
-      self.lost.store(true, Ordering::Relaxed);
     }
   }
 
   fn close_input(&mut self) {
+    self.input_lost = Arc::default();
     if let Some(mut input) = self.input.take() {
       let _ = input.stop();
       self
@@ -116,6 +153,9 @@ impl Devices {
 
   fn open_input(&mut self) -> Result<(), String> {
     let raw = self.controls.microphone_raw.load(Ordering::Relaxed);
+    let lost = Arc::new(AtomicBool::new(false));
+    self.input_lost = Arc::new(AtomicBool::new(true));
+
     let mut input = AudioStreamBuilder::default()
       .set_direction::<Input>()
       .set_performance_mode(PerformanceMode::LowLatency)
@@ -133,7 +173,7 @@ impl Devices {
       .set_callback(Capture {
         microphone: Arc::clone(&self.microphone),
         controls: Arc::clone(&self.controls),
-        lost: Arc::clone(&self.lost),
+        lost: Arc::clone(&lost),
         callbacks: 0,
         silence: 0,
       })
@@ -148,11 +188,12 @@ impl Devices {
 
     self.input = Some(input);
     self.input_raw = raw;
+    self.input_lost = lost;
     Ok(())
   }
 
   pub fn lost(&self) -> bool {
-    self.lost.load(Ordering::Relaxed)
+    self.output_lost.load(Ordering::Relaxed) || self.input_lost.load(Ordering::Relaxed)
   }
 }
 
@@ -161,7 +202,9 @@ impl Drop for Devices {
     if let Some(input) = &mut self.input {
       let _ = input.stop();
     }
-    let _ = self.output.stop();
+    if let Some(output) = &mut self.output {
+      let _ = output.stop();
+    }
   }
 }
 
@@ -234,7 +277,8 @@ impl AudioInputCallback for Capture {
 }
 
 struct Playback {
-  speaker: Speaker,
+  /// Only one stream at a time holds it, so the audio thread never waits for the lock.
+  speaker: Arc<Mutex<Speaker>>,
   controls: Arc<Controls>,
   lost: Arc<AtomicBool>,
   callbacks: u32,
@@ -254,19 +298,18 @@ impl AudioOutputCallback for Playback {
     stream: &mut dyn AudioOutputStreamSafe,
     frames: &mut [i16],
   ) -> DataCallbackResult {
+    let mut speaker = self.speaker.lock().unwrap_or_else(PoisonError::into_inner);
     if self.callbacks.is_multiple_of(PROBE_EVERY)
       && let Some(delay) = delay_us(stream)
     {
-      self.speaker.set_device_delay(delay);
+      speaker.set_device_delay(delay);
       self.controls.speaker_delay.store(delay, Ordering::Relaxed);
     }
     self.callbacks = self.callbacks.wrapping_add(1);
     let buffered = stream.get_buffer_size_in_frames().max(0);
-    self
-      .speaker
-      .set_device_buffer(buffered.unsigned_abs() as usize);
+    speaker.set_device_buffer(buffered.unsigned_abs() as usize);
     // Read even when off, so switching on does not play old audio.
-    self.speaker.read(frames);
+    speaker.read(frames);
     // The device ran dry: Android takes more at a time than is buffered, which for the loudspeaker
     // is often more than two bursts. One more until it stops.
     let xruns = stream.get_xrun_count().unwrap_or(0);
@@ -275,7 +318,7 @@ impl AudioOutputCallback for Playback {
       let larger = stream.get_buffer_size_in_frames() + stream.get_frames_per_burst();
       let _ = stream.set_buffer_size_in_frames(larger);
     }
-    testing::played(self.speaker.counts(), xruns.unsigned_abs());
+    testing::played(speaker.counts(), xruns.unsigned_abs());
     if self.controls.speaker.on() {
       self.controls.speaker.amplify(frames);
     } else {

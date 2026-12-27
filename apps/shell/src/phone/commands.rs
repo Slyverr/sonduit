@@ -241,8 +241,16 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
       && stream.as_ref().is_none_or(Stream::lost)
       && state.retry_due()
     {
-      // A failure shows as the link staying down, and is tried again shortly.
-      let _ = open(&app, &state, &mut stream);
+      // A failure is shown, and tried again shortly.
+      match stream.as_mut() {
+        Some(stream) => {
+          let refused = stream.reopen_devices().is_err();
+          state.refused.store(refused, Ordering::Relaxed);
+        }
+        None => {
+          let _ = open(&app, &state, &mut stream);
+        }
+      }
     }
     stream.as_mut().and_then(Stream::new_addresses)
   };
@@ -264,12 +272,14 @@ pub fn status(app: AppHandle, state: State<'_, App>) -> Result<Status, String> {
   let microphone_level = state.controls.microphone.take_level();
   let speaker_level = state.controls.speaker.take_level();
   let running = state.wanted.load(Ordering::Relaxed);
+  // One no longer wanted, as a microphone switched off, is not refused any more.
+  let missing = state.stream().as_ref().is_none_or(Stream::lost);
   let linked = stats.is_some_and(|s| s.connected);
   Ok(Status {
     running,
     linked,
     dismissed: state.dismissed.load(Ordering::Relaxed),
-    devices_refused: running && state.refused.load(Ordering::Relaxed),
+    devices_refused: running && missing && state.refused.load(Ordering::Relaxed),
     round_trip_ms: stats.map_or(0.0, |s| s.rtt_us as f32 / 1000.0),
     over_usb: linked
       .then(|| state.stream().as_ref().and_then(Stream::over_usb))
