@@ -112,6 +112,7 @@ class PhoneLink {
     ...(this.state === 'connected' ? smartNotices(this.#held, this.#allowedSwitches()) : []),
   ]);
   #flashTimer;
+  #watching;
 
   /** Returns the function that stops watching the link. */
   start() {
@@ -120,7 +121,7 @@ class PhoneLink {
     watchHeadset();
     // Fast enough for the meters while there is something to meter; status() also reopens audio
     // devices Android has taken away, so it keeps running, slowly, the rest of the time.
-    const watching = poll(
+    this.#watching = poll(
       () => this.#refresh(),
       () => {
         if (!this.status.running || document.visibilityState !== 'visible') return 1000;
@@ -133,9 +134,14 @@ class PhoneLink {
       () => 5000
     );
     return () => {
-      watching();
+      this.#watching();
       announcing();
     };
+  }
+
+  /** Looks at the link now. The phone asks for it while the app is out of sight. */
+  look() {
+    this.#watching?.wake();
   }
 
   /** The switches as far as the computer lets them count, so nothing explains a blocked one twice. */

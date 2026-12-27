@@ -12,7 +12,9 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -27,6 +29,13 @@ class SonduitService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
   private var wifiLock: WifiManager.WifiLock? = null
   private var buttons: MediaButtons? = null
+  private val clock = Handler(Looper.getMainLooper())
+  private val look = object : Runnable {
+    override fun run() {
+      MainActivity.look()
+      clock.postDelayed(this, LOOK_MS)
+    }
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -51,6 +60,8 @@ class SonduitService : Service() {
     buttons.update(notice.optJSONObject("media"))
     ServiceCompat.startForeground(this, NOTIFICATION, build(notice), types())
     acquireLocks()
+    clock.removeCallbacks(look)
+    clock.postDelayed(look, LOOK_MS)
     return START_NOT_STICKY
   }
 
@@ -61,6 +72,7 @@ class SonduitService : Service() {
 
   override fun onDestroy() {
     running = null
+    clock.removeCallbacks(look)
     buttons?.release()
     wakeLock?.takeIf { it.isHeld }?.release()
     wifiLock?.takeIf { it.isHeld }?.release()
@@ -151,6 +163,8 @@ class SonduitService : Service() {
   companion object {
     private const val CHANNEL = "link"
     private const val NOTIFICATION = 1
+    /** Between looks at the link, as often as the web screen does by itself while out of sight. */
+    private const val LOOK_MS = 1000L
     private const val ACTION_DISCONNECT = "dev.sonduit.app.DISCONNECT"
     private const val ACTION_MICROPHONE = "dev.sonduit.app.MICROPHONE"
     private const val ACTION_SPEAKER = "dev.sonduit.app.SPEAKER"
