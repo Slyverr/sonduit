@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-27
+
 ### Added
 
 - **When headphones disconnect**, in the phone's **Audio** screen: pause what the computer is playing (the default),
@@ -249,7 +251,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Slyverr/sonduit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Slyverr/sonduit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Slyverr/sonduit/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Slyverr/sonduit/compare/v0.7.1...v0.8.0
