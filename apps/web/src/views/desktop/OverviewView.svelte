@@ -92,10 +92,6 @@
       </Notice>
     {/if}
 
-    {#if host.error}
-      <Notice tone="danger" icon={AlertCircle}>{host.error}</Notice>
-    {/if}
-
     {#if ok}
       {#each connected as device (device.id)}
         <div in:reveal>

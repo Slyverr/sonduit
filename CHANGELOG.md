@@ -14,6 +14,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   mute the speaker as before, or keep playing out loud. It works with **Smart audio** off too. Pausing needs this
   version on both.
 
+### Changed
+
+- When the computer asks to connect, the phone shows it in a dialog with a **Connect** button, on any screen of the app.
+- Messages appear over the bottom of the screen, on every tab, instead of pushing the controls down. They can be closed.
+
 ### Fixed
 
 - The phone no longer stays on "Connecting…" on a Wi-Fi that drops packets marked as voice: the computer notices and

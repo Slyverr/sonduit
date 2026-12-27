@@ -1,5 +1,8 @@
 <script>
-  // Vertical app layout: [header] / [scrolling content] / [footer] (+ [overlay]).
+  import Messages from './Messages.svelte';
+
+  // Vertical app layout: [header] / [scrolling content] / [footer] (+ [overlay]), with the app's
+  // messages floating right above the footer.
   // Only the content area scrolls; header and footer stay put, so content is clipped at them
   // instead of sliding under the Android status/navigation bars. Safe-area padding lives in the
   // layout tokens, not in individual pages.
@@ -32,6 +35,7 @@
     </div>
   </div>
 
+  <Messages />
   {@render footer?.()}
   {@render overlay?.()}
 </div>

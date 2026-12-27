@@ -1,10 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Check, Copy, Info, X } from 'lucide-svelte';
+  import { Check, Copy, X } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
-  import Notice from '$lib/components/ui/Notice.svelte';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
   import { DURATION, reveal } from '$lib/motion.js';
   import * as shell from '$lib/shell.js';
@@ -73,11 +72,4 @@
       </div>
     </Card>
   </div>
-{/if}
-
-{#if pairing.paired}
-  <Notice tone="info" icon={Info}>{$t('devices.pairedHint', { values: { name: pairing.paired } })}</Notice>
-{/if}
-{#if pairing.error}
-  <Notice tone="danger" icon={AlertCircle}>{pairing.error}</Notice>
 {/if}

@@ -29,6 +29,16 @@
     @apply bg-primary/10 border-primary/25 text-primary;
   }
 
+  /* ── Messages: float over the page, so they are solid ─────── */
+  .message {
+    @apply pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-warning/40 bg-card p-2 text-xs leading-relaxed text-card-foreground shadow-lg;
+  }
+  .message[data-tone="danger"] { @apply border-destructive/40; }
+  .message[data-tone="info"] { @apply border-primary/40; }
+  .message-icon { @apply shrink-0 ps-1 text-warning; }
+  [data-tone="danger"] > .message-icon { @apply text-destructive; }
+  [data-tone="info"] > .message-icon { @apply text-primary; }
+
   /* ── Type ─────────────────────────────────────────────────── */
   .t-title { @apply text-sm font-semibold; }
   .t-heading { @apply text-base font-semibold tracking-tight; }

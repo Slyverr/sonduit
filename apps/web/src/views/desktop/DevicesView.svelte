@@ -1,9 +1,8 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Plus } from 'lucide-svelte';
+  import { Plus } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
-  import Notice from '$lib/components/ui/Notice.svelte';
   import PairingCard from './PairingCard.svelte';
   import DeviceCard from './DeviceCard.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
@@ -24,9 +23,6 @@
   <!-- Its PIN and the list are the host's: without one there is nothing true to show. -->
   {#if host.health}
     <PairingCard />
-  {/if}
-  {#if host.error}
-    <Notice tone="danger" icon={AlertCircle}>{host.error}</Notice>
   {/if}
 
   {#each host.devices as device (device.id)}
