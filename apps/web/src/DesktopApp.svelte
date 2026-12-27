@@ -12,6 +12,7 @@
   import PictureDialog from './modals/PictureDialog.svelte';
   import RenameDialog from './modals/RenameDialog.svelte';
   import SettingsView from './views/SettingsView.svelte';
+  import { messages } from '$lib/messages.svelte.js';
   import { host } from '$lib/desktop/host.svelte.js';
   import { pairing } from '$lib/desktop/pairing.svelte.js';
   import { poll } from '$lib/poll.js';
@@ -29,6 +30,15 @@
     activeTab = 'devices';
     pairing.start();
   }
+
+  $effect(() => {
+    const paired = pairing.paired && $t('devices.pairedHint', { values: { name: pairing.paired } });
+    messages.say('host', host.error ? [{ tone: 'danger', text: host.error }] : []);
+    messages.say('pairing', [
+      ...(paired ? [{ tone: 'info', text: paired, brief: true }] : []),
+      ...(pairing.error ? [{ tone: 'danger', text: pairing.error }] : []),
+    ]);
+  });
 
   // Fast only while the microphone meters are on screen.
   onMount(() =>

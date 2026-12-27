@@ -143,7 +143,8 @@ built from tokens with `@apply`. Variants are **data attributes** (`data-tone`, 
 | Chip | `.chip` | 40px (`lg`); on = tinted primary |
 | Pill | `.pill` | 24px, header status / Support |
 | Progress ring | `ProgressRing` | 2px, `foreground` on `border`, 2px off a round 40px button so neither hides the other |
-| Notice | `Notice` / `.notice` | Tones `info | warning | danger`; slides in |
+| Notice | `Notice` / `.notice` | Tones `info | warning | danger`; inside a page or form, about what is beside it |
+| Message | `messages.say()` / `.message` | Same tones; the app speaking, over the end of any page, with a close button |
 | Button | `Button` | 40px (`sm` 32px, `lg` 48px, `icon` 32px); `.btn-cta` 44px for a dialog's links; one primary per card at most |
 | Dialog / Sheet | `Dialog`, `Sheet` | `p-4 gap-3`/`gap-4`, portaled, close on Back |
 | FAB | `Fab` | 56px, bottom-right, `--fab-gap` from nav and edge |
@@ -172,10 +173,12 @@ the class instead. Views compose; they do not invent.
   under the system bars. No `position: fixed` inside page content (a transformed ancestor re-anchors
   it); floating UI goes in the shell's `overlay`.
 - **No scrollbars** on touch devices.
-- **Status is a notice, not a toast** for anything the user must read: it stays until the condition is
-  gone.
+- **What the app has to say goes through `lib/messages.svelte.js`**: `say(from, list)` with all that part of the
+  app says now. The shell shows it above the media card and the tabs, on every tab, and nothing moves to make
+  room. A message stays until it is no longer true or is closed; only what needs no action is `brief`.
+- **A question is a dialog**, such as the computer asking to connect.
 - **What concerns one channel stays in its row**: a short reason takes the place of the route, so
-  nothing below moves. Notices are for the link as a whole.
+  nothing below moves. Messages are for the link as a whole.
 
 ## Phone landscape
 

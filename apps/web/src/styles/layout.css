@@ -85,6 +85,31 @@
   height: var(--fab-size);
 }
 
+/* Messages stand on whatever is under the page: an anchor without height, which they rise from. */
+.messages {
+  position: relative;
+  flex-shrink: 0;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  z-index: 40;
+}
+.message-list {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: calc(480px + 2 * var(--page-x));
+  padding: 0 var(--page-x) 0.5rem;
+  pointer-events: none;
+}
+/* Clear of the button in the corner. */
+.app-frame:has(.fab) .message-list {
+  padding-bottom: calc(var(--fab-size) + 2 * var(--fab-gap));
+}
+
 /* The centred column. Parents (.app-top, .app-scroll, .nav-bar, .fab-anchor) centre it; it carries no margins. */
 .sonduit-shell {
   width: 100%;
@@ -174,6 +199,12 @@
   .has-rail .fab-anchor .sonduit-shell {
     max-width: none;
   }
+  .has-rail > .messages {
+    position: absolute;
+    bottom: env(safe-area-inset-bottom);
+    inset-inline-end: env(safe-area-inset-right);
+    width: 50%;
+  }
 }
 
 /*
@@ -196,6 +227,16 @@
     border-top: 0;
     border-inline-end: 1px solid var(--border);
     padding: 1rem 0.75rem;
+  }
+  .is-window > .messages {
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: 0;
+    width: 26rem;
+  }
+  /* The corner button is hidden here. */
+  .app-frame.is-window .message-list {
+    padding-bottom: 1rem;
   }
   .is-window .rail-only {
     display: flex;

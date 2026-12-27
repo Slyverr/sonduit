@@ -2,7 +2,7 @@
   import { t } from 'svelte-i18n';
   import { slide } from 'svelte/transition';
   import {
-    AlertCircle, Bluetooth, ChevronDown, ChevronRight, Info, Loader2, Mic, MicOff, Monitor, Plus, ShieldCheck, Volume2, VolumeX,
+    Bluetooth, ChevronDown, ChevronRight, Loader2, Mic, MicOff, Monitor, Plus, ShieldCheck, Volume2, VolumeX,
   } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
@@ -12,7 +12,6 @@
   import InfoPopover from '$lib/components/ui/InfoPopover.svelte';
   import LinkKind from '$lib/components/LinkKind.svelte';
   import MediaDock from '$lib/components/MediaDock.svelte';
-  import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { dur, easing, DURATION } from '$lib/motion.js';
   import { link } from '$lib/phone/link.svelte.js';
@@ -94,10 +93,6 @@
         <ChevronRight class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition shrink-0 pointer-events-none rtl:rotate-180" />
       </div>
 
-      {#if link.error}
-        <Notice tone="danger" icon={AlertCircle}>{link.error}</Notice>
-      {/if}
-
       <Button
         size="lg"
         variant={link.state === 'disconnected' ? 'default' : 'destructive'}
@@ -107,18 +102,6 @@
         {connected ? $t('common.disconnect') : connecting ? $t('common.cancel') : $t('common.connect')}
       </Button>
     </Card>
-
-    {#each link.linkNotices as notice (notice)}
-      <Notice tone="info" icon={Info}>{$t(notice)}</Notice>
-    {/each}
-
-    {#if link.asked}
-      <Notice tone="info" icon={Info}>{$t('live.askedHint')}</Notice>
-    {/if}
-
-    {#if link.status.dismissed && !link.asked}
-      <Notice tone="info" icon={Info}>{$t('live.dismissedHint')}</Notice>
-    {/if}
 
     <Card class="card-list live-channels">
       <ChannelCard

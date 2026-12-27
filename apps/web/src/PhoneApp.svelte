@@ -15,8 +15,10 @@
   import LiveView from './views/phone/LiveView.svelte';
   import DevicesView from './views/phone/DevicesView.svelte';
   import SettingsView from './views/SettingsView.svelte';
+  import ConnectDialog from './modals/ConnectDialog.svelte';
   import PairSheet from './modals/PairSheet.svelte';
   import { createBackStack } from '$lib/back.js';
+  import { messages } from '$lib/messages.svelte.js';
   import { link } from '$lib/phone/link.svelte.js';
   import { linkNotice, playerNotice, showsMedia } from '$lib/phone/view.js';
   import {
@@ -38,11 +40,12 @@
   ];
   let activeTab = $state('main');
 
-  const overlayOpen = $derived(ui.support || ui.pairSheet || ui.forget !== null);
+  const overlayOpen = $derived(ui.support || ui.pairSheet || ui.forget !== null || link.asked);
 
   // Back closes a sheet or dialog first, then returns to the first tab, then leaves the app.
   const back = createBackStack(history, () => {
-    if (ui.forget) ui.forget = null;
+    if (link.asked) link.asked = false;
+    else if (ui.forget) ui.forget = null;
     else if (ui.support || ui.pairSheet) ui.support = ui.pairSheet = false;
     else activeTab = 'main';
   });
@@ -75,6 +78,14 @@
     if (!link.prefs.quickConnect || !link.host || link.state !== 'disconnected') return hideQuickConnect();
     const text = $t('background.quick', { values: { host: link.host } });
     showQuickConnect($t('app.name'), text, $t('common.connect'));
+  });
+
+  $effect(() => {
+    const info = [...link.linkNotices, ...(link.status.dismissed ? ['live.dismissedHint'] : [])];
+    messages.say('link', [
+      ...(link.error ? [{ tone: 'danger', text: link.error }] : []),
+      ...info.map((key) => ({ tone: 'info', text: $t(key) })),
+    ]);
   });
 
   // One string, so Android is only told of a change: the status is read many times a second, and it
@@ -190,3 +201,4 @@
 </AppShell>
 
 <PairSheet />
+<ConnectDialog />

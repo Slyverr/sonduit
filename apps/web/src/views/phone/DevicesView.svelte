@@ -1,10 +1,9 @@
 <script>
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Monitor, Plus, Trash2 } from 'lucide-svelte';
+  import { Monitor, Plus, Trash2 } from 'lucide-svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
-  import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { link } from '$lib/phone/link.svelte.js';
   import { reveal } from '$lib/motion.js';
@@ -63,9 +62,6 @@
           {$t('devices.pairSheetTitle')}
         </Button>
       {/if}
-    {/if}
-    {#if link.error}
-      <Notice tone="danger" icon={AlertCircle}>{link.error}</Notice>
     {/if}
   </div>
 </div>
