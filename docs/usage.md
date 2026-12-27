@@ -74,6 +74,9 @@ The **Audio** screen has:
 
 These choices belong to the phone and are the same for every computer it is paired with.
 
+A connection goes on with the screen off, and after the app is closed. Its notification has the switches for the
+microphone and the speaker, and **End**.
+
 **Settings** has the theme, how much things move, the language, an update check and two switches: **Level
 meters**, which use some battery, and **Quick-connect notification**. While the app is closed or behind others and there is no
 link, that one keeps a Connect button in the notification shade, and the computer can still ask to connect: the

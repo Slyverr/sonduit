@@ -5,12 +5,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.os.Build
 import java.lang.ref.WeakReference
+import kotlin.system.exitProcess
 import org.json.JSONObject
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
@@ -18,6 +21,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 
 class MainActivity : TauriActivity() {
+  private var staying = false
+
   /** What the web screen cannot do itself (apps/web/src/lib/native.js). */
   inner class Bridge {
     @JavascriptInterface
@@ -129,12 +134,17 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    // The one that went on without a window: two would both answer the notification's buttons.
+    web?.get()?.takeIf { it !== webView }?.destroy()
     webView.addJavascriptInterface(Bridge(), "SonduitBridge")
     web = WeakReference(webView)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    // Under the id of the closed one, Tauri gives this activity its window instead of asking for another.
+    closedId?.let { intent.putExtra(ACTIVITY_ID, it) }
+    closedId = null
     receive(intent)
     if (savedInstanceState == null) receiveConnect(intent)
     super.onCreate(savedInstanceState)
@@ -161,8 +171,17 @@ class MainActivity : TauriActivity() {
     QuickConnect.appHidden(applicationContext)
   }
 
+  /**
+   * Tauri ends the app along with its window, unless Android is about to create that again. Closing the
+   * app during a link passes for that, so the web screen goes on without a window, behind the notification.
+   */
+  override fun isChangingConfigurations() = staying || super.isChangingConfigurations()
+
   override fun onDestroy() {
-    if (isFinishing) {
+    if (SonduitService.isRunning && !isChangingConfigurations) {
+      staying = true
+      closedId = id
+    } else if (isFinishing) {
       smart?.stop()
       headset?.stop()
       SonduitService.stop(this)
@@ -172,6 +191,15 @@ class MainActivity : TauriActivity() {
   }
 
   companion object {
+    /** Where Tauri's activity (WryActivity.kt) looks for its id. */
+    private const val ACTIVITY_ID = "__wryActivityId"
+    /** Time for the web screen to say what follows the end of a link, such as offering to connect again. */
+    private const val LEAVE_MS = 3000L
+
+    private val main = Handler(Looper.getMainLooper())
+
+    /** The activity that was closed during a link, while there is no other. */
+    private var closedId: Int? = null
     private var web: WeakReference<WebView>? = null
     private var smart: SmartAudio? = null
     private var headset: Headset? = null
@@ -181,6 +209,14 @@ class MainActivity : TauriActivity() {
 
     @Volatile
     private var connectAsked: String? = null
+
+    /** Ends the app once its link has ended, if it was closed before that. */
+    fun leaveIfClosed() {
+      if (closedId == null) return
+      main.postDelayed({
+        if (closedId != null && !SonduitService.isRunning) exitProcess(0)
+      }, LEAVE_MS)
+    }
 
     /** The notification's button: the web screen disconnects, as if tapped there. */
     fun disconnect() = dispatch("sonduit:disconnect")
@@ -198,7 +234,10 @@ class MainActivity : TauriActivity() {
     private fun dispatch(event: String, detail: String = "null") {
       val view = web?.get() ?: return
       val script = "window.dispatchEvent(new CustomEvent('$event', { detail: $detail }))"
-      view.post { view.evaluateJavascript(script, null) }
+      // Not the view's own queue, which waits for a window that a closed app does not have.
+      main.post {
+        if (web?.get() === view) view.evaluateJavascript(script, null)
+      }
     }
   }
 }

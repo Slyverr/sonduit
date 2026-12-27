@@ -22,7 +22,8 @@ import org.json.JSONObject
 
 /**
  * Keeps the app's process, microphone and network alive while a link is up, so audio goes on
- * with the screen off or another app in front. The audio itself runs in the app's native code.
+ * with the screen off, another app in front, or the app swiped away. The audio itself runs in the app's
+ * native code.
  */
 class SonduitService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
@@ -62,12 +63,6 @@ class SonduitService : Service() {
     clock.removeCallbacks(look)
     clock.postDelayed(look, LOOK_MS)
     return START_NOT_STICKY
-  }
-
-  // Swiping the app away ends the link, so nothing records unseen.
-  override fun onTaskRemoved(rootIntent: Intent?) {
-    QuickConnect.appClosed(applicationContext)
-    stopSelf()
   }
 
   override fun onDestroy() {
@@ -171,6 +166,9 @@ class SonduitService : Service() {
     private var running: SonduitService? = null
     private var pending: JSONObject? = null
 
+    /** A link is up. */
+    val isRunning get() = running != null
+
     /** Starts the service, or updates its notification. */
     fun show(context: Context, notice: JSONObject) {
       pending = notice
@@ -182,6 +180,7 @@ class SonduitService : Service() {
     fun stop(context: Context) {
       pending = null
       context.stopService(Intent(context, SonduitService::class.java))
+      MainActivity.leaveIfClosed()
     }
   }
 }
