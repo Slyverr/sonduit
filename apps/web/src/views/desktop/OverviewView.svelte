@@ -8,6 +8,7 @@
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import DeviceCard from './DeviceCard.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
+  import { reveal } from '$lib/motion.js';
   import * as shell from '$lib/shell.js';
 
   let { onOpenDevices, onPair } = $props();
@@ -71,7 +72,7 @@
           </Button>
           <!-- What to run by hand, to see why it would not start. -->
           {#if failed}
-            <div class="notice flex flex-col gap-1">
+            <div class="notice flex flex-col gap-1" transition:reveal>
               {$t('desktop.startService')}
               <code class="block font-mono font-semibold" dir="ltr">sonduit serve</code>
             </div>
@@ -97,7 +98,9 @@
 
     {#if ok}
       {#each connected as device (device.id)}
-        <DeviceCard {device} live />
+        <div in:reveal>
+          <DeviceCard {device} live />
+        </div>
       {:else}
         <Card class="card-list">
           <button onclick={onOpenDevices} class="row row-press">

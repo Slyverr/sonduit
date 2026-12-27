@@ -12,6 +12,7 @@
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
   import { tileOf } from '$lib/desktop/pictures.js';
+  import { reveal } from '$lib/motion.js';
   import { ui } from '$lib/ui.svelte.js';
   import { statusKey, statusTone } from '$lib/utils.js';
 
@@ -90,53 +91,55 @@
   </div>
 
   {#if open}
-  <div class="flex flex-col">
-    <ChannelCard
-      icon={Mic}
-      offIcon={MicOff}
-      tone="success"
-      title={$t('live.mic')}
-      from={device.name}
-      to={$t('devices.thisPc')}
-      enabled={device.allowMic}
-      onToggle={(on) => change({ allowMic: on })}
-      {connected}
-      pct={level * 100}
-      scale={device.allowMic ? level : 0}
-    />
-    {#if device.allowMic}
-      <div class="px-4 pb-4">
-        <GainSlider showLabel={false} label={$t('live.gain')} color="success" bind:value={() => device.micGain, (v) => change({ micGain: v })} />
+    <div class="card-list" transition:reveal>
+      <div class="flex flex-col">
+        <ChannelCard
+          icon={Mic}
+          offIcon={MicOff}
+          tone="success"
+          title={$t('live.mic')}
+          from={device.name}
+          to={$t('devices.thisPc')}
+          enabled={device.allowMic}
+          onToggle={(on) => change({ allowMic: on })}
+          {connected}
+          pct={level * 100}
+          scale={device.allowMic ? level : 0}
+        />
+        {#if device.allowMic}
+          <div class="px-4 pb-4" transition:reveal>
+            <GainSlider showLabel={false} label={$t('live.gain')} color="success" bind:value={() => device.micGain, (v) => change({ micGain: v })} />
+          </div>
+        {/if}
       </div>
-    {/if}
-  </div>
 
-  <div class="flex flex-col">
-    <ChannelCard
-      icon={Volume2}
-      offIcon={VolumeX}
-      tone="primary"
-      title={$t('live.speaker')}
-      from={$t('devices.thisPc')}
-      to={device.name}
-      enabled={device.allowSpeaker}
-      onToggle={(on) => change({ allowSpeaker: on })}
-      meter={false}
-    />
-    {#if device.allowSpeaker}
-      <div class="px-4 pb-4">
-        <GainSlider showLabel={false} label={$t('live.volume')} color="primary" bind:value={() => device.speakerGain, (v) => change({ speakerGain: v })} />
+      <div class="flex flex-col">
+        <ChannelCard
+          icon={Volume2}
+          offIcon={VolumeX}
+          tone="primary"
+          title={$t('live.speaker')}
+          from={$t('devices.thisPc')}
+          to={device.name}
+          enabled={device.allowSpeaker}
+          onToggle={(on) => change({ allowSpeaker: on })}
+          meter={false}
+        />
+        {#if device.allowSpeaker}
+          <div class="px-4 pb-4" transition:reveal>
+            <GainSlider showLabel={false} label={$t('live.volume')} color="primary" bind:value={() => device.speakerGain, (v) => change({ speakerGain: v })} />
+          </div>
+        {/if}
       </div>
-    {/if}
-  </div>
 
-  {#if !live}
-    <SettingRow title={$t('devices.allowMedia')} desc={$t('devices.allowMediaDesc')} toggle>
-      <Switch checked={device.allowMedia} onCheckedChange={(on) => change({ allowMedia: on })} />
-    </SettingRow>
-    <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
-      <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
-    </SettingRow>
-  {/if}
+      {#if !live}
+        <SettingRow title={$t('devices.allowMedia')} desc={$t('devices.allowMediaDesc')} toggle>
+          <Switch checked={device.allowMedia} onCheckedChange={(on) => change({ allowMedia: on })} />
+        </SettingRow>
+        <SettingRow title={$t('devices.showPlaying')} desc={$t('devices.showPlayingDesc')} toggle>
+          <Switch checked={device.showNowPlaying} onCheckedChange={(on) => change({ showNowPlaying: on })} />
+        </SettingRow>
+      {/if}
+    </div>
   {/if}
 </Card>

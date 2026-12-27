@@ -6,6 +6,7 @@
   import Card from '$lib/components/ui/Card.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import { linkTone } from '$lib/linktone.js';
+  import { reveal } from '$lib/motion.js';
 
   let { link } = $props();
   let open = $state(false);
@@ -44,7 +45,7 @@
   </button>
 
   {#if open}
-    <div class="flex flex-col gap-4 p-4 border-t border-border">
+    <div class="flex flex-col gap-4 p-4 border-t border-border" transition:reveal>
       <div class="grid grid-cols-2 gap-4">
         {#each stats as stat (stat.id)}
           <div class="text-stack">
