@@ -10,6 +10,7 @@
   import Button from '$lib/components/ui/Button.svelte';
   import { findUpdate } from '$lib/update.js';
   import { LOCALES, setLanguage } from '$lib/i18n/index.js';
+  import { motion, setMotion } from '$lib/motion-choice.svelte.js';
   import { theme, setTheme } from '$lib/theme.svelte.js';
   import { APP_VERSION } from '$lib/config.js';
   import logo from '../assets/sonduit-logo.svg';
@@ -54,6 +55,11 @@
     { id: 'dark', label: $t('settings.dark'), icon: Moon },
     { id: 'light', label: $t('settings.light'), icon: Sun },
   ]);
+  const motions = $derived([
+    { id: 'auto', label: $t('settings.auto') },
+    { id: 'full', label: $t('settings.motionFull') },
+    { id: 'reduced', label: $t('settings.motionReduced') },
+  ]);
 </script>
 
 <div class="stack">
@@ -61,6 +67,11 @@
     <div class="flex flex-col gap-2">
       <span class="t-label">{$t('settings.appearance')}</span>
       <SegmentedControl options={themes} value={theme.choice} onchange={setTheme} />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span class="t-label">{$t('settings.motion')}</span>
+      <SegmentedControl options={motions} value={motion.choice} onchange={setMotion} />
     </div>
 
     <div class="flex flex-col gap-2">
