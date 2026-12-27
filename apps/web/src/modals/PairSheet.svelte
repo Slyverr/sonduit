@@ -42,22 +42,24 @@
 </script>
 
 <Sheet bind:open={ui.pairSheet} title={$t('devices.pairSheetTitle')}>
-  <div class="t-sub leading-relaxed">{$t('devices.pairSheetHint')}</div>
   {#if key}
     <!-- The details came from a code or a link: pairing takes a knowing tap. -->
     <Notice tone="info" icon={Info}>{$t('devices.linkConfirmBody')}</Notice>
+  {:else}
+    <div class="t-sub">{$t('devices.pairSheetHint')}</div>
   {/if}
 
   <form class="flex flex-col gap-4" onsubmit={submit}>
-    <div class="flex flex-col gap-2">
-      <label for="address-input" class="t-label">{$t('devices.ipLabel')}</label>
-      <input id="address-input" bind:value={address} type="text" inputmode="url" autocapitalize="off" required placeholder="192.168.1.10" class="field" dir="ltr" />
-      <div class="t-caption">{$t('devices.ipHelpDesc')}</div>
-    </div>
+    <div class="field-row">
+      <div class="flex flex-1 flex-col gap-2">
+        <label for="address-input" class="t-label">{$t('devices.ipLabel')}</label>
+        <input id="address-input" bind:value={address} type="text" inputmode="url" autocapitalize="off" required placeholder="192.168.1.10" class="field" dir="ltr" />
+      </div>
 
-    <div class="flex flex-col gap-2">
-      <label for="name-input" class="t-label">{$t('devices.nameLabel')}</label>
-      <input id="name-input" bind:value={name} type="text" maxlength="40" required class="field" />
+      <div class="flex flex-1 flex-col gap-2">
+        <label for="name-input" class="t-label">{$t('devices.nameLabel')}</label>
+        <input id="name-input" bind:value={name} type="text" maxlength="40" required class="field" />
+      </div>
     </div>
 
     <div class="flex flex-col gap-2">
