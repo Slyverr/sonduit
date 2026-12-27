@@ -3,8 +3,12 @@
 //! What a jitter buffer has to hold is how far it is drained below its average before the next
 //! packet comes. That is known exactly from the arrivals, unlike from their mean jitter, which says
 //! too much of a steady rhythm and too little of a rare delay.
+//!
+//! An output that takes its audio unevenly drains the buffer the same way, by reading early.
 
 use std::time::{Duration, Instant};
+
+use crate::{Profile, SAMPLE_RATE};
 
 /// Seconds remembered.
 const SECONDS: usize = 60;
@@ -56,6 +60,18 @@ impl Lateness {
 
   /// Takes in a packet holding `audio_us` of sound. `true` when a second has ended.
   pub fn on_packet(&mut self, now: Instant, audio_us: f64) -> bool {
+    // The queue is lowest just before the packet, half a packet under where it is on average.
+    self.on_audio(now, audio_us, 1.0, audio_us / 2.0)
+  }
+
+  /// Takes in a read of `audio_us` of sound by the output: here late means that it came early.
+  /// `true` when a second has ended.
+  pub fn on_read(&mut self, now: Instant, audio_us: f64) -> bool {
+    self.on_audio(now, audio_us, -1.0, 0.0)
+  }
+
+  /// `direction` is positive when time without audio drains the queue, negative when audio does.
+  fn on_audio(&mut self, now: Instant, audio_us: f64, direction: f64, below_us: f64) -> bool {
     let ended = now.duration_since(self.second) >= SECOND;
     if ended {
       self.second = now;
@@ -75,11 +91,11 @@ impl Lateness {
       return ended;
     };
 
-    let behind_us = now.duration_since(started).as_micros() as f64 - self.received_us;
+    let elapsed_us = now.duration_since(started).as_micros() as f64;
+    let behind_us = (elapsed_us - self.received_us) * direction;
     self.received_us += audio_us;
 
-    // The queue is lowest just before the packet, half a packet under where it is on average.
-    let late_us = behind_us - self.average_us + audio_us / 2.0;
+    let late_us = behind_us - self.average_us + below_us;
 
     if late_us < BEHIND_US {
       self.behind_since = None;
@@ -98,6 +114,13 @@ impl Lateness {
   /// Forgets everything: the packets come another way now.
   pub fn forget(&mut self, now: Instant) {
     *self = Self::new(now);
+  }
+
+  /// The samples that cover what `profile` asks for.
+  pub(crate) fn covering(&self, profile: Profile) -> usize {
+    let us = self.covering_us(profile.spared());
+
+    (f64::from(us) * SAMPLE_RATE / 1_000_000.0) as usize
   }
 
   /// The delay that covers the last minute but for its `spared` worst seconds. With less than a

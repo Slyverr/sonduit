@@ -4,15 +4,18 @@
 //!
 //! - [`Lateness`]: how late packets have come over the last minute.
 //! - [`AutoTuner`]: the speaker's buffer, from that and from how often it ran dry.
+//! - [`ReadTuner`]: what the output needs on top, when it takes its audio unevenly.
 //! - [`Profile`]: the user's choice between little delay and steady sound.
 
 mod lateness;
 mod profile;
+mod reads;
 
 use std::time::{Duration, Instant};
 
 pub use self::lateness::Lateness;
 pub use self::profile::Profile;
+pub use self::reads::ReadTuner;
 
 const SAMPLE_RATE: f64 = 48_000.0;
 
@@ -75,20 +78,14 @@ impl AutoTuner {
     let audio_us = samples as f64 * 1_000_000.0 / SAMPLE_RATE;
     let second_ended = self.lateness.on_packet(now, audio_us);
 
-    let usual = self.covering(Profile::Auto) + MARGIN;
-    let worst = self.covering(Profile::Stable) + STALL_MARGIN;
+    let usual = self.lateness.covering(Profile::Auto) + MARGIN;
+    let worst = self.lateness.covering(Profile::Stable) + STALL_MARGIN;
     self.usual = eased(self.usual, usual, second_ended);
     self.worst = eased(self.worst, worst, second_ended);
 
     self.watch_underruns(now, underruns_total);
 
     self.target()
-  }
-
-  fn covering(&self, profile: Profile) -> usize {
-    let us = self.lateness.covering_us(profile.spared());
-
-    (f64::from(us) * SAMPLE_RATE / 1_000_000.0) as usize
   }
 
   fn watch_underruns(&mut self, now: Instant, total: u32) {
