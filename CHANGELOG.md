@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Switching Bluetooth headphones on or off no longer makes the phone reconnect to the computer.
 - After five minutes out of sight or with the screen off, the phone's notification no longer keeps showing an old track,
   and its buttons no longer do the opposite of what they say.
+- The play button in the phone's notification changes as soon as it is pressed, instead of up to a second or more later.
 - Bluetooth headphones on the phone no longer make the computer's sound break up every few seconds: the buffer now also
   follows how unevenly the headphones take their audio.
 

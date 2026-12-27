@@ -15,6 +15,7 @@ import * as shell from '../shell.js';
 import { coverCache } from './covers.js';
 import { pictureKeeper } from './pictures.js';
 import { loadPrefs, savePrefs } from './prefs.js';
+import { createPressed } from './pressed.js';
 import { connectionState, selectedName } from './view.js';
 
 const IDLE = {
@@ -45,6 +46,8 @@ const NO_ANSWER_MS = 8000;
 /** Between looks at the link: fast enough for moving bars, or for what else changes. */
 const METERING_MS = 80;
 const WATCHING_MS = 400;
+/** After a press on the player, also out of sight, where the notification shows what came of it. */
+const ANSWERING_MS = 200;
 
 class PhoneLink {
   /** The paired computers and the selected one's id, undefined until known. */
@@ -113,6 +116,7 @@ class PhoneLink {
   ]);
   #flashTimer;
   #watching;
+  #pressed = createPressed();
 
   /** Returns the function that stops watching the link. */
   start() {
@@ -124,8 +128,10 @@ class PhoneLink {
     this.#watching = poll(
       () => this.#refresh(),
       () => {
-        if (!this.status.running || document.visibilityState !== 'visible') return 1000;
-        return this.prefs.meters ? METERING_MS : WATCHING_MS;
+        const visible = this.status.running && document.visibilityState === 'visible';
+        if (visible && this.prefs.meters) return METERING_MS;
+        if (this.#pressed.waiting()) return ANSWERING_MS;
+        return visible ? WATCHING_MS : 1000;
       }
     );
     // While the app is on screen and idle, the computer is told it could ask for a connection.
@@ -242,7 +248,9 @@ class PhoneLink {
   }
 
   async pressMedia(action) {
+    this.status.media = this.#pressed.press(this.status.media, action);
     await this.#run(() => shell.media(action));
+    this.look();
   }
 
   /** Selects another computer, which ends any link. */
@@ -296,7 +304,7 @@ class PhoneLink {
     await this.#run(async () => {
       const status = await shell.status();
       const before = this.#holds();
-      this.status = { ...status, media: withCover(status.media) };
+      this.status = { ...status, media: this.#pressed.applyTo(withCover(status.media)) };
       if (status.picture) this.#pictures.told(status.picture);
       this.micAllowed = microphoneAllowed();
       if (before !== this.#holds()) this.apply();
