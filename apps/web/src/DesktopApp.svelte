@@ -9,6 +9,7 @@
   import Fab from '$lib/components/ui/Fab.svelte';
   import OverviewView from './views/desktop/OverviewView.svelte';
   import DevicesView from './views/desktop/DevicesView.svelte';
+  import PictureDialog from './modals/PictureDialog.svelte';
   import RenameDialog from './modals/RenameDialog.svelte';
   import SettingsView from './views/SettingsView.svelte';
   import { host } from '$lib/desktop/host.svelte.js';
@@ -69,3 +70,4 @@
   {/snippet}
 </AppShell>
 <RenameDialog />
+<PictureDialog />

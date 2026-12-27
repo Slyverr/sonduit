@@ -180,6 +180,38 @@ async fn a_paired_phone_can_be_renamed() {
 }
 
 #[tokio::test]
+async fn a_paired_phone_can_be_given_a_picture_but_nothing_else() {
+  let (client, _disconnect, at) = host().await;
+  let started: PairingStarted = client.post("/api/pair/start", &()).await.unwrap();
+  pair(at, &started.pin, None).await.unwrap();
+  let list: Devices = client.get("/api/devices").await.unwrap();
+  assert_eq!(list.devices[0].picture, "");
+  let path = format!("/api/devices/{}", list.devices[0].id);
+
+  let photo = "data:image/webp;base64,UklGRg+/AA==";
+  let huge = format!("data:image/png;base64,{}", "A".repeat(100_000));
+  for (asked, shown) in [
+    ("icon:car", "icon:car"),
+    (photo, photo),
+    ("https://img.example/1.png", photo),
+    ("data:image/svg+xml;base64,PHN2Zz4=", photo),
+    ("data:image/png;base64,\"><b>", photo),
+    ("icon:", photo),
+    (huge.as_str(), photo),
+    ("", ""),
+  ] {
+    let changes = DeviceChanges {
+      picture: Some(asked.to_string()),
+      ..DeviceChanges::default()
+    };
+    client.patch(&path, &changes).await.unwrap();
+
+    let list: Devices = client.get("/api/devices").await.unwrap();
+    assert_eq!(list.devices[0].picture, shown);
+  }
+}
+
+#[tokio::test]
 async fn listening_in_shows_neither_the_pin_nor_the_phone() {
   let (client, _disconnect, host) = host().await;
   let (at, heard) = in_the_middle(host, |message| message).await;

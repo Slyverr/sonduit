@@ -19,6 +19,7 @@ pub(super) async fn list(_: ThisComputer, State(context): State<Arc<Context>>) -
       Device {
         id: p.id.clone(),
         name: p.name.clone(),
+        picture: p.picture.clone(),
         status: if connected.is_some() {
           DeviceStatus::Connected
         } else if context.stats.online(&p.id) {
@@ -51,6 +52,9 @@ pub(super) async fn change(
   let found = context.store_mut().change(&id, |device| {
     if let Some(name) = changes.name {
       device.name = name;
+    }
+    if let Some(picture) = changes.picture {
+      device.picture = picture;
     }
     device.allow_mic = changes.allow_mic.unwrap_or(device.allow_mic);
     device.allow_speaker = changes.allow_speaker.unwrap_or(device.allow_speaker);
