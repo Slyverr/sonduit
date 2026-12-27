@@ -180,6 +180,9 @@ class MainActivity : TauriActivity() {
     /** A notification's player button. */
     fun media(action: String) = dispatch("sonduit:media", "'$action'")
 
+    /** Has the web screen look at the link, which its own timers no longer do after long out of sight. */
+    fun look() = dispatch("sonduit:look")
+
     /** Raises `event` on the web screen; `detail` is JavaScript. */
     private fun dispatch(event: String, detail: String = "null") {
       val view = web?.get() ?: return

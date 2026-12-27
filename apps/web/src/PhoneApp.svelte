@@ -127,6 +127,7 @@
   onpopstate={back.popped}
   onsonduit:disconnect={() => link.disconnect()}
   onsonduit:toggle={(event) => link.toggle(event.detail)}
+  onsonduit:look={() => link.look()}
   onsonduit:media={(event) => link.pressMedia(event.detail)}
   onsonduit:pairlink={openPairLink}
   onsonduit:quickconnect={quickConnect}
