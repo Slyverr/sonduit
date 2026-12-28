@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-28
+
 ### Added
 
 - Backgrounds, in **Settings** on the phone and the computer: three drawn ones, or a photo of your own, which stays on
@@ -19,7 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Closing the phone app during a connection no longer ends it: the sound goes on behind the notification, which has the
   button to end it.
-- The ring that shows how far the track is sits right on the play button and glows while it plays.
+- The ring that shows how far the track is sits right on the play button and glows while it plays (subtle on plain,
+  stronger with a background, clipped inside the media card).
+- Selecting the saved photo background again shows an edit icon so it is clear that tapping it replaces the photo.
 
 ### Fixed
 
@@ -269,7 +273,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Slyverr/sonduit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Slyverr/sonduit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Slyverr/sonduit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Slyverr/sonduit/compare/v0.8.0...v0.9.0
