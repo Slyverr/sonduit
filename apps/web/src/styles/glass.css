@@ -62,3 +62,9 @@
 [data-glass] :is(.card, .dock-card) {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
 }
+[data-glass] .rim[data-lit="true"] {
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--primary) 48%, transparent);
+}
+[data-glass] .rim[data-lit="true"] .rim-done {
+  filter: drop-shadow(0 0 2px var(--primary));
+}

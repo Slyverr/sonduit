@@ -151,7 +151,7 @@ built from tokens with `@apply`. Variants are **data attributes** (`data-tone`, 
 | Segmented | `SegmentedControl` / `.seg` | Equal-width items, 32px high, inset 4px |
 | Chip | `.chip` | 40px (`lg`); on = tinted primary |
 | Pill | `.pill` | 24px, header status / Support |
-| Progress ring | `ProgressRing` / `.rim` | 3px rim touching a round 40px button: a light mix of `primary` on faint `primary`, with a still glow while playing |
+| Progress ring | `ProgressRing` / `.rim` | 3px rim touching a round 40px button: a light mix of `primary` on faint `primary`, with a still glow while playing (subtle on plain, stronger on glass, clipped inside `.dock-card`) |
 | Notice | `Notice` / `.notice` | Tones `info | warning | danger`; inside a page or form, about what is beside it |
 | Message | `messages.say()` / `.message` | Same tones; the app speaking, over the end of any page, with a close button |
 | Button | `Button` | 40px (`sm` 32px, `lg` 48px, `icon` 32px); `.btn-cta` 44px for a dialog's links; one primary per card at most |
