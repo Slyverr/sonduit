@@ -1,7 +1,7 @@
 <script>
   // The choices of what lies behind the app, each a small sight of itself.
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Ban, Image } from 'lucide-svelte';
+  import { AlertCircle, Ban, Image, Pencil } from 'lucide-svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import { SCENES, backdrop, setBackdrop, setPhoto } from '$lib/backdrop.svelte.js';
   import { shrinkBackdrop } from '$lib/picture.js';
@@ -65,6 +65,11 @@
 {#snippet photo()}
   {#if backdrop.photo}
     <img src={backdrop.photo.image} alt="" class="w-full h-full object-cover" />
+    {#if backdrop.choice === 'photo'}
+      <span class="swatch-edit" aria-hidden="true">
+        <Pencil class="w-3.5 h-3.5" />
+      </span>
+    {/if}
   {:else}
     <Image class="w-4 h-4" />
   {/if}

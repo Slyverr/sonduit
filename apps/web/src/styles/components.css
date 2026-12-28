@@ -113,9 +113,13 @@
 
   /* ── Swatch (backgrounds) ─────────────────────────────────── */
   .swatch {
-    @apply h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border border-border text-muted-foreground;
+    @apply relative h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border border-border text-muted-foreground;
   }
   .swatch[data-on="true"] { @apply outline-2 outline-offset-2 outline-primary text-primary; }
+  .swatch-edit {
+    @apply absolute inset-0 flex items-center justify-center text-white;
+    background: color-mix(in srgb, #000 38%, transparent);
+  }
 
   /* ── Inputs ───────────────────────────────────────────────── */
   .field {
