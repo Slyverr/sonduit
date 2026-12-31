@@ -70,6 +70,10 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        with:
+          name: slyverr
+          skipPush: true
       # What was compiled is kept, also by a failed run, so the next one only builds what changed.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -86,7 +90,17 @@ jobs:
         # Slow, and rarely broken by code alone: a pull request builds it only when it touches what
         # packaging reads. A push to main always does.
         if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
-        run: nix flake check && nix build --no-link
+        run: nix flake check && nix build
+      - name: Push to Cachix
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -z "$CACHIX_AUTH_TOKEN" ]; then
+            echo "::warning::CACHIX_AUTH_TOKEN is not set; skipping push to Cachix (docs/nix.md)."
+            exit 0
+          fi
+          cachix push slyverr result
 
   # Windows, built on Linux and tested in Wine.
   windows:
@@ -168,6 +182,10 @@ jobs:
       - uses: cachix/install-nix-action@v32
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        with:
+          name: slyverr
+          skipPush: true
       # What was compiled is kept, also by a failed run, so the next one only builds what changed.
       - uses: Swatinem/rust-cache@v2
         with:
@@ -181,4 +199,14 @@ jobs:
         run: nix develop .#desktop -c sh -ec '(cd apps/web && bun install --frozen-lockfile && bun run build); cd apps/shell; cargo clippy --all-targets -- -D warnings; cargo test'
       - name: Package
         if: github.event_name != 'pull_request' || needs.changes.outputs.packaging != 'false'
-        run: nix build --no-link .#desktop
+        run: nix build .#desktop
+      - name: Push to Cachix
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -z "$CACHIX_AUTH_TOKEN" ]; then
+            echo "::warning::CACHIX_AUTH_TOKEN is not set; skipping push to Cachix (docs/nix.md)."
+            exit 0
+          fi
+          cachix push slyverr result
