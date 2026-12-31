@@ -13,6 +13,35 @@ nix profile add github:Slyverr/sonduit#desktop     # the desktop app, which incl
 Older Nix calls `add` `install`. A bare address follows the `main` branch; add a release to stay on
 it, for example `github:Slyverr/sonduit/v0.12.0`.
 
+## Binary cache (Cachix)
+
+Prebuilt `x86_64-linux` packages (`default` and `desktop`) are published to the `slyverr`
+[Cachix](https://www.cachix.org/) cache so you do not have to compile from source. `aarch64-linux`
+is not built in CI yet and still builds locally.
+
+The flake declares the cache in `nixConfig`, so Nix asks whether to trust it (or pass
+`--accept-flake-config` to accept it for one command). To enable it permanently:
+
+With Cachix installed:
+
+```sh
+cachix use slyverr
+```
+
+Or in your NixOS configuration:
+
+```nix
+nix.settings = {
+  extra-substituters = [ "https://slyverr.cachix.org" ];
+  extra-trusted-public-keys = [
+    "slyverr.cachix.org-1:tFIbzs6mljdFs+QMN42bKBnn2x+1sBH7Gh9+voJGRyc="
+  ];
+};
+```
+
+For maintainers: CI pushes to `slyverr` on pushes to `main` and `release/*` branches when the
+`CACHIX_AUTH_TOKEN` secret is set in GitHub Actions.
+
 ## Run it as a service
 
 ```nix
