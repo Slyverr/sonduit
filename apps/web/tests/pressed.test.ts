@@ -8,7 +8,7 @@ const media = (playing: boolean, player = 'Player'): MediaState => ({
   canControl: true,
   micBlocked: false,
   speakerBlocked: false,
-  track: { title: '', artist: '', art: '', player, playing },
+  track: { title: '', artist: '', art: '', player, playing, position: 0, length: 0 },
 });
 
 test('a press shows at once and stands until the computer has had time to answer', () => {

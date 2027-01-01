@@ -13,6 +13,7 @@ const MAX_TEXT: usize = 100;
 const MAX_ART: usize = 500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum MediaAction {
   PlayPause,
@@ -23,6 +24,7 @@ pub enum MediaAction {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct NowPlaying {
   /// Playing rather than paused.
   pub playing: bool,
@@ -65,6 +67,7 @@ impl NowPlaying {
 
 /// What one phone is told. Without permission to see it, `track` is left out entirely.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MediaState {
   pub can_control: bool,

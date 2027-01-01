@@ -6,5 +6,5 @@
   "semi": true,
   "trailingComma": "es5",
   "svelte": true,
-  "ignorePatterns": ["dist", "bun.lock"]
+  "ignorePatterns": ["dist", "bun.lock", "src/lib/generated"]
 }

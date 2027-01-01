@@ -138,7 +138,7 @@ describe('linkNotice', () => {
 });
 
 describe('playerNotice', () => {
-  const track = { playing: true, title: 'Song', artist: 'Artist', player: 'Player', art: '' };
+  const track = { playing: true, title: 'Song', artist: 'Artist', player: 'Player', art: '', position: 0, length: 0 };
   const media: MediaState = { canSee: true, canControl: true, micBlocked: false, speakerBlocked: false, track };
 
   test('shows what plays', () => {

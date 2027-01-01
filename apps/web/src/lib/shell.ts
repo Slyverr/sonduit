@@ -1,10 +1,15 @@
 // The Rust commands of the app (apps/shell/src/).
 import { invoke } from './tauri.ts';
+import type { MediaAction } from './generated/MediaAction.ts';
+import type { MediaState } from './generated/MediaState.ts';
+import type { NowPlaying } from './generated/NowPlaying.ts';
 
+export type { MediaAction, MediaState, NowPlaying as Track };
 export type AudioProfile = 'auto' | 'low' | 'stable';
-export type MediaAction = 'playpause' | 'pause' | 'next' | 'previous';
 export type ThemeChoice = 'auto' | 'dark' | 'light';
 
+// Android-only shell DTOs (apps/shell/src/phone/ is gated behind cfg(target_os = "android"),
+// so ts-rs export tests cannot execute on Linux).
 export interface Computer {
   id: string;
   name: string;
@@ -13,24 +18,6 @@ export interface Computer {
 export interface Computers {
   all: Computer[];
   selected: string | null;
-}
-
-export interface Track {
-  title: string;
-  artist: string;
-  player: string;
-  art: string;
-  playing: boolean;
-  position?: number;
-  length?: number;
-}
-
-export interface MediaState {
-  canSee: boolean;
-  canControl: boolean;
-  micBlocked: boolean;
-  speakerBlocked: boolean;
-  track: Track | null;
 }
 
 export interface DelayLeg {
@@ -42,13 +29,13 @@ export interface LinkStats {
   lossPct: number;
   rttMs: number;
   jitterMs: number;
-  underruns?: number;
-  bufferMs?: number;
-  targetMs?: number;
-  speakerMs?: number;
-  micMs?: number;
-  speakerLegs?: DelayLeg[];
-  micLegs?: DelayLeg[];
+  underruns: number;
+  bufferMs: number;
+  targetMs: number;
+  speakerMs: number;
+  micMs: number;
+  speakerLegs: DelayLeg[];
+  micLegs: DelayLeg[];
 }
 
 export interface PictureRef {

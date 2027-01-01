@@ -1,47 +1,21 @@
 // The host's HTTP API (apps/host/src/server/api.rs), for this computer only.
 import * as shell from '../shell.ts';
+import type { Device } from '../generated/Device.ts';
+import type { DeviceChanges } from '../generated/DeviceChanges.ts';
+import type { Devices } from '../generated/Devices.ts';
+import type { Health } from '../generated/Health.ts';
+import type { PairingStarted } from '../generated/PairingStarted.ts';
+import type { PairingStatus } from '../generated/PairingStatus.ts';
 
-export interface HostSetup {
-  noCable?: boolean;
-  cableIsOutput?: boolean;
-}
-
-export interface HostHealth {
-  version: string;
-  name: string;
-  port?: number;
-  addresses?: string[];
-  setup?: HostSetup;
-  [key: string]: unknown;
-}
-
-export interface PairedDevice {
-  id: string;
-  name: string;
-  status: string;
-  micLevel: number;
-  overUsb?: boolean | null;
-  allowMic: boolean;
-  allowSpeaker: boolean;
-  allowMedia: boolean;
-  showNowPlaying: boolean;
-  micGain: number;
-  speakerGain: number;
-  picture?: string;
-  [key: string]: unknown;
-}
-
-export interface PairingStart {
-  pin: string;
-  addresses: string[];
-  publicKey: string;
-  expiresIn: number;
-}
-
-export interface PairingStatus {
-  open: boolean;
-  paired?: string | null;
-}
+export type {
+  Device as PairedDevice,
+  DeviceChanges,
+  Health as HostHealth,
+  PairingStarted as PairingStart,
+  PairingStatus,
+};
+export type { DeviceStatus } from '../generated/DeviceStatus.ts';
+export type { Setup as HostSetup } from '../generated/Setup.ts';
 
 // Asked once: it only changes with the app's environment.
 let hostUrl: Promise<string> | undefined;
@@ -63,13 +37,12 @@ async function request<T = unknown>(path: string, method = 'GET', body?: unknown
 
 const device = (id: string) => `/api/devices/${encodeURIComponent(id)}`;
 
-export const health = () => request<HostHealth>('/api/health');
-export const devices = async () => (await request<{ devices: PairedDevice[] }>('/api/devices')).devices;
-export const changeDevice = (id: string, changes: Record<string, unknown>) =>
-  request<void>(device(id), 'PATCH', changes);
+export const health = () => request<Health>('/api/health');
+export const devices = async () => (await request<Devices>('/api/devices')).devices;
+export const changeDevice = (id: string, changes: DeviceChanges) => request<void>(device(id), 'PATCH', changes);
 export const connectDevice = (id: string) => request<void>(`${device(id)}/connect`, 'POST');
 export const disconnectDevice = (id: string) => request<void>(`${device(id)}/disconnect`, 'POST');
 export const forgetDevice = (id: string) => request<void>(device(id), 'DELETE');
-export const startPairing = () => request<PairingStart>('/api/pair/start', 'POST');
+export const startPairing = () => request<PairingStarted>('/api/pair/start', 'POST');
 export const pairingStatus = () => request<PairingStatus>('/api/pair/status');
 export const stopPairing = () => request<void>('/api/pair/stop', 'POST');
