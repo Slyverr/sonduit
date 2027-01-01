@@ -1,8 +1,8 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
   import Button from '$lib/components/ui/Button.svelte';
   import Dialog from '$lib/components/ui/Dialog.svelte';
-  import { ui } from '$lib/ui.svelte.js';
+  import { ui } from '$lib/ui.svelte.ts';
 
   let name = $state('');
 
@@ -10,9 +10,9 @@
     if (ui.rename) name = ui.rename.name;
   });
 
-  function save(event) {
+  function save(event: SubmitEvent) {
     event.preventDefault();
-    ui.rename.run(name.trim());
+    ui.rename?.run(name.trim());
     ui.rename = null;
   }
 </script>

@@ -1,28 +1,29 @@
-<script>
+<script lang="ts">
   // Measured link quality and where the delay of each direction goes. Reference data, not a
   // setting: closed by default, after the settings it informs.
   import { t } from 'svelte-i18n';
-  import { ChevronDown } from 'lucide-svelte';
+  import { ChevronDown } from '@lucide/svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
-  import { linkTone } from '$lib/linktone.js';
-  import { reveal } from '$lib/motion.js';
+  import { linkTone } from '$lib/linktone.ts';
+  import { reveal } from '$lib/motion.ts';
+  import type { LinkStats } from '$lib/shell.ts';
 
-  let { link } = $props();
+  let { link }: { link: LinkStats } = $props();
   let open = $state(false);
 
-  const ms = (v) => $t('diag.ms', { values: { v } });
+  const ms = (v: number | undefined) => $t('diag.ms', { values: { v: v ?? 0 } });
   const stats = $derived([
     { id: 'rtt', label: $t('diag.rtt'), value: ms(link.rttMs) },
     { id: 'jitter', label: $t('diag.jitter'), value: ms(link.jitterMs) },
     { id: 'loss', label: $t('diag.loss'), value: $t('diag.pct', { values: { v: link.lossPct } }) },
-    { id: 'underruns', label: $t('diag.underruns'), value: String(link.underruns) },
+    { id: 'underruns', label: $t('diag.underruns'), value: String(link.underruns ?? 0) },
   ]);
   const paths = $derived([
-    { id: 'speaker', label: $t('diag.speaker'), total: link.speakerMs, legs: link.speakerLegs },
-    { id: 'mic', label: $t('diag.mic'), total: link.micMs, legs: link.micLegs },
+    { id: 'speaker', label: $t('diag.speaker'), total: link.speakerMs ?? 0, legs: link.speakerLegs ?? [] },
+    { id: 'mic', label: $t('diag.mic'), total: link.micMs ?? 0, legs: link.micLegs ?? [] },
   ]);
-  const legName = $derived({
+  const legName = $derived<Record<string, string>>({
     capture: $t('diag.capture'),
     network: $t('diag.network'),
     buffer: $t('diag.buffer'),

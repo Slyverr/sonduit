@@ -1,14 +1,14 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Monitor, Plus, Trash2 } from 'lucide-svelte';
+  import { Monitor, Plus, Trash2 } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
-  import { link } from '$lib/phone/link.svelte.js';
-  import { reveal } from '$lib/motion.js';
-  import { ui } from '$lib/ui.svelte.js';
-  import { statusKey, statusTone } from '$lib/utils.js';
+  import { link } from '$lib/phone/link.svelte.ts';
+  import { reveal } from '$lib/motion.ts';
+  import { ui } from '$lib/ui.svelte.ts';
+  import { statusKey, statusTone } from '$lib/utils.ts';
 </script>
 
 <div class="stack has-fab">
@@ -21,7 +21,7 @@
       </Card>
     {:else}
       {#each link.computers?.all ?? [] as computer (computer.id)}
-        {@const state = computer.id === link.computers.selected ? link.state : 'disconnected'}
+        {@const state = computer.id === link.computers?.selected ? link.state : 'disconnected'}
         <div transition:reveal>
           <Card>
             <div class="row">
@@ -39,7 +39,9 @@
                 {#if state === 'disconnected'}
                   <Button size="sm" onclick={() => link.connectTo(computer.id)}>{$t('common.connect')}</Button>
                 {:else}
-                  <Button variant="destructive" size="sm" onclick={() => link.disconnect()}>{$t('common.disconnect')}</Button>
+                  <Button variant="destructive" size="sm" onclick={() => link.disconnect()}>
+                    {$t('common.disconnect')}
+                  </Button>
                 {/if}
                 <Button
                   variant="ghost"

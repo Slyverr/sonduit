@@ -1,13 +1,13 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Plus } from 'lucide-svelte';
+  import { Plus } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import PairingCard from './PairingCard.svelte';
   import DeviceCard from './DeviceCard.svelte';
-  import { host } from '$lib/desktop/host.svelte.js';
-  import { pairing } from '$lib/desktop/pairing.svelte.js';
-  import { reveal } from '$lib/motion.js';
+  import { host } from '$lib/desktop/host.svelte.ts';
+  import { pairing } from '$lib/desktop/pairing.svelte.ts';
+  import { reveal } from '$lib/motion.ts';
 </script>
 
 <!-- One column at any width: a device's controls need the room. -->

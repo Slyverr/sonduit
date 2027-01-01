@@ -1,17 +1,17 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { AlertCircle, ChevronRight, Info, Monitor, Play, Plus, ShieldCheck, Smartphone } from 'lucide-svelte';
+  import { AlertCircle, ChevronRight, Info, Monitor, Play, Plus, ShieldCheck, Smartphone } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
   import DeviceCard from './DeviceCard.svelte';
-  import { host } from '$lib/desktop/host.svelte.js';
-  import { reveal } from '$lib/motion.js';
-  import * as shell from '$lib/shell.js';
+  import { host } from '$lib/desktop/host.svelte.ts';
+  import { reveal } from '$lib/motion.ts';
+  import * as shell from '$lib/shell.ts';
 
-  let { onOpenDevices, onPair } = $props();
+  let { onOpenDevices, onPair }: { onOpenDevices: () => void; onPair: () => void } = $props();
 
   const ok = $derived(host.health !== null);
   const connected = $derived(host.devices.filter((d) => d.status === 'connected'));

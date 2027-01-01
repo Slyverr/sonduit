@@ -1,7 +1,7 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Heart } from 'lucide-svelte';
-  import { ui } from '$lib/ui.svelte.js';
+  import { Heart } from '@lucide/svelte';
+  import { ui } from '$lib/ui.svelte.ts';
   import logo from '../../../assets/sonduit-logo.svg';
 
   // Bottom tab bar, or a side rail on a sideways phone and a wide window (styles/layout.css). It is a

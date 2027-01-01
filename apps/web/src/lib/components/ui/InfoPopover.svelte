@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   // A small icon button that opens a short explanation next to it. Use for "what does this mean?" hints
   // that do not deserve a line of permanent text. The trigger is a real button (keyboard + screen reader).
   import { Popover } from 'bits-ui';

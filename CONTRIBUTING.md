@@ -24,7 +24,9 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Try on a phone | `scripts/android-test.sh`, inside `nix develop .#android`, with the phone plugged in |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Test (screens) | `cd apps/web && bun test tests/` |
+| Check (screens) | `cd apps/web && bun run check` |
 | Lint (screens) | `cd apps/web && bun run lint` |
+| Format (screens) | `cd apps/web && bun run fmt` |
 | Package | `nix build` |
 | Package (Windows) | `scripts/windows-release.sh`, inside `nix develop .#windows` |
 | Lint and test (Windows) | the host's commands below, inside `nix develop .#windows`; tests run in Wine |

@@ -1,11 +1,13 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
   import Card from '$lib/components/ui/Card.svelte';
   import ConnectionDetails from '$lib/components/ConnectionDetails.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
-  import { link } from '$lib/phone/link.svelte.js';
+  import { link } from '$lib/phone/link.svelte.ts';
+  import type { HeadphonesGoneChoice } from '$lib/audio-policy.ts';
+  import type { AudioProfile } from '$lib/shell.ts';
 
   const profiles = $derived([
     { id: 'auto', label: $t('tuning.auto'), sub: $t('tuning.balanced') },
@@ -19,15 +21,18 @@
   ]);
   const figures = $derived(link.status.link);
   const live = $derived(
-    figures && $t('tuning.live', { values: { live: Math.round(figures.bufferMs), target: Math.round(figures.targetMs) } })
+    figures &&
+      $t('tuning.live', {
+        values: { live: Math.round(figures.bufferMs ?? 0), target: Math.round(figures.targetMs ?? 0) },
+      })
   );
 
-  function choose(profile) {
+  function choose(profile: AudioProfile) {
     link.prefs.profile = profile;
     link.tune();
   }
 
-  function chooseGone(choice) {
+  function chooseGone(choice: HeadphonesGoneChoice) {
     link.prefs.headphonesGone = choice;
     link.apply();
   }

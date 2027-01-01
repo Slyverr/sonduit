@@ -7,26 +7,32 @@
   "funding": "https://ko-fi.com/Slyverr",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "check": "bun --bun svelte-check --tsconfig ./tsconfig.json",
     "test": "bun test tests/",
-    "lint": "eslint src tests"
+    "lint": "bun --bun oxlint src tests",
+    "fmt": "bun --bun oxfmt src tests",
+    "fmt:check": "bun --bun oxfmt --check src tests"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
-    "eslint": "^10.17.0",
-    "eslint-plugin-svelte": "^3.0.0",
-    "globals": "^17.15.0",
+    "@types/bun": "1.5.0",
+    "@types/qrcode": "1.5.6",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "svelte": "^5.0.0",
+    "svelte-check": "4.8.2",
     "tailwindcss": "^4.0.0",
+    "typescript": "6.0.3",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
   },
   "dependencies": {
+    "@lucide/svelte": "1.98.0",
     "bits-ui": "^2.24.1",
     "clsx": "^2.1.1",
-    "lucide-svelte": "^1.0.1",
     "qrcode": "^1.5.4",
     "svelte-i18n": "^4.0.1",
     "tailwind-merge": "^3.7.3"

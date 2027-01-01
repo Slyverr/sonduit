@@ -285,7 +285,7 @@
   .is-window .nav-item:hover {
     background: var(--secondary);
   }
-  .is-window .nav-item[data-active="true"] {
+  .is-window .nav-item[data-active='true'] {
     background: color-mix(in srgb, var(--primary) 14%, transparent);
   }
   .is-window .nav-pill {

@@ -1,15 +1,16 @@
-<script>
+<script lang="ts">
   // The choices of what lies behind the app, each a small sight of itself.
+  import type { Snippet } from 'svelte';
   import { t } from 'svelte-i18n';
-  import { AlertCircle, Ban, Image, Pencil } from 'lucide-svelte';
+  import { AlertCircle, Ban, Image, Pencil } from '@lucide/svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
-  import { SCENES, backdrop, setBackdrop, setPhoto } from '$lib/backdrop.svelte.js';
-  import { shrinkBackdrop } from '$lib/picture.js';
+  import { SCENES, backdrop, setBackdrop, setPhoto, type BackdropChoice, type Scene } from '$lib/backdrop.svelte.ts';
+  import { shrinkBackdrop } from '$lib/picture.ts';
 
-  let files;
+  let files = $state<HTMLInputElement | undefined>();
   let error = $state('');
 
-  function choose(choice) {
+  function choose(choice: BackdropChoice) {
     error = '';
     setBackdrop(choice);
   }
@@ -17,11 +18,11 @@
   /** Back to the photo there is; pressed again, or without one, another is picked. */
   function choosePhoto() {
     if (backdrop.photo && backdrop.choice !== 'photo') choose('photo');
-    else files.click();
+    else files?.click();
   }
 
-  async function read(event) {
-    const [file] = event.currentTarget.files;
+  async function read(event: Event & { currentTarget: HTMLInputElement }) {
+    const file = event.currentTarget.files?.[0];
     // The same file can then be chosen again.
     event.currentTarget.value = '';
     if (!file) return;
@@ -40,14 +41,14 @@
     }
   }
 
-  const names = $derived({
+  const names = $derived<Record<Scene, string>>({
     aurora: $t('settings.sceneAurora'),
     dusk: $t('settings.sceneDusk'),
     ember: $t('settings.sceneEmber'),
   });
 </script>
 
-{#snippet swatch(id, name, run, content)}
+{#snippet swatch(id: BackdropChoice, name: string, run: () => void, content?: Snippet)}
   <button
     class="swatch"
     data-scene={id}

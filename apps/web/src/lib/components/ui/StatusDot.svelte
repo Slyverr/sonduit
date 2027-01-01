@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   let { tone = 'muted', size = 'sm', class: className = '' } = $props();
 </script>
 

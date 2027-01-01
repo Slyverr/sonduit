@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Usb, Wifi } from 'lucide-svelte';
+  import { Usb, Wifi } from '@lucide/svelte';
 
   /** `usb` is null or absent while the way to the other side is not known. `compact` shows the icon alone. */
   let { usb, compact = false } = $props();

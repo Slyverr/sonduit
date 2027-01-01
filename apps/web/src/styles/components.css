@@ -22,10 +22,10 @@
   .notice {
     @apply rounded-xl border p-3 text-xs leading-relaxed bg-warning/10 border-warning/30 text-warning;
   }
-  .notice[data-tone="danger"] {
+  .notice[data-tone='danger'] {
     @apply bg-destructive/10 border-destructive/25 text-destructive;
   }
-  .notice[data-tone="info"] {
+  .notice[data-tone='info'] {
     @apply bg-primary/10 border-primary/25 text-primary;
   }
 
@@ -33,20 +33,45 @@
   .message {
     @apply pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-warning/40 bg-card p-2 text-xs leading-relaxed text-card-foreground shadow-lg;
   }
-  .message[data-tone="danger"] { @apply border-destructive/40; }
-  .message[data-tone="info"] { @apply border-primary/40; }
-  .message-icon { @apply shrink-0 ps-1 text-warning; }
-  [data-tone="danger"] > .message-icon { @apply text-destructive; }
-  [data-tone="info"] > .message-icon { @apply text-primary; }
+  .message[data-tone='danger'] {
+    @apply border-destructive/40;
+  }
+  .message[data-tone='info'] {
+    @apply border-primary/40;
+  }
+  .message-icon {
+    @apply shrink-0 ps-1 text-warning;
+  }
+  [data-tone='danger'] > .message-icon {
+    @apply text-destructive;
+  }
+  [data-tone='info'] > .message-icon {
+    @apply text-primary;
+  }
 
   /* ── Type ─────────────────────────────────────────────────── */
-  .t-title { @apply text-sm font-semibold; }
-  .t-heading { @apply text-base font-semibold tracking-tight; }
-  .t-sub { @apply text-xs text-muted-foreground; }
-  .t-caption { @apply text-[11px] text-muted-foreground; }
-  .t-section { @apply text-xs font-semibold text-muted-foreground; }
-  .t-label { @apply text-xs font-medium text-muted-foreground; }
-  .t-mono { @apply font-mono whitespace-nowrap; font-variant-numeric: tabular-nums; }
+  .t-title {
+    @apply text-sm font-semibold;
+  }
+  .t-heading {
+    @apply text-base font-semibold tracking-tight;
+  }
+  .t-sub {
+    @apply text-xs text-muted-foreground;
+  }
+  .t-caption {
+    @apply text-[11px] text-muted-foreground;
+  }
+  .t-section {
+    @apply text-xs font-semibold text-muted-foreground;
+  }
+  .t-label {
+    @apply text-xs font-medium text-muted-foreground;
+  }
+  .t-mono {
+    @apply font-mono whitespace-nowrap;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* ── Rows (settings, lists) ───────────────────────────────── */
   .row {
@@ -71,23 +96,47 @@
   .tile {
     @apply w-9 h-9 rounded-xl overflow-hidden shrink-0 flex items-center justify-center transition-colors duration-200 bg-secondary text-muted-foreground;
   }
-  .tile[data-size="lg"] { @apply w-10 h-10; }
-  .tile[data-tone="success"] { @apply bg-success/12 text-success; }
-  .tile[data-tone="primary"] { @apply bg-primary/12 text-primary; }
-  .tile[data-tone="warning"] { @apply bg-warning/12 text-warning; }
-  .tile[data-ring="true"][data-tone="success"] { @apply border border-success/30; }
+  .tile[data-size='lg'] {
+    @apply w-10 h-10;
+  }
+  .tile[data-tone='success'] {
+    @apply bg-success/12 text-success;
+  }
+  .tile[data-tone='primary'] {
+    @apply bg-primary/12 text-primary;
+  }
+  .tile[data-tone='warning'] {
+    @apply bg-warning/12 text-warning;
+  }
+  .tile[data-ring='true'][data-tone='success'] {
+    @apply border border-success/30;
+  }
 
   .dot {
     @apply w-1.5 h-1.5 rounded-full shrink-0 bg-muted-foreground/50;
   }
-  .dot[data-size="lg"] { @apply w-2.5 h-2.5; }
-  .dot[data-tone="success"] { @apply bg-success; }
-  .dot[data-tone="primary"] { @apply bg-primary; }
-  .dot[data-tone="warning"] { @apply bg-warning; }
+  .dot[data-size='lg'] {
+    @apply w-2.5 h-2.5;
+  }
+  .dot[data-tone='success'] {
+    @apply bg-success;
+  }
+  .dot[data-tone='primary'] {
+    @apply bg-primary;
+  }
+  .dot[data-tone='warning'] {
+    @apply bg-warning;
+  }
 
-  .t-status { @apply inline-flex items-center gap-1; }
-  .t-status[data-tone="success"] { @apply text-success font-medium; }
-  .t-status[data-tone="primary"] { @apply text-primary font-medium; }
+  .t-status {
+    @apply inline-flex items-center gap-1;
+  }
+  .t-status[data-tone='success'] {
+    @apply text-success font-medium;
+  }
+  .t-status[data-tone='primary'] {
+    @apply text-primary font-medium;
+  }
 
   /* ── Segmented control ────────────────────────────────────── */
   .seg {
@@ -96,10 +145,17 @@
   .seg-item {
     @apply min-h-8 px-1 rounded-lg text-xs font-semibold cursor-pointer flex items-center justify-center gap-2 text-muted-foreground border border-transparent transition;
   }
-  .seg-item:hover { @apply text-foreground; }
-  .seg-stack { @apply flex-col gap-0 p-1; }
-  .seg-sub { @apply text-[10px] font-mono opacity-80 font-normal; font-variant-numeric: tabular-nums; }
-  .seg-item[data-active="true"] {
+  .seg-item:hover {
+    @apply text-foreground;
+  }
+  .seg-stack {
+    @apply flex-col gap-0 p-1;
+  }
+  .seg-sub {
+    @apply text-[10px] font-mono opacity-80 font-normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .seg-item[data-active='true'] {
     @apply bg-card text-foreground border-border shadow-sm;
   }
 
@@ -107,15 +163,23 @@
   .chip {
     @apply h-8 px-3 rounded-lg border text-xs font-medium cursor-pointer transition bg-secondary border-border text-muted-foreground;
   }
-  .chip:hover { @apply text-foreground; }
-  .chip[data-on="true"] { @apply border-primary/40 bg-primary/12 text-primary font-semibold; }
-  .chip[data-size="lg"] { @apply h-10 px-3 rounded-xl; }
+  .chip:hover {
+    @apply text-foreground;
+  }
+  .chip[data-on='true'] {
+    @apply border-primary/40 bg-primary/12 text-primary font-semibold;
+  }
+  .chip[data-size='lg'] {
+    @apply h-10 px-3 rounded-xl;
+  }
 
   /* ── Swatch (backgrounds) ─────────────────────────────────── */
   .swatch {
     @apply relative h-12 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer border border-border text-muted-foreground;
   }
-  .swatch[data-on="true"] { @apply outline-2 outline-offset-2 outline-primary text-primary; }
+  .swatch[data-on='true'] {
+    @apply outline-2 outline-offset-2 outline-primary text-primary;
+  }
   .swatch-edit {
     @apply absolute inset-0 flex items-center justify-center text-white;
     background: color-mix(in srgb, #000 38%, transparent);
@@ -131,7 +195,9 @@
   }
 
   /* ── Link styled as the primary button (modals) ───────────── */
-  .btn-cta[data-variant="outline"] { @apply bg-transparent text-foreground border border-border hover:bg-secondary/60 hover:opacity-100; }
+  .btn-cta[data-variant='outline'] {
+    @apply bg-transparent text-foreground border border-border hover:bg-secondary/60 hover:opacity-100;
+  }
   .btn-cta {
     @apply w-full h-11 rounded-xl font-semibold text-sm bg-primary text-primary-foreground hover:opacity-90 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer;
   }
@@ -140,10 +206,18 @@
   .pill {
     @apply inline-flex items-center gap-1 h-6 px-3 rounded-full text-[11px] font-semibold whitespace-nowrap bg-primary/12 text-primary;
   }
-  button.pill { @apply cursor-pointer transition active:scale-95 hover:bg-primary/20; }
-  .pill[data-tone="success"] { @apply bg-success/12 text-success; }
-  .pill[data-tone="danger"] { @apply bg-destructive/12 text-destructive; }
-  button.pill[data-tone="danger"] { @apply hover:bg-destructive/20; }
+  button.pill {
+    @apply cursor-pointer transition active:scale-95 hover:bg-primary/20;
+  }
+  .pill[data-tone='success'] {
+    @apply bg-success/12 text-success;
+  }
+  .pill[data-tone='danger'] {
+    @apply bg-destructive/12 text-destructive;
+  }
+  button.pill[data-tone='danger'] {
+    @apply hover:bg-destructive/20;
+  }
 
   /* ── Navigation ───────────────────────────────────────────── */
   .nav-bar {
@@ -152,12 +226,22 @@
   .nav-item {
     @apply p-1 rounded-xl flex flex-col items-center gap-1 text-[11px] font-medium text-muted-foreground transition cursor-pointer;
   }
-  .nav-item[data-active="true"] { @apply text-primary; }
-  .nav-pill { @apply relative h-8 px-4 flex items-center justify-center rounded-full transition; }
-  .nav-item[data-active="true"] .nav-pill { @apply bg-primary/14; }
+  .nav-item[data-active='true'] {
+    @apply text-primary;
+  }
+  .nav-pill {
+    @apply relative h-8 px-4 flex items-center justify-center rounded-full transition;
+  }
+  .nav-item[data-active='true'] .nav-pill {
+    @apply bg-primary/14;
+  }
   /* A small dot on the icon's top-right corner, no outline. */
-  .nav-icon { @apply relative inline-flex; }
-  .nav-badge { @apply absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-success; }
+  .nav-icon {
+    @apply relative inline-flex;
+  }
+  .nav-badge {
+    @apply absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-success;
+  }
 
   /* ── Channel card expander: a full-width footer button, so the whole strip is the tap target ── */
   .handle {
@@ -165,15 +249,30 @@
   }
 
   /* "from → to" line: the arrow is an icon so it sits on the text's optical centre and mirrors in RTL. */
-  .route { @apply flex items-center gap-1 min-w-0; }
-  .route-arrow { @apply w-3.5 h-3.5 shrink-0 opacity-70 rtl:rotate-180; }
+  .route {
+    @apply flex items-center gap-1 min-w-0;
+  }
+  .route-arrow {
+    @apply w-3.5 h-3.5 shrink-0 opacity-70 rtl:rotate-180;
+  }
 
   /* ── Progress ring: touches its button, whose light it carries on ── */
-  .rim { @apply absolute -inset-[3px] -rotate-90 overflow-visible pointer-events-none rounded-full; transition: box-shadow 280ms ease; }
-  .rim-track { stroke: color-mix(in srgb, var(--primary) 28%, transparent); }
-  .rim-done { stroke: color-mix(in srgb, var(--primary) 45%, var(--foreground)); }
-  .rim[data-lit="true"] { box-shadow: 0 0 10px 0 color-mix(in srgb, var(--primary) 26%, transparent); }
-  .rim[data-lit="true"] .rim-done { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 65%, transparent)); }
+  .rim {
+    @apply absolute -inset-[3px] -rotate-90 overflow-visible pointer-events-none rounded-full;
+    transition: box-shadow 280ms ease;
+  }
+  .rim-track {
+    stroke: color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+  .rim-done {
+    stroke: color-mix(in srgb, var(--primary) 45%, var(--foreground));
+  }
+  .rim[data-lit='true'] {
+    box-shadow: 0 0 10px 0 color-mix(in srgb, var(--primary) 26%, transparent);
+  }
+  .rim[data-lit='true'] .rim-done {
+    filter: drop-shadow(0 0 2px color-mix(in srgb, var(--primary) 65%, transparent));
+  }
 
   /* ── Media dock ───────────────────────────────────────────── */
   .dock-card {

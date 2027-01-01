@@ -1,12 +1,12 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Info } from 'lucide-svelte';
+  import { Info } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Notice from '$lib/components/ui/Notice.svelte';
   import Sheet from '$lib/components/ui/Sheet.svelte';
-  import { deviceName } from '$lib/native.js';
-  import { link } from '$lib/phone/link.svelte.js';
-  import { ui } from '$lib/ui.svelte.js';
+  import { deviceName } from '$lib/native.ts';
+  import { link } from '$lib/phone/link.svelte.ts';
+  import { ui } from '$lib/ui.svelte.ts';
 
   let address = $state('');
   let pin = $state('');
@@ -14,7 +14,7 @@
   let busy = $state(false);
   let error = $state('');
   /** The computer's key, when the details came from its code. */
-  let key = $state();
+  let key = $state<string | undefined>(undefined);
 
   $effect(() => {
     if (ui.pairSheet && ui.pairCode) {
@@ -26,12 +26,12 @@
     }
   });
 
-  async function submit(event) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     busy = true;
     error = '';
     try {
-      await link.pair(address, pin, name, key);
+      await link.pair(address, pin, name, key ?? '');
       ui.pairSheet = false;
       pin = '';
     } catch (e) {
@@ -53,7 +53,17 @@
     <div class="field-row">
       <div class="flex flex-1 flex-col gap-2">
         <label for="address-input" class="t-label">{$t('devices.ipLabel')}</label>
-        <input id="address-input" bind:value={address} type="text" inputmode="url" autocapitalize="off" required placeholder="192.168.1.10" class="field" dir="ltr" />
+        <input
+          id="address-input"
+          bind:value={address}
+          type="text"
+          inputmode="url"
+          autocapitalize="off"
+          required
+          placeholder="192.168.1.10"
+          class="field"
+          dir="ltr"
+        />
       </div>
 
       <div class="flex flex-1 flex-col gap-2">

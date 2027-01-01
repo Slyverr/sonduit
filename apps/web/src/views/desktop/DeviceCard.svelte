@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { ChevronDown, Mic, MicOff, Pencil, ShieldCheck, Trash2, Unplug, Volume2, VolumeX } from 'lucide-svelte';
+  import { ChevronDown, Mic, MicOff, Pencil, ShieldCheck, Trash2, Unplug, Volume2, VolumeX } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
@@ -10,30 +10,40 @@
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
-  import { host } from '$lib/desktop/host.svelte.js';
-  import { tileOf } from '$lib/desktop/pictures.js';
-  import { reveal } from '$lib/motion.js';
-  import { ui } from '$lib/ui.svelte.js';
-  import { statusKey, statusTone } from '$lib/utils.js';
+  import { host } from '$lib/desktop/host.svelte.ts';
+  import type { PairedDevice } from '$lib/desktop/api.ts';
+  import { tileOf } from '$lib/desktop/pictures.ts';
+  import { reveal } from '$lib/motion.ts';
+  import { ui } from '$lib/ui.svelte.ts';
+  import { statusKey, statusTone } from '$lib/utils.ts';
 
   /** `live` keeps to what is used while connected; the rest is under Devices. */
-  let { device, live = false } = $props();
+  let { device, live = false }: { device: PairedDevice; live?: boolean } = $props();
 
   const connected = $derived(device.status === 'connected');
   // Speech sits well below full scale, so the meter is stretched to show it.
   const level = $derived(Math.min(1, device.micLevel * 3));
   // Open for a connected phone, one line otherwise, until the user says.
-  let chosen = $state(null);
+  let chosen = $state<boolean | null>(null);
   const open = $derived(chosen ?? connected);
-  const change = (changes) => host.change(device.id, changes);
+  const change = (changes: Record<string, unknown>) => host.change(device.id, changes);
 </script>
 
 <Card class="card-list">
   <!-- The whole row opens the card through a stretched button behind the content; the others sit on top. -->
   <div class="row relative">
-    <button class="absolute inset-0 cursor-pointer" aria-label={device.name} aria-expanded={open} onclick={() => (chosen = !open)}></button>
+    <button
+      class="absolute inset-0 cursor-pointer"
+      aria-label={device.name}
+      aria-expanded={open}
+      onclick={() => (chosen = !open)}
+    ></button>
     <div class="row-main flex-1 pointer-events-none">
-      <ChevronDown class="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200 {open ? '' : '-rotate-90 rtl:rotate-90'}" />
+      <ChevronDown
+        class="w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200 {open
+          ? ''
+          : '-rotate-90 rtl:rotate-90'}"
+      />
       <button
         class="relative pointer-events-auto rounded-xl cursor-pointer transition hover:brightness-125 active:scale-[0.94]"
         title={$t('devices.pictureTitle')}
@@ -71,7 +81,13 @@
         </Button>
       {/if}
       {#if connected}
-        <Button variant="ghost" size="icon" title={$t('common.disconnect')} aria-label={$t('common.disconnect')} onclick={() => host.disconnect(device.id)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={$t('common.disconnect')}
+          aria-label={$t('common.disconnect')}
+          onclick={() => host.disconnect(device.id)}
+        >
           <Unplug class="w-4 h-4" />
         </Button>
       {/if}
@@ -108,7 +124,12 @@
         />
         {#if device.allowMic}
           <div class="px-4 pb-4" transition:reveal>
-            <GainSlider showLabel={false} label={$t('live.gain')} color="success" bind:value={() => device.micGain, (v) => change({ micGain: v })} />
+            <GainSlider
+              showLabel={false}
+              label={$t('live.gain')}
+              color="success"
+              bind:value={() => device.micGain, (v) => change({ micGain: v })}
+            />
           </div>
         {/if}
       </div>
@@ -127,7 +148,12 @@
         />
         {#if device.allowSpeaker}
           <div class="px-4 pb-4" transition:reveal>
-            <GainSlider showLabel={false} label={$t('live.volume')} color="primary" bind:value={() => device.speakerGain, (v) => change({ speakerGain: v })} />
+            <GainSlider
+              showLabel={false}
+              label={$t('live.volume')}
+              color="primary"
+              bind:value={() => device.speakerGain, (v) => change({ speakerGain: v })}
+            />
           </div>
         {/if}
       </div>
