@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
   // Labelled range slider (value shown as "1.0x"). Colour comes from a theme token.
   // Minimum is above zero on purpose: silence is the channel's on/off switch, not a gain of 0.
@@ -13,6 +13,15 @@
     oninput,
     // false when an icon beside the slider already says what it is (the label stays for screen readers).
     showLabel = true,
+  }: {
+    label: string;
+    value?: number;
+    min?: number;
+    max?: number;
+    step?: number;
+    color?: string;
+    oninput?: () => unknown;
+    showLabel?: boolean;
   } = $props();
 
   $effect(() => {
@@ -45,5 +54,7 @@
     aria-label={$t('live.resetGain')}
     title={$t('live.resetGain')}
     onclick={reset}
-  >{Number(value).toFixed(1)}x</button>
+  >
+    {Number(value).toFixed(1)}x
+  </button>
 </div>

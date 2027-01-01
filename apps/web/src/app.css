@@ -1,8 +1,8 @@
-@import "tailwindcss";
-@import "./styles/components.css";
-@import "./styles/layout.css";
-@import "./styles/motion.css";
-@import "./styles/glass.css";
+@import 'tailwindcss';
+@import './styles/components.css';
+@import './styles/layout.css';
+@import './styles/motion.css';
+@import './styles/glass.css';
 
 @theme inline {
   --color-background: var(--background);
@@ -23,7 +23,7 @@
 
 /* Sonduit Dark — precision studio utility */
 :root,
-[data-theme="dark"] {
+[data-theme='dark'] {
   --background: #090b10;
   --foreground: #eef2f7;
   --card: #11151f;
@@ -42,7 +42,7 @@
 }
 
 /* Sonduit Light — crisp neutral daylight */
-[data-theme="light"] {
+[data-theme='light'] {
   --background: #f4f6f9;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -131,15 +131,15 @@ body,
   transition: transform 1s linear;
 }
 /* A transition of no length still redraws on every change: the meters drop it altogether. */
-[data-motion="reduced"] .vu-fill:not(.drain) {
+[data-motion='reduced'] .vu-fill:not(.drain) {
   transition: none;
 }
-[dir="rtl"] .vu-fill {
+[dir='rtl'] .vu-fill {
   transform-origin: right center;
 }
 
 /* Precision range slider */
-input[type="range"].s-slider {
+input[type='range'].s-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
@@ -148,7 +148,7 @@ input[type="range"].s-slider {
   outline: none;
   cursor: pointer;
 }
-input[type="range"].s-slider::-webkit-slider-thumb {
+input[type='range'].s-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 18px;
@@ -159,7 +159,7 @@ input[type="range"].s-slider::-webkit-slider-thumb {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   transition: transform 120ms ease;
 }
-input[type="range"].s-slider::-webkit-slider-thumb:active {
+input[type='range'].s-slider::-webkit-slider-thumb:active {
   transform: scale(1.12);
 }
 

@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   // Title + description on the left, control (switch, button, value) on the right.
   // Rules (DESIGN.md): title is one line (truncates), description is at most two lines, always present
   // so rows in a list keep one rhythm. `toggle` makes the whole row the tap target for the control

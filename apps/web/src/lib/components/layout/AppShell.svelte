@@ -1,4 +1,5 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from 'svelte';
   import Messages from './Messages.svelte';
 
   // Vertical app layout: [header] / [scrolling content] / [footer] (+ [overlay]), with the app's
@@ -10,14 +11,30 @@
   // RULE: nothing inside `children` may be position:fixed. Page transitions apply a transform to
   // the content wrapper, and a transformed ancestor re-anchors fixed descendants to itself.
   // Floating UI goes in `overlay`.
-  let { header, footer, overlay, resetKey, desktop = false, rail = false, children } = $props();
+  let {
+    header,
+    footer,
+    overlay,
+    resetKey,
+    desktop = false,
+    rail = false,
+    children,
+  }: {
+    header?: Snippet;
+    footer?: Snippet;
+    overlay?: Snippet;
+    resetKey?: unknown;
+    desktop?: boolean;
+    rail?: boolean;
+    children?: Snippet;
+  } = $props();
 
-  let scroller = $state();
+  let scroller = $state<HTMLDivElement | undefined>();
   let scrolled = $state(false);
 
   // Start at the top whenever resetKey (the active tab) changes.
   $effect(() => {
-    resetKey;
+    void resetKey;
     scroller?.scrollTo(0, 0);
   });
 </script>
@@ -29,7 +46,7 @@
     </div>
   </div>
 
-  <div class="app-scroll" bind:this={scroller} onscroll={() => (scrolled = scroller.scrollTop > 2)}>
+  <div class="app-scroll" bind:this={scroller} onscroll={() => (scrolled = (scroller?.scrollTop ?? 0) > 2)}>
     <div class={['sonduit-shell', desktop && 'is-desktop']}>
       {@render children?.()}
     </div>

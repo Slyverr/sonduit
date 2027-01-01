@@ -1,8 +1,18 @@
-<script>
+<script lang="ts">
   import { Switch } from 'bits-ui';
-  import { cn } from '$lib/utils.js';
+  import { cn } from '$lib/utils.ts';
 
-  let { checked = $bindable(false), onCheckedChange, disabled = false, class: className = '' } = $props();
+  let {
+    checked = $bindable(false),
+    onCheckedChange,
+    disabled = false,
+    class: className = '',
+  }: {
+    checked?: boolean;
+    onCheckedChange?: (checked: boolean) => unknown;
+    disabled?: boolean;
+    class?: string;
+  } = $props();
 </script>
 
 <Switch.Root

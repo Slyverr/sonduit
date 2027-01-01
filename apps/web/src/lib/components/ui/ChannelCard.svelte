@@ -1,7 +1,10 @@
-<script>
-  import { ArrowRight } from 'lucide-svelte';
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { ArrowRight, type LucideIcon } from '@lucide/svelte';
   import Switch from './Switch.svelte';
   import IconTile from './IconTile.svelte';
+
+  type Tone = 'success' | 'primary';
 
   // One audio channel (mic or speaker): status row + live level bar. The volume sliders are placed by
   // the view, so the phone can share one "Controls" handle between both channels.
@@ -21,12 +24,28 @@
     blocked = '', // why the channel cannot be used, shown instead of the route
     paused = '', // why it carries no sound for now, shown there too; the switch keeps working
     hint, // a small explanation, beside the switch
+  }: {
+    icon: LucideIcon;
+    offIcon?: LucideIcon;
+    tone?: Tone;
+    title: string;
+    from: string;
+    to: string;
+    enabled?: boolean;
+    onToggle?: (on: boolean) => unknown;
+    connected?: boolean;
+    pct?: number;
+    scale?: number;
+    meter?: boolean;
+    blocked?: string;
+    paused?: string;
+    hint?: Snippet;
   } = $props();
 
   const on = $derived(enabled && !blocked);
   const glyph = $derived(on ? icon : (offIcon ?? icon));
-  const barTone = { success: 'bg-success', primary: 'bg-primary' };
-  const textTone = { success: 'text-success', primary: 'text-primary' };
+  const barTone: Record<Tone, string> = { success: 'bg-success', primary: 'bg-primary' };
+  const textTone: Record<Tone, string> = { success: 'text-success', primary: 'text-primary' };
 </script>
 
 <div class="flex flex-col">

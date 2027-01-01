@@ -1,14 +1,12 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
   import { Dialog } from 'bits-ui';
-  import { X } from 'lucide-svelte';
+  import { X } from '@lucide/svelte';
 
   let { open = $bindable(false), title = '', children } = $props();
 </script>
 
-<Dialog.Root
-  bind:open
->
+<Dialog.Root bind:open>
   <Dialog.Portal>
     <Dialog.Overlay class="anim-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
     <Dialog.Content

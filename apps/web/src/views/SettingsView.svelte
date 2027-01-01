@@ -1,47 +1,48 @@
-<script>
+<script lang="ts">
+  import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { t, locale } from 'svelte-i18n';
-  import { Sun, Moon, SunMoon } from 'lucide-svelte';
+  import { Sun, Moon, SunMoon } from '@lucide/svelte';
   import BackdropPicker from '$lib/components/BackdropPicker.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
   import SettingRow from '$lib/components/ui/SettingRow.svelte';
   import Switch from '$lib/components/ui/Switch.svelte';
-  import * as shell from '$lib/shell.js';
+  import * as shell from '$lib/shell.ts';
   import Button from '$lib/components/ui/Button.svelte';
-  import { findUpdate } from '$lib/update.js';
-  import { LOCALES, setLanguage } from '$lib/i18n/index.js';
-  import { motion, setMotion } from '$lib/motion-choice.svelte.js';
-  import { theme, setTheme } from '$lib/theme.svelte.js';
-  import { APP_VERSION } from '$lib/config.js';
+  import { findUpdate, type UpdateInfo } from '$lib/update.ts';
+  import { LOCALES, setLanguage } from '$lib/i18n/index.ts';
+  import { motion, setMotion } from '$lib/motion-choice.svelte.ts';
+  import { theme, setTheme } from '$lib/theme.svelte.ts';
+  import { APP_VERSION } from '$lib/config.ts';
   import logo from '../assets/sonduit-logo.svg';
 
   /** `children`: the settings only one of the two apps has. */
-  let { desktop = false, children } = $props();
+  let { desktop = false, children }: { desktop?: boolean; children?: Snippet } = $props();
 
   /** `null` where windows cannot stay on top, so there is no switch. */
-  let onTop = $state(null);
+  let onTop = $state<boolean | null>(null);
   let atLogin = $state(false);
   onMount(async () => {
     // The tray menu can change it too, so it is read each time the screen opens.
     if (!desktop) return;
     onTop = await shell.alwaysOnTop();
-    atLogin = await shell.startAtLogin();
+    atLogin = Boolean(await shell.startAtLogin());
   });
 
-  function keepOnTop(value) {
+  function keepOnTop(value: boolean) {
     onTop = value;
     shell.setAlwaysOnTop(value);
   }
 
-  async function startAtLogin(value) {
+  async function startAtLogin(value: boolean) {
     atLogin = value;
     // Shown as it is, not as asked, when it cannot be written.
-    await shell.setStartAtLogin(value).catch(async () => (atLogin = await shell.startAtLogin()));
+    await shell.setStartAtLogin(value).catch(async () => (atLogin = Boolean(await shell.startAtLogin())));
   }
 
   // 'idle', 'checking', 'latest', 'failed', or the newer release.
-  let update = $state('idle');
+  let update = $state<'idle' | 'checking' | 'latest' | 'failed' | UpdateInfo>('idle');
 
   async function checkUpdate() {
     update = 'checking';
@@ -84,7 +85,12 @@
       <span class="t-label">{$t('settings.language')}</span>
       <div class="grid grid-cols-2 gap-2">
         {#each LOCALES as lang (lang.code)}
-          <button class="chip" data-size="lg" data-on={$locale?.startsWith(lang.code)} onclick={() => setLanguage(lang.code)}>
+          <button
+            class="chip"
+            data-size="lg"
+            data-on={$locale?.startsWith(lang.code)}
+            onclick={() => setLanguage(lang.code)}
+          >
             {lang.label}
           </button>
         {/each}
@@ -119,7 +125,11 @@
           <a class="pill shrink-0" href={update.url}>{$t('settings.newVersion', { values: { v: update.version } })}</a>
         {:else}
           <Button size="sm" variant="secondary" class="shrink-0" onclick={checkUpdate} disabled={update === 'checking'}>
-            {update === 'latest' ? $t('settings.upToDate') : update === 'failed' ? $t('settings.checkFailed') : $t('settings.checkUpdate')}
+            {update === 'latest'
+              ? $t('settings.upToDate')
+              : update === 'failed'
+                ? $t('settings.checkFailed')
+                : $t('settings.checkUpdate')}
           </Button>
         {/if}
       </div>

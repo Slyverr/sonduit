@@ -1,9 +1,19 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
   import { slide } from 'svelte/transition';
   import {
-    Bluetooth, ChevronDown, ChevronRight, Loader2, Mic, MicOff, Monitor, Plus, ShieldCheck, Volume2, VolumeX,
-  } from 'lucide-svelte';
+    Bluetooth,
+    ChevronDown,
+    ChevronRight,
+    Loader2,
+    Mic,
+    MicOff,
+    Monitor,
+    Plus,
+    ShieldCheck,
+    Volume2,
+    VolumeX,
+  } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Card from '$lib/components/ui/Card.svelte';
   import ChannelCard from '$lib/components/ui/ChannelCard.svelte';
@@ -13,14 +23,14 @@
   import LinkKind from '$lib/components/LinkKind.svelte';
   import MediaDock from '$lib/components/MediaDock.svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
-  import { dur, easing, DURATION } from '$lib/motion.js';
-  import { link } from '$lib/phone/link.svelte.js';
-  import { GAIN_MAX } from '$lib/phone/prefs.js';
-  import { ui } from '$lib/ui.svelte.js';
-  import { meter, rowReason, showsMedia } from '$lib/phone/view.js';
-  import { statusKey, statusTone } from '$lib/utils.js';
+  import { dur, easing, DURATION } from '$lib/motion.ts';
+  import { link } from '$lib/phone/link.svelte.ts';
+  import { GAIN_MAX } from '$lib/phone/prefs.ts';
+  import { ui } from '$lib/ui.svelte.ts';
+  import { meter, rowReason, showsMedia } from '$lib/phone/view.ts';
+  import { statusKey, statusTone } from '$lib/utils.ts';
 
-  let { onOpenDevices } = $props();
+  let { onOpenDevices }: { onOpenDevices: () => void } = $props();
 
   const connected = $derived(link.state === 'connected');
   const connecting = $derived(link.state === 'connecting');
@@ -53,9 +63,18 @@
     <Card class="card-pad">
       <!-- The whole row opens Devices through a stretched button behind the content; the lock stays its own button on top. -->
       <div class="row p-0 relative group">
-        <button onclick={onOpenDevices} aria-label={link.host} class="absolute inset-0 rounded-xl cursor-pointer"></button>
+        <button
+          onclick={onOpenDevices}
+          aria-label={link.host}
+          class="absolute inset-0 rounded-xl cursor-pointer"
+        ></button>
         <div class="row-main pointer-events-none">
-          <IconTile picture={connecting ? '' : link.picture} tone={connected ? 'success' : 'muted'} size="lg" ring={connected}>
+          <IconTile
+            picture={connecting ? '' : link.picture}
+            tone={connected ? 'success' : 'muted'}
+            size="lg"
+            ring={connected}
+          >
             {#if connecting}
               <Loader2 class="w-5 h-5 animate-spin text-primary" />
             {:else}
@@ -81,7 +100,9 @@
               </span>
               {#if connected}
                 <span class="text-border">·</span>
-                <span class="t-mono shrink-0">{$t('live.ms', { values: { v: Math.round(link.status.roundTripMs) } })}</span>
+                <span class="t-mono shrink-0">
+                  {$t('live.ms', { values: { v: Math.round(link.status.roundTripMs) } })}
+                </span>
                 {#if link.status.overUsb != null}
                   <span class="text-border">·</span>
                   <LinkKind usb={link.status.overUsb} />
@@ -90,7 +111,9 @@
             </div>
           </div>
         </div>
-        <ChevronRight class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition shrink-0 pointer-events-none rtl:rotate-180" />
+        <ChevronRight
+          class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition shrink-0 pointer-events-none rtl:rotate-180"
+        />
       </div>
 
       <Button
@@ -118,7 +141,7 @@
         meter={link.prefs.meters}
         pct={mic.pct}
         scale={mic.scale}
-        paused={link.reasons.mic && $t(rowReason(link.reasons.mic))}
+        paused={link.reasons.mic ? $t(rowReason(link.reasons.mic) ?? '') : ''}
       />
 
       <ChannelCard
@@ -135,7 +158,7 @@
         meter={link.prefs.meters}
         pct={speaker.pct}
         scale={speaker.scale}
-        paused={link.reasons.speaker && $t(rowReason(link.reasons.speaker))}
+        paused={link.reasons.speaker ? $t(rowReason(link.reasons.speaker) ?? '') : ''}
       >
         {#snippet hint()}
           {#if link.bluetooth && link.prefs.spkEnabled && !link.speakerBlocked}
@@ -153,13 +176,27 @@
             <div class="flex items-center gap-3">
               <Mic class="w-4 h-4 shrink-0 text-success" aria-hidden="true" />
               <div class="flex-1 min-w-0">
-                <GainSlider showLabel={false} label={$t('live.gain')} bind:value={link.prefs.micGain} max={GAIN_MAX} color="success" oninput={apply} />
+                <GainSlider
+                  showLabel={false}
+                  label={$t('live.gain')}
+                  bind:value={link.prefs.micGain}
+                  max={GAIN_MAX}
+                  color="success"
+                  oninput={apply}
+                />
               </div>
             </div>
             <div class="flex items-center gap-3">
               <Volume2 class="w-4 h-4 shrink-0 text-primary" aria-hidden="true" />
               <div class="flex-1 min-w-0">
-                <GainSlider showLabel={false} label={$t('live.volume')} bind:value={link.prefs.spkGain} max={GAIN_MAX} color="primary" oninput={apply} />
+                <GainSlider
+                  showLabel={false}
+                  label={$t('live.volume')}
+                  bind:value={link.prefs.spkGain}
+                  max={GAIN_MAX}
+                  color="primary"
+                  oninput={apply}
+                />
               </div>
             </div>
           </div>
@@ -170,12 +207,14 @@
           onclick={toggleControls}
         >
           {link.prefs.controlsOpen ? $t('live.hideControls') : $t('live.controls')}
-          <ChevronDown class="w-4 h-4 transition-transform duration-200 {link.prefs.controlsOpen ? 'rotate-180' : ''}" />
+          <ChevronDown
+            class="w-4 h-4 transition-transform duration-200 {link.prefs.controlsOpen ? 'rotate-180' : ''}"
+          />
         </button>
       </div>
     </Card>
 
-    {#if showsMedia(link.state, link.status.media)}
+    {#if showsMedia(link.state, link.status.media) && link.status.media}
       <MediaDock inline media={link.status.media} onAction={(action) => link.pressMedia(action)} />
     {/if}
   {/if}

@@ -1,7 +1,7 @@
-<script>
+<script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { t } from 'svelte-i18n';
-  import { Radio, MonitorSmartphone, Settings, SlidersHorizontal, Plus } from 'lucide-svelte';
+  import { Radio, MonitorSmartphone, Settings, SlidersHorizontal, Plus } from '@lucide/svelte';
   import AppShell from '$lib/components/layout/AppShell.svelte';
   import AppHeader from '$lib/components/layout/AppHeader.svelte';
   import BottomNav from '$lib/components/layout/BottomNav.svelte';
@@ -17,19 +17,13 @@
   import SettingsView from './views/SettingsView.svelte';
   import ConnectDialog from './modals/ConnectDialog.svelte';
   import PairSheet from './modals/PairSheet.svelte';
-  import { createBackStack } from '$lib/back.js';
-  import { messages } from '$lib/messages.svelte.js';
-  import { link } from '$lib/phone/link.svelte.js';
-  import { linkNotice, playerNotice, showsMedia } from '$lib/phone/view.js';
-  import {
-    hideLink,
-    setQuickConnect,
-    showLink,
-    takePairLink,
-    takeQuickConnect,
-  } from '$lib/native.js';
-  import { parsePairLink } from '$lib/pairlink.js';
-  import { ui } from '$lib/ui.svelte.js';
+  import { createBackStack } from '$lib/back.ts';
+  import { messages } from '$lib/messages.svelte.ts';
+  import { link } from '$lib/phone/link.svelte.ts';
+  import { linkNotice, playerNotice, showsMedia } from '$lib/phone/view.ts';
+  import { hideLink, setQuickConnect, showLink, takePairLink, takeQuickConnect } from '$lib/native.ts';
+  import { parsePairLink } from '$lib/pairlink.ts';
+  import { ui } from '$lib/ui.svelte.ts';
 
   const tabs = [
     { id: 'main', label: 'nav.live', icon: Radio },
@@ -73,27 +67,47 @@
     openPairLink();
     const stop = link.start();
     quickConnect();
-    return stop;
+    // The notification's buttons and Android's audio callbacks arrive as custom window events.
+    const on = <K extends keyof WindowEventMap>(name: K, fn: (event: WindowEventMap[K]) => void) => {
+      window.addEventListener(name, fn);
+      return () => window.removeEventListener(name, fn);
+    };
+    const off = [
+      on('sonduit:disconnect' as keyof WindowEventMap, () => link.disconnect()),
+      on('sonduit:toggle' as keyof WindowEventMap, (e) => link.toggle((e as CustomEvent<'mic' | 'speaker'>).detail)),
+      on('sonduit:look' as keyof WindowEventMap, () => link.look()),
+      on('sonduit:media' as keyof WindowEventMap, (e) => link.pressMedia((e as CustomEvent).detail)),
+      on('sonduit:pairlink' as keyof WindowEventMap, openPairLink),
+      on('sonduit:quickconnect' as keyof WindowEventMap, quickConnect),
+      on('sonduit:smartaudio' as keyof WindowEventMap, (e) => link.heard((e as CustomEvent).detail)),
+      on('sonduit:headset' as keyof WindowEventMap, (e) => link.headsetChanged((e as CustomEvent).detail)),
+      on('sonduit:audioevent' as keyof WindowEventMap, (e) => link.audioEvent((e as CustomEvent<string>).detail)),
+    ];
+    return () => {
+      off.forEach((remove) => remove());
+      stop();
+    };
   });
 
   $effect(() => {
-    const notice = link.prefs.quickConnect && link.host && {
-      title: $t('app.name'),
-      text: $t('background.quick', { values: { host: link.host } }),
-      connect: $t('common.connect'),
-      requests: $t('background.requests'),
-      // Filled in there: any of the paired computers may ask.
-      ask: $t('live.askTitle', { values: { host: '{host}' } }),
-      askBody: $t('background.askBody'),
-    };
+    const notice = link.prefs.quickConnect &&
+      link.host && {
+        title: $t('app.name'),
+        text: $t('background.quick', { values: { host: link.host } }),
+        connect: $t('common.connect'),
+        requests: $t('background.requests'),
+        // Filled in there: any of the paired computers may ask.
+        ask: $t('live.askTitle', { values: { host: '{host}' } }),
+        askBody: $t('background.askBody'),
+      };
     setQuickConnect(notice || null, link.state !== 'disconnected');
   });
 
   $effect(() => {
     const info = [...link.linkNotices, ...(link.status.dismissed ? ['live.dismissedHint'] : [])];
     messages.say('link', [
-      ...(link.error ? [{ tone: 'danger', text: link.error }] : []),
-      ...info.map((key) => ({ tone: 'info', text: $t(key) })),
+      ...(link.error ? [{ tone: 'danger' as const, text: link.error }] : []),
+      ...info.map((key) => ({ tone: 'info' as const, text: $t(key) })),
     ]);
   });
 
@@ -108,7 +122,11 @@
       micBlocked: link.micBlocked,
       speakerBlocked: link.speakerBlocked,
     });
-    const button = ({ label, description, ...rest }) => ({ label: $t(label), description: $t(description), ...rest });
+    const button = ({ label, description, ...rest }: typeof mic) => ({
+      label: $t(label),
+      description: $t(description),
+      ...rest,
+    });
     const media = playerNotice(link.state, link.status.media);
     return JSON.stringify({
       title: link.host,
@@ -129,7 +147,9 @@
     });
   });
   // Apart from the rest: a cover is large, and the string above is rebuilt on every look at the link.
-  const art = $derived(link.state === 'connected' && link.status.media?.canSee ? (link.status.media.track?.art ?? '') : '');
+  const art = $derived(
+    link.state === 'connected' && link.status.media?.canSee ? (link.status.media.track?.art ?? '') : ''
+  );
   $effect(() => {
     if (!notification) return hideLink();
     showLink({ ...JSON.parse(notification), art });
@@ -142,19 +162,7 @@
   });
 </script>
 
-<!-- The notification's buttons come in as events. -->
-<svelte:window
-  onpopstate={back.popped}
-  onsonduit:disconnect={() => link.disconnect()}
-  onsonduit:toggle={(event) => link.toggle(event.detail)}
-  onsonduit:look={() => link.look()}
-  onsonduit:media={(event) => link.pressMedia(event.detail)}
-  onsonduit:pairlink={openPairLink}
-  onsonduit:quickconnect={quickConnect}
-  onsonduit:smartaudio={(event) => link.heard(event.detail)}
-  onsonduit:headset={(event) => link.headsetChanged(event.detail)}
-  onsonduit:audioevent={(event) => link.audioEvent(event.detail)}
-/>
+<svelte:window onpopstate={back.popped} />
 
 <AppShell resetKey={activeTab} rail>
   {#snippet header()}
@@ -197,13 +205,13 @@
   {/snippet}
 
   {#snippet footer()}
-    {#if showsMedia(link.state, link.status.media)}
+    {#if showsMedia(link.state, link.status.media) && link.status.media}
       <MediaDock media={link.status.media} onAction={(action) => link.pressMedia(action)} />
     {/if}
     <BottomNav
       {tabs}
       active={activeTab}
-      onselect={(id) => (activeTab = id)}
+      onselect={(id: string) => (activeTab = id)}
       badge={link.state === 'connected' ? 'devices' : ''}
     />
   {/snippet}

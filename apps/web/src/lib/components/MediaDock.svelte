@@ -1,15 +1,20 @@
-<script>
+<script lang="ts">
   // What is playing on the computer, with its buttons. `inline`: the card placed inside a page
   // (phone held sideways) instead of docked above the tabs.
   import { t } from 'svelte-i18n';
   import { slide } from 'svelte/transition';
-  import { Music2, Pause, Play, SkipBack, SkipForward } from 'lucide-svelte';
+  import { Music2, Pause, Play, SkipBack, SkipForward } from '@lucide/svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import IconTile from '$lib/components/ui/IconTile.svelte';
   import ProgressRing from '$lib/components/ui/ProgressRing.svelte';
-  import { dur, easing, DURATION } from '$lib/motion.js';
+  import { dur, easing, DURATION } from '$lib/motion.ts';
+  import type { MediaAction, MediaState } from '$lib/shell.ts';
 
-  let { media, onAction, inline = false } = $props();
+  let {
+    media,
+    onAction,
+    inline = false,
+  }: { media: MediaState; onAction: (action: MediaAction) => unknown; inline?: boolean } = $props();
 
   const track = $derived(media.track);
   const playing = $derived(Boolean(track?.playing));
@@ -47,11 +52,22 @@
     </div>
 
     <div class="flex items-center gap-2 shrink-0" dir="ltr">
-      <Button variant="ghost" class="h-9 w-9 p-0" disabled={!media.canControl} aria-label={$t('dock.previous')} onclick={() => onAction('previous')}>
+      <Button
+        variant="ghost"
+        class="h-9 w-9 p-0"
+        disabled={!media.canControl}
+        aria-label={$t('dock.previous')}
+        onclick={() => onAction('previous')}
+      >
         <SkipBack class="w-4 h-4" />
       </Button>
       <div class="relative shrink-0">
-        <Button class="h-10 w-10 p-0 rounded-full" disabled={!media.canControl} aria-label={playing ? $t('dock.pause') : $t('dock.play')} onclick={() => onAction('playpause')}>
+        <Button
+          class="h-10 w-10 p-0 rounded-full"
+          disabled={!media.canControl}
+          aria-label={playing ? $t('dock.pause') : $t('dock.play')}
+          onclick={() => onAction('playpause')}
+        >
           {#key playing}
             <span class="icon-pop">
               {#if !media.canSee}
@@ -67,10 +83,16 @@
           {/key}
         </Button>
         {#if track?.length}
-          <ProgressRing value={track.position / track.length} lit={playing} />
+          <ProgressRing value={(track.position ?? 0) / track.length} lit={playing} />
         {/if}
       </div>
-      <Button variant="ghost" class="h-9 w-9 p-0" disabled={!media.canControl} aria-label={$t('dock.next')} onclick={() => onAction('next')}>
+      <Button
+        variant="ghost"
+        class="h-9 w-9 p-0"
+        disabled={!media.canControl}
+        aria-label={$t('dock.next')}
+        onclick={() => onAction('next')}
+      >
         <SkipForward class="w-4 h-4" />
       </Button>
     </div>
@@ -80,7 +102,10 @@
 {#if inline}
   <div class="media-inline">{@render card()}</div>
 {:else}
-  <div class="app-dock shrink-0 flex justify-center px-[var(--page-x)] py-2 bg-background" transition:slide|global={{ duration: dur(DURATION.base), easing }}>
+  <div
+    class="app-dock shrink-0 flex justify-center px-[var(--page-x)] py-2 bg-background"
+    transition:slide|global={{ duration: dur(DURATION.base), easing }}
+  >
     <div class="sonduit-shell">
       {@render card()}
     </div>

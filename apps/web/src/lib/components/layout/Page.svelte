@@ -1,6 +1,6 @@
-<script>
+<script lang="ts">
   import { fly } from 'svelte/transition';
-  import { dur, easing, DURATION } from '$lib/motion.js';
+  import { dur, easing, DURATION } from '$lib/motion.ts';
 
   // The tab's content, sliding in when the tab changes.
   let { key, children } = $props();

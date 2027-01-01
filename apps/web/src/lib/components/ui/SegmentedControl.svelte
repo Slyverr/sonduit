@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   // Segmented picker. options: [{ id, label, sub?, icon? }]. Look comes from `.seg` / `.seg-item`.
   let { options, value, onchange } = $props();
 </script>

@@ -1,8 +1,8 @@
-<script>
+<script lang="ts">
   import { t } from 'svelte-i18n';
-  import { Heart } from 'lucide-svelte';
+  import { Heart } from '@lucide/svelte';
   import StatusDot from '$lib/components/ui/StatusDot.svelte';
-  import { ui } from '$lib/ui.svelte.js';
+  import { ui } from '$lib/ui.svelte.ts';
   import logo from '../../../assets/sonduit-logo.svg';
 
   let { live = false } = $props();

@@ -1,5 +1,5 @@
-<script>
-  import { cn } from '$lib/utils.js';
+<script lang="ts">
+  import { cn } from '$lib/utils.ts';
 
   // Floating action button. Position/size come from the layout tokens (styles/layout.css).
   let { class: className = '', children, ...rest } = $props();
