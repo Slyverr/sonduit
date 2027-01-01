@@ -8,7 +8,7 @@ const playing = (art: string): MediaState => ({
   canControl: true,
   micBlocked: false,
   speakerBlocked: false,
-  track: { title: 'Song', artist: '', player: '', playing: true, art },
+  track: { title: 'Song', artist: '', player: '', playing: true, art, position: 0, length: 0 },
 });
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
