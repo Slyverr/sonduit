@@ -39,7 +39,7 @@
     "hideControls": "Hide controls",
     "resetGain": "Reset to 1.0x",
     "phone": "Phone",
-    "pairBody": "Choose “Pair a phone” on your computer, then scan the code with the camera or enter the PIN here.",
+    "pairBody": "Scan the PC’s QR code or enter its PIN.",
     "dismissedHint": "Disconnected by the computer",
     "ms": "{v} ms",
     "askTitle": "{host} asks to connect",

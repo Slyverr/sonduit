@@ -39,7 +39,7 @@
     "hideControls": "Masquer les réglages",
     "resetGain": "Réinitialiser à 1,0x",
     "phone": "Téléphone",
-    "pairBody": "Choisissez « Associer un tél. » sur l’ordinateur, puis scannez le code ou saisissez le PIN ici.",
+    "pairBody": "Scannez le code du PC ou saisissez le PIN.",
     "dismissedHint": "Déconnecté par l’ordinateur",
     "ms": "{v} ms",
     "askTitle": "{host} veut se connecter",
