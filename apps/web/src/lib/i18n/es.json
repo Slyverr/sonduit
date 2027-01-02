@@ -139,6 +139,8 @@
     "checkFailed": "Error · reintentar",
     "onTop": "Siempre visible",
     "onTopDesc": "La ventana se queda sobre las demás",
+    "followMute": "Seguir silencio del PC",
+    "followMuteDesc": "Silencia teléfonos si el PC está en silencio",
     "quickConnect": "Notificación de conexión",
     "quickConnectDesc": "Conectar o recibir solicitudes, app cerrada",
     "meters": "Medidores de nivel",

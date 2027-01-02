@@ -9,11 +9,13 @@ use sonduit_link::protocol::packet::SAMPLE_RATE;
 use sonduit_tune::Profile;
 use tokio::sync::{broadcast, mpsc};
 
-use super::{MicJitterBuffer, MicPacket, pcm};
+use super::{MicJitterBuffer, MicPacket, Setup, pcm};
 use crate::stats::{CaptureTracker, MicStats};
 
 /// Largest speaker frame sent to the phones: with the piggybacked previous frame it still fits one datagram.
 const CAPTURE_CHUNK_SAMPLES: usize = 256;
+/// Pre-zeroed mono PCM frame so muting keeps packet cadence steady without allocating or downmixing.
+const SILENCE: [u8; CAPTURE_CHUNK_SAMPLES * 2] = [0; CAPTURE_CHUNK_SAMPLES * 2];
 /// Largest block handed to the playback stream in one cycle (PipeWire's default maximum quantum).
 const MAX_PLAYBACK_SAMPLES: usize = 8192;
 
@@ -92,17 +94,24 @@ impl MicFeed {
 pub(super) struct SpeakerTap {
   tx: broadcast::Sender<Bytes>,
   stats: Arc<MicStats>,
+  setup: Arc<Setup>,
   tracker: CaptureTracker,
   last: Option<Instant>,
 }
 
 impl SpeakerTap {
   /// `nominal` is how much sound one capture cycle brings, in samples.
-  pub fn new(tx: broadcast::Sender<Bytes>, stats: Arc<MicStats>, nominal: usize) -> Self {
+  pub fn new(
+    tx: broadcast::Sender<Bytes>,
+    stats: Arc<MicStats>,
+    setup: Arc<Setup>,
+    nominal: usize,
+  ) -> Self {
     let nominal_us = nominal as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
     Self {
       tx,
       stats,
+      setup,
       tracker: CaptureTracker::new(nominal_us),
       last: None,
     }
@@ -117,8 +126,15 @@ impl SpeakerTap {
   /// Interleaved 16-bit stereo, so that neither channel of the desktop's sound is lost; phones get
   /// mono.
   pub fn push(&mut self, stereo: &[u8]) {
+    let muted = self.setup.follow_system_mute.load(Ordering::Relaxed)
+      && self.setup.system_muted.load(Ordering::Relaxed);
     for chunk in stereo.chunks(CAPTURE_CHUNK_SAMPLES * 4) {
-      let _ = self.tx.send(Bytes::from(pcm::downmix(chunk)));
+      let frame = if muted {
+        Bytes::from_static(&SILENCE[..chunk.len() / 4 * 2])
+      } else {
+        Bytes::from(pcm::downmix(chunk))
+      };
+      let _ = self.tx.send(frame);
     }
 
     let now = Instant::now();
@@ -130,5 +146,41 @@ impl SpeakerTap {
         self.stats.publish_capture(&self.tracker.snapshot());
       }
     }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use std::sync::atomic::AtomicBool;
+
+  #[test]
+  fn muting_sends_silence_frames_instead_of_dropping_cadence() {
+    let (tx, mut rx) = broadcast::channel(8);
+    let setup = Arc::new(Setup {
+      follow_system_mute: AtomicBool::new(true),
+      system_muted: AtomicBool::new(true),
+      ..Setup::default()
+    });
+    let mut tap = SpeakerTap::new(tx, Arc::new(MicStats::default()), Arc::clone(&setup), 256);
+
+    let stereo: Vec<u8> = [1000i16, -200i16]
+      .repeat(CAPTURE_CHUNK_SAMPLES + 4)
+      .into_iter()
+      .flat_map(i16::to_le_bytes)
+      .collect();
+
+    tap.push(&stereo);
+    let first = rx.try_recv().expect("first muted frame");
+    let second = rx.try_recv().expect("second muted frame");
+    assert_eq!(first.len(), CAPTURE_CHUNK_SAMPLES * 2);
+    assert_eq!(second.len(), 8);
+    assert!(first.iter().all(|&b| b == 0));
+    assert!(second.iter().all(|&b| b == 0));
+
+    setup.follow_system_mute.store(false, Ordering::Relaxed);
+    tap.push(&stereo[..4]);
+    let unmuted = rx.try_recv().expect("unmuted frame");
+    assert_eq!(unmuted.as_ref(), &400i16.to_le_bytes());
   }
 }

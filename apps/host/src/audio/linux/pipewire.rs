@@ -16,6 +16,8 @@ use tokio::sync::{broadcast, mpsc};
 use tracing::{info, warn};
 
 use super::Wires;
+use super::mute;
+use crate::audio::Setup;
 use crate::audio::streams::{MicFeed, SpeakerTap};
 use crate::stats::MicStats;
 
@@ -51,6 +53,7 @@ struct Shared {
   /// Outlives a reconnect to the PipeWire daemon.
   mic: Arc<Mutex<MicFeed>>,
   speaker_tx: broadcast::Sender<Bytes>,
+  setup: Arc<Setup>,
   stats: Arc<MicStats>,
   reconnected: mpsc::UnboundedSender<()>,
 }
@@ -66,6 +69,7 @@ pub fn start(
     mic_rx,
     mic_profile,
     speaker_tx,
+    setup,
     stats,
     ..
   } = wires;
@@ -77,6 +81,7 @@ pub fn start(
       Arc::clone(&stats),
     ))),
     speaker_tx,
+    setup,
     stats,
     reconnected,
   };
@@ -227,8 +232,17 @@ fn connect_and_run(
   let tap = SpeakerTap::new(
     shared.speaker_tx.clone(),
     Arc::clone(&shared.stats),
+    Arc::clone(&shared.setup),
     cfg.quantum,
   );
+  let _mute_watch = match mute::watch(&core, cfg.capture_target.clone(), Arc::clone(&shared.setup))
+  {
+    Ok(watcher) => Some(watcher),
+    Err(e) => {
+      warn!("Could not watch system mute state: {e}");
+      None
+    }
+  };
   let (on_error, quitter) = (failure.clone(), mainloop.clone());
   let _capture_listener = capture
     .add_local_listener_with_user_data(tap)

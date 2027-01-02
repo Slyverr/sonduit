@@ -139,6 +139,8 @@
     "checkFailed": "Échec · réessayer",
     "onTop": "Toujours au premier plan",
     "onTopDesc": "La fenêtre reste au-dessus des autres",
+    "followMute": "Suivre le muet système",
+    "followMuteDesc": "Coupe les téléphones si le PC est muet",
     "quickConnect": "Notification de connexion",
     "quickConnectDesc": "Se connecter ou être sollicité, app fermée",
     "meters": "Vumètres",

@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Follow system mute** in the desktop **Settings** on Linux: phones go silent while the computer's output is muted.
+  Off by default.
+
 ### Changed
 
 - Shortened the message under **Pair your desktop** on the phone so the card height stays compact.

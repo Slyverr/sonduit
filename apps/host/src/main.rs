@@ -1,3 +1,4 @@
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, RwLock};
 
 use clap::{Args, Parser, Subcommand};
@@ -120,6 +121,11 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
     })
     .await?
   };
+
+  bridge
+    .setup
+    .follow_system_mute
+    .store(security.follow_system_mute(), Ordering::Relaxed);
 
   let (disconnect, disconnect_rx) = broadcast::channel(16);
   let security = Arc::new(RwLock::new(security));

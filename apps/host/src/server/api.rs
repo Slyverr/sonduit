@@ -24,6 +24,24 @@ pub struct Setup {
   pub no_cable: bool,
   /// The computer plays into that cable, so phones hear nothing.
   pub cable_is_output: bool,
+  /// Whether this host can follow the desktop output's mute state (Linux/PipeWire).
+  #[serde(default)]
+  pub can_follow_system_mute: bool,
+  /// Silence audio sent to phones while the captured desktop output is muted.
+  #[serde(default)]
+  pub follow_system_mute: bool,
+  /// Whether the captured desktop output is muted right now (Linux/PipeWire).
+  #[serde(default)]
+  pub system_muted: bool,
+}
+
+/// `PATCH /api/audio`, this computer only: what is left out stays as it is.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export, optional_fields))]
+#[serde(rename_all = "camelCase")]
+pub struct AudioChanges {
+  /// Silence audio sent to phones while the captured desktop output is muted.
+  pub follow_system_mute: Option<bool>,
 }
 
 /// `POST /api/pair/start`, this computer only.

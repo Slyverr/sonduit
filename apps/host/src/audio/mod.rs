@@ -43,14 +43,17 @@ pub struct AudioConfig {
   pub mic_output: Option<String>,
 }
 
-/// What only the user can put right before the sound gets through. Nothing where the host makes its
-/// own devices.
+/// What only the user can put right before the sound gets through, and live capture state.
 #[derive(Default)]
 pub struct Setup {
   /// No virtual cable, so apps cannot record the phone's mic.
   pub no_cable: AtomicBool,
   /// The computer plays into the virtual cable, so there is no sound to pass on.
   pub cable_is_output: AtomicBool,
+  /// Silence audio sent to phones while the captured desktop output is muted.
+  pub follow_system_mute: AtomicBool,
+  /// Whether the captured desktop output is muted right now (Linux/PipeWire).
+  pub system_muted: AtomicBool,
 }
 
 /// Samples of a phone's mic, and when they arrived: how late packets come decides how much is kept
@@ -80,7 +83,6 @@ struct Wires {
   /// For systems where open streams keep the computer awake, which PipeWire's do not.
   #[cfg_attr(target_os = "linux", expect(dead_code))]
   listening: Arc<AtomicBool>,
-  #[cfg_attr(target_os = "linux", expect(dead_code))]
   setup: Arc<Setup>,
   stats: Arc<MicStats>,
 }
