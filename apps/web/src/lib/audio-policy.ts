@@ -28,8 +28,14 @@ export interface BlockedChannels {
   speaker?: boolean;
 }
 
-/** How much of its volume the speaker keeps while another app speaks over it. */
+/** How much of its volume the speaker keeps while another app speaks over it (short prompts). */
 export const DUCK_GAIN = 0.25;
+/**
+ * How much of its volume the speaker keeps during an in-app call. Calls last longer than prompts
+ * and Android does not tell when the other party is muted, so -9 dB keeps desktop audio quiet
+ * enough under voice without dropping to -12 dB (or deeper if the system ducks too).
+ */
+export const CALL_DUCK_GAIN = 0.35;
 
 export const SMART_IDLE: Readonly<SmartAudio> = Object.freeze({ spk: 'play', spkWhy: '', mic: 'play', micWhy: '' });
 
@@ -64,11 +70,12 @@ export function effectiveAudio(
   smart: SmartAudio,
   blocked: BlockedChannels = {}
 ): AudioSettings {
+  const duckGain = smart.spkWhy === 'call' ? CALL_DUCK_GAIN : DUCK_GAIN;
   return {
     micEnabled: micEnabled && !blocked.mic && smart.mic === 'play',
     spkEnabled: spkEnabled && !blocked.speaker && smart.spk !== 'pause',
     micGain,
-    spkGain: smart.spk === 'duck' ? spkGain * DUCK_GAIN : spkGain,
+    spkGain: smart.spk === 'duck' ? spkGain * duckGain : spkGain,
   };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  CALL_DUCK_GAIN,
   DUCK_GAIN,
   SMART_IDLE,
   type SmartAudio,
@@ -21,6 +22,19 @@ describe('effectiveAudio', () => {
     expect(effectiveAudio(user, smart({ spk: 'pause' }))).toEqual({ ...user, spkEnabled: false });
     expect(effectiveAudio(user, smart({ mic: 'pause' }))).toEqual({ ...user, micEnabled: false });
     expect(effectiveAudio(user, smart({ spk: 'duck' }))).toEqual({ ...user, spkGain: DUCK_GAIN });
+    expect(effectiveAudio(user, smart({ spk: 'duck', spkWhy: 'call' }))).toEqual({
+      ...user,
+      spkGain: CALL_DUCK_GAIN,
+    });
+  });
+
+  test('scales user speaker gain when ducking prompts and calls', () => {
+    const louder = { ...user, spkGain: 1.5 };
+    expect(effectiveAudio(louder, smart({ spk: 'duck', spkWhy: 'duck' })).spkGain).toBe(1.5 * DUCK_GAIN);
+    expect(effectiveAudio(louder, smart({ spk: 'duck', spkWhy: 'call' })).spkGain).toBe(1.5 * CALL_DUCK_GAIN);
+    expect(effectiveAudio({ ...user, spkGain: 0.4 }, smart({ spk: 'duck', spkWhy: 'call' })).spkGain).toBe(
+      0.4 * CALL_DUCK_GAIN
+    );
   });
 
   test('what the computer blocks is not sent or played', () => {

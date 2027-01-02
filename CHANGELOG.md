@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- During a call in an app, **Smart audio** lowers the computer's sound less (−9 dB instead of −12 dB), so it can still be
+  heard.
+
 ## [0.12.0] - 2026-12-28
 
 ### Added
