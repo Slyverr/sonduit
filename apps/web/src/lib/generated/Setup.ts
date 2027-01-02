@@ -8,4 +8,16 @@ noCable: boolean,
 /**
  * The computer plays into that cable, so phones hear nothing.
  */
-cableIsOutput: boolean, };
+cableIsOutput: boolean, 
+/**
+ * Whether this host can follow the desktop output's mute state (Linux/PipeWire).
+ */
+canFollowSystemMute: boolean, 
+/**
+ * Silence audio sent to phones while the captured desktop output is muted.
+ */
+followSystemMute: boolean, 
+/**
+ * Whether the captured desktop output is muted right now (Linux/PipeWire).
+ */
+systemMuted: boolean, };

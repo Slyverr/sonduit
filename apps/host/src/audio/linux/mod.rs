@@ -1,5 +1,6 @@
 //! Linux: devices made by PipeWire, and two streams on its clock.
 
+mod mute;
 mod nodes;
 mod pipewire;
 

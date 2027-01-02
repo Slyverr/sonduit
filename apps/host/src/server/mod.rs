@@ -65,6 +65,7 @@ pub async fn serve(
 ) -> std::io::Result<()> {
   let app = axum::Router::new()
     .route("/api/health", get(health))
+    .route("/api/audio", patch(change_audio))
     .route("/api/stats", get(stats))
     .route("/api/pair/start", post(pairing::start))
     .route("/api/pair/status", get(pairing::status))
@@ -101,8 +102,26 @@ async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
     setup: api::Setup {
       no_cable: context.setup.no_cable.load(Ordering::Relaxed),
       cable_is_output: context.setup.cable_is_output.load(Ordering::Relaxed),
+      can_follow_system_mute: cfg!(target_os = "linux"),
+      follow_system_mute: context.setup.follow_system_mute.load(Ordering::Relaxed),
+      system_muted: context.setup.system_muted.load(Ordering::Relaxed),
     },
   })
+}
+
+async fn change_audio(
+  _: ThisComputer,
+  State(context): State<Arc<Context>>,
+  Json(changes): Json<api::AudioChanges>,
+) -> StatusCode {
+  if let Some(follow) = changes.follow_system_mute {
+    context
+      .setup
+      .follow_system_mute
+      .store(follow, Ordering::Relaxed);
+    context.store_mut().set_follow_system_mute(follow);
+  }
+  StatusCode::NO_CONTENT
 }
 
 /// Sealed, and only the phones that were shown the track hold the key.

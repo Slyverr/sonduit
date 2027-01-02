@@ -51,7 +51,12 @@ impl Engine {
       mic::run(devices, running, &setup, &mut feed)
     })?;
 
-    let mut tap = SpeakerTap::new(wires.speaker_tx, wires.stats, QUANTUM);
+    let mut tap = SpeakerTap::new(
+      wires.speaker_tx,
+      wires.stats,
+      Arc::clone(&wires.setup),
+      QUANTUM,
+    );
     let listening = wires.listening;
     let setup = wires.setup;
     engine.spawn("sonduit-speaker", mic_output, move |devices, running| {

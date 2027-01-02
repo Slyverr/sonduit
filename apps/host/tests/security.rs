@@ -248,3 +248,25 @@ fn a_change_does_not_wait_for_the_disk_and_is_kept() {
   assert!((device.mic_gain - 0.5).abs() < f32::EPSILON);
   std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn following_the_system_mute_outlives_a_restart() {
+  let path = state_path("follow-mute");
+  let mut store = SecurityStore::load(path.clone()).unwrap();
+  assert!(!store.follow_system_mute());
+  store.set_follow_system_mute(true);
+  drop(store);
+
+  assert!(
+    SecurityStore::load(path.clone())
+      .unwrap()
+      .follow_system_mute()
+  );
+
+  // A file from before the setting existed.
+  let text = std::fs::read_to_string(&path).unwrap();
+  let mut state: serde_json::Value = serde_json::from_str(&text).unwrap();
+  state.as_object_mut().unwrap().remove("follow_system_mute");
+  std::fs::write(&path, state.to_string()).unwrap();
+  assert!(!SecurityStore::load(path).unwrap().follow_system_mute());
+}

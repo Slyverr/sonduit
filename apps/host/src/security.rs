@@ -70,6 +70,8 @@ struct StateFile {
   identity_secret: String,
   #[serde(default)]
   trusted_peers: Vec<TrustedPeer>,
+  #[serde(default)]
+  follow_system_mute: bool,
 }
 
 struct PairingWindow {
@@ -162,6 +164,8 @@ pub struct SecurityStore {
   writer: Option<Writer>,
   secret: StaticSecret,
   peers: HashMap<String, TrustedPeer>,
+  /// Phones go silent while the computer's output is muted.
+  follow_system_mute: bool,
   pairings: HashMap<[u8; 8], Pairing>,
   window: Option<PairingWindow>,
   /// Who paired during the latest window.
@@ -175,6 +179,7 @@ impl SecurityStore {
       path,
       secret: StaticSecret::from(secret),
       peers: HashMap::new(),
+      follow_system_mute: false,
       pairings: HashMap::new(),
       window: None,
       last_paired: None,
@@ -207,6 +212,7 @@ impl SecurityStore {
     let file: StateFile = serde_json::from_str(&text).map_err(|e| damaged(&e.to_string()))?;
     let secret = keys::from_hex(&file.identity_secret).ok_or_else(|| damaged("identity key"))?;
     let mut store = Self::with_secret(Some(path.clone()), secret);
+    store.follow_system_mute = file.follow_system_mute;
     for peer in file.trusted_peers {
       let pairing = store
         .derive_pairing(&peer.pub_key)
@@ -229,6 +235,7 @@ impl SecurityStore {
     let file = StateFile {
       identity_secret: hex::encode(self.secret.to_bytes()),
       trusted_peers,
+      follow_system_mute: self.follow_system_mute,
     };
 
     serde_json::to_vec_pretty(&file).expect("the state is plain data")
@@ -263,6 +270,15 @@ impl SecurityStore {
 
   fn derive_pairing(&self, peer_pub_hex: &str) -> Option<Pairing> {
     Pairing::for_host(&self.secret, keys::from_hex(peer_pub_hex)?)
+  }
+
+  pub fn follow_system_mute(&self) -> bool {
+    self.follow_system_mute
+  }
+
+  pub fn set_follow_system_mute(&mut self, on: bool) {
+    self.follow_system_mute = on;
+    self.save_soon();
   }
 
   pub fn public_key_hex(&self) -> String {

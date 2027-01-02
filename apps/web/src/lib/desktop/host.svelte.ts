@@ -27,6 +27,12 @@ class Host {
     }
   }
 
+  /** Shown at once; a refusal shows with the refresh that follows. */
+  setFollowSystemMute(on: boolean) {
+    if (this.health) this.health.setup.followSystemMute = on;
+    return this.#act(() => api.changeAudio({ followSystemMute: on }));
+  }
+
   /** Shows the change at once; the host hears about it when a drag pauses. */
   change(id: string, changes: Record<string, unknown>) {
     this.#pending.add(id, changes);

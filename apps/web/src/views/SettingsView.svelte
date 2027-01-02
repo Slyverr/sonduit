@@ -13,6 +13,7 @@
   import { findUpdate, type UpdateInfo } from '$lib/update.ts';
   import { LOCALES, setLanguage } from '$lib/i18n/index.ts';
   import { motion, setMotion } from '$lib/motion-choice.svelte.ts';
+  import { host } from '$lib/desktop/host.svelte.ts';
   import { theme, setTheme } from '$lib/theme.svelte.ts';
   import { APP_VERSION } from '$lib/config.ts';
   import logo from '../assets/sonduit-logo.svg';
@@ -107,6 +108,14 @@
         {#if onTop !== null}
           <SettingRow title={$t('settings.onTop')} desc={$t('settings.onTopDesc')} toggle>
             <Switch checked={onTop} onCheckedChange={keepOnTop} />
+          </SettingRow>
+        {/if}
+        {#if host.health?.setup.canFollowSystemMute}
+          <SettingRow title={$t('settings.followMute')} desc={$t('settings.followMuteDesc')} toggle>
+            <Switch
+              checked={host.health.setup.followSystemMute}
+              onCheckedChange={(on) => host.setFollowSystemMute(on)}
+            />
           </SettingRow>
         {/if}
       </Card>

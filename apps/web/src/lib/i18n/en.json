@@ -139,6 +139,8 @@
     "checkFailed": "Couldn’t check",
     "onTop": "Keep on top",
     "onTopDesc": "The window stays above other windows",
+    "followMute": "Follow system mute",
+    "followMuteDesc": "Silence phones when desktop output is muted",
     "quickConnect": "Quick-connect notification",
     "quickConnectDesc": "Connect, or be asked to, with the app closed",
     "meters": "Level meters",
