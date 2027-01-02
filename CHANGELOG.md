@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - During a call in an app, **Smart audio** lowers the computer's sound less (−9 dB instead of −12 dB), so it can still be
   heard.
+- The phone's speaker no longer clicks when its volume changes or when it is muted.
 
 ## [0.12.0] - 2026-12-28
 

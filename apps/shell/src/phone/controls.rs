@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 /// Gains are fixed-point numbers with this many fraction bits.
 const FRACTION: u32 = 16;
 const UNITY: u32 = 1 << FRACTION;
+/// Maximum gain change per sample (~5 ms across unity at 48 kHz) so ducking does not click.
+const MAX_GAIN_STEP: u32 = UNITY / 240;
 const MIN_GAIN: f32 = 0.1;
 const MAX_GAIN: f32 = 2.0;
 /// The peak sample that fills the meter; speech rarely comes near full scale.
@@ -15,6 +17,8 @@ const FULL_METER: f32 = 24_000.0;
 pub struct Channel {
   on: AtomicBool,
   gain: AtomicU32,
+  /// Gain currently being applied by the audio thread, ramping toward `gain`.
+  applied: AtomicU32,
   /// The loudest sample since the meter was last read.
   peak: AtomicU32,
 }
@@ -24,6 +28,7 @@ impl Default for Channel {
     Self {
       on: AtomicBool::new(true),
       gain: AtomicU32::new(UNITY),
+      applied: AtomicU32::new(UNITY),
       peak: AtomicU32::new(0),
     }
   }
@@ -35,22 +40,37 @@ impl Channel {
     self.on.store(on, Ordering::Relaxed);
     self
       .gain
-      .store((gain * UNITY as f32) as u32, Ordering::Relaxed);
+      .store((gain * UNITY as f32).round() as u32, Ordering::Relaxed);
   }
 
   pub fn on(&self) -> bool {
     self.on.load(Ordering::Relaxed)
   }
 
-  /// Applies the volume to `samples` and notes how loud they are.
+  /// Applies the volume (or fades to silence when off), ramping smoothly to avoid clicks.
   pub fn amplify(&self, samples: &mut [i16]) {
-    let gain = i64::from(self.gain.load(Ordering::Relaxed));
+    let target = if self.on.load(Ordering::Relaxed) {
+      self.gain.load(Ordering::Relaxed)
+    } else {
+      0
+    };
+    let mut current = self.applied.load(Ordering::Relaxed);
+    if current == 0 && target == 0 {
+      samples.fill(0);
+      return;
+    }
     let mut peak = 0;
     for sample in samples {
-      let louder = (i64::from(*sample) * gain) >> FRACTION;
+      if current < target {
+        current = current.saturating_add(MAX_GAIN_STEP).min(target);
+      } else if current > target {
+        current = current.saturating_sub(MAX_GAIN_STEP).max(target);
+      }
+      let louder = (i64::from(*sample) * i64::from(current)) >> FRACTION;
       *sample = louder.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
       peak = peak.max(sample.unsigned_abs());
     }
+    self.applied.store(current, Ordering::Relaxed);
     self.peak.fetch_max(peak.into(), Ordering::Relaxed);
   }
 
