@@ -39,7 +39,7 @@
     "hideControls": "Ocultar controles",
     "resetGain": "Restablecer a 1,0x",
     "phone": "Teléfono",
-    "pairBody": "Elige «Vincular un móvil» en el equipo y escanea el código con la cámara o introduce aquí el PIN.",
+    "pairBody": "Escanea el código del PC o pon su PIN.",
     "dismissedHint": "Desconectado por el equipo",
     "ms": "{v} ms",
     "askTitle": "{host} quiere conectarse",
