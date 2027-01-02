@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
 ### Added
 
 - **Follow system mute** in the desktop **Settings** on Linux: phones go silent while the computer's output is muted.
@@ -290,7 +292,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Pair phones, set what each may do and how loud it is, and ask a phone to connect.
 
-[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Slyverr/sonduit/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Slyverr/sonduit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Slyverr/sonduit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Slyverr/sonduit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Slyverr/sonduit/compare/v0.9.0...v0.10.0
