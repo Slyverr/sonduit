@@ -14,27 +14,65 @@ use tracing::{info, warn};
 
 use super::{AudioConfig, QUANTUM, Wires};
 
-/// The stream that carries the phone's mic to [`MIC_SOURCE`].
-const MIC_FEED: &str = "sonduit_mic_feed";
-/// What stood between the two up to version 0.5, and showed up among the outputs. Only removed, in
-/// case one is left over.
+/// Default PipeWire node prefix.
+const DEFAULT_PREFIX: &str = "sonduit";
+/// What stood between the feed and source up to version 0.5, and showed up among the outputs. Only
+/// removed for the default instance, in case one is left over.
 const OLD_MIC_SINK: &str = "sonduit_mic_sink";
-/// The microphone that apps record from.
-const MIC_SOURCE: &str = "sonduit_mic";
-const SPEAKER_SINK: &str = "sonduit_speaker_sink";
 
 /// The virtual devices apps see. By default only the microphone.
 struct Devices {
+  prefix: String,
+  mic_source: String,
+  mic_feed: String,
+  speaker_sink: String,
+  capture_node: String,
   mic: String,
   speaker: Option<String>,
 }
 
 impl Devices {
+  fn new(prefix: String, mic: String, speaker: Option<String>) -> Self {
+    let prefix = if prefix.is_empty() {
+      DEFAULT_PREFIX.to_string()
+    } else {
+      prefix
+        .chars()
+        .map(|c| {
+          if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+            c.to_ascii_lowercase()
+          } else {
+            '_'
+          }
+        })
+        .collect()
+    };
+    Self {
+      mic_source: format!("{prefix}_mic"),
+      mic_feed: format!("{prefix}_mic_feed"),
+      speaker_sink: format!("{prefix}_speaker_sink"),
+      capture_node: format!("{prefix}_speaker_capture"),
+      prefix,
+      mic,
+      speaker,
+    }
+  }
+
   /// Creates those that are missing.
   async fn create(&self) -> Result<(), String> {
     // The phone's mic is mono: a mono device gives apps the whole signal on every channel.
-    let mic = (MIC_SOURCE, Some(&self.mic), "Audio/Source/Virtual", "MONO");
-    let speaker = (SPEAKER_SINK, self.speaker.as_ref(), "Audio/Sink", "FL FR");
+    let mic = (
+      self.mic_source.as_str(),
+      Some(&self.mic),
+      "Audio/Source/Virtual",
+      "MONO",
+    );
+    let speaker = (
+      self.speaker_sink.as_str(),
+      self.speaker.as_ref(),
+      "Audio/Sink",
+      "FL FR",
+    );
 
     for (node, name, class, channels) in [mic, speaker] {
       if let Some(name) = name
@@ -47,8 +85,11 @@ impl Devices {
   }
 
   async fn remove(&self) {
-    for node in [MIC_SOURCE, SPEAKER_SINK, OLD_MIC_SINK] {
+    for node in [self.mic_source.as_str(), self.speaker_sink.as_str()] {
       nodes::destroy(node).await;
+    }
+    if self.prefix == DEFAULT_PREFIX {
+      nodes::destroy(OLD_MIC_SINK).await;
     }
   }
 }
@@ -63,10 +104,11 @@ pub struct Engine {
 
 impl Engine {
   pub async fn start(cfg: AudioConfig, wires: Wires) -> Result<Self, String> {
-    let devices = Arc::new(Devices {
-      mic: cfg.mic_name,
-      speaker: cfg.virtual_speaker.then_some(cfg.speaker_name),
-    });
+    let devices = Arc::new(Devices::new(
+      cfg.node_prefix,
+      cfg.mic_name,
+      cfg.virtual_speaker.then_some(cfg.speaker_name),
+    ));
     // Left over from a run that did not shut down.
     devices.remove().await;
 
@@ -92,24 +134,34 @@ impl Engine {
       pipewire::StreamConfig {
         sample_rate: SAMPLE_RATE,
         quantum: QUANTUM,
-        mic_feed: MIC_FEED.to_string(),
+        mic_feed: self.devices.mic_feed.clone(),
+        mic_feed_desc: format!("{} feed", self.devices.mic),
+        capture_node: self.devices.capture_node.clone(),
+        capture_desc: format!(
+          "{} speaker capture",
+          self
+            .devices
+            .mic
+            .strip_suffix(" Mic")
+            .unwrap_or(&self.devices.mic)
+        ),
         capture_target: self
           .devices
           .speaker
           .is_some()
-          .then(|| SPEAKER_SINK.to_string()),
+          .then(|| self.devices.speaker_sink.clone()),
       },
       wires,
       reconnected,
     )?;
     self.streams = Some(streams);
-    nodes::link(MIC_FEED, MIC_SOURCE).await?;
+    nodes::link(&self.devices.mic_feed, &self.devices.mic_source).await?;
 
     let devices = Arc::clone(&self.devices);
     self.restorer = Some(tokio::spawn(async move {
       while again.recv().await.is_some() {
         let restored = match devices.create().await {
-          Ok(()) => nodes::link(MIC_FEED, MIC_SOURCE).await,
+          Ok(()) => nodes::link(&devices.mic_feed, &devices.mic_source).await,
           failed => failed,
         };
         if let Err(e) = restored {

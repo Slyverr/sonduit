@@ -12,12 +12,19 @@ use tauri::{AppHandle, Manager, RunEvent, Theme, WebviewWindow, WindowEvent};
 
 use self::system::{autostart, instance};
 
+/// Optional variant label, e.g. `Next` when `SONDUIT_VARIANT=Next`.
+pub fn variant() -> Option<String> {
+  std::env::var("SONDUIT_VARIANT")
+    .ok()
+    .filter(|variant| !variant.is_empty())
+}
+
 /// What this copy of the app is called. `SONDUIT_VARIANT=Next` makes a build under development
 /// "Sonduit Next", which runs beside the installed one.
 pub fn name() -> String {
-  match std::env::var("SONDUIT_VARIANT") {
-    Ok(variant) if !variant.is_empty() => format!("Sonduit {variant}"),
-    _ => "Sonduit".to_string(),
+  match variant() {
+    Some(variant) => format!("Sonduit {variant}"),
+    None => "Sonduit".to_string(),
   }
 }
 

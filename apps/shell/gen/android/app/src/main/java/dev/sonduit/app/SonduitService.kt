@@ -42,12 +42,12 @@ class SonduitService : Service() {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // The buttons only ask the web screen, which owns the switches and the link to the player.
     when (intent?.action) {
-      ACTION_DISCONNECT -> MainActivity.disconnect()
-      ACTION_MICROPHONE -> MainActivity.toggle("mic")
-      ACTION_SPEAKER -> MainActivity.toggle("speaker")
-      ACTION_PREVIOUS -> MainActivity.media("previous")
-      ACTION_PLAY_PAUSE -> MainActivity.media("playpause")
-      ACTION_NEXT -> MainActivity.media("next")
+      action(ACTION_DISCONNECT) -> MainActivity.disconnect()
+      action(ACTION_MICROPHONE) -> MainActivity.toggle("mic")
+      action(ACTION_SPEAKER) -> MainActivity.toggle("speaker")
+      action(ACTION_PREVIOUS) -> MainActivity.media("previous")
+      action(ACTION_PLAY_PAUSE) -> MainActivity.media("playpause")
+      action(ACTION_NEXT) -> MainActivity.media("next")
     }
     if (intent?.action != null) return START_NOT_STICKY
     val notice = pending
@@ -127,9 +127,11 @@ class SonduitService : Service() {
     )
   }
 
-  /** Starts this service with `action`. */
-  private fun press(action: String): PendingIntent {
-    val intent = Intent(this, SonduitService::class.java).setAction(action)
+  private fun action(name: String) = "$packageName.$name"
+
+  /** Starts this service with `name`. */
+  private fun press(name: String): PendingIntent {
+    val intent = Intent(this, SonduitService::class.java).setAction(action(name))
     return PendingIntent.getService(this, 1, intent, PendingIntent.FLAG_IMMUTABLE)
   }
 
@@ -156,12 +158,12 @@ class SonduitService : Service() {
     private const val NOTIFICATION = 1
     /** Between looks at the link, as often as the web screen does by itself while out of sight. */
     private const val LOOK_MS = 1000L
-    private const val ACTION_DISCONNECT = "dev.sonduit.app.DISCONNECT"
-    private const val ACTION_MICROPHONE = "dev.sonduit.app.MICROPHONE"
-    private const val ACTION_SPEAKER = "dev.sonduit.app.SPEAKER"
-    private const val ACTION_PREVIOUS = "dev.sonduit.app.PREVIOUS"
-    private const val ACTION_PLAY_PAUSE = "dev.sonduit.app.PLAY_PAUSE"
-    private const val ACTION_NEXT = "dev.sonduit.app.NEXT"
+    private const val ACTION_DISCONNECT = "DISCONNECT"
+    private const val ACTION_MICROPHONE = "MICROPHONE"
+    private const val ACTION_SPEAKER = "SPEAKER"
+    private const val ACTION_PREVIOUS = "PREVIOUS"
+    private const val ACTION_PLAY_PAUSE = "PLAY_PAUSE"
+    private const val ACTION_NEXT = "NEXT"
 
     private var running: SonduitService? = null
     private var pending: JSONObject? = null

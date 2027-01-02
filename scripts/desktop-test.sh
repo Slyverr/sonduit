@@ -17,7 +17,7 @@ export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARG
 export CARGO_PROFILE_DEV_DEBUG=0
 
 cargo build --release --bin sonduit
-(cd apps/shell && cargo tauri build --debug --no-bundle)
+(cd apps/shell && cargo tauri build --debug --no-bundle --config '{"identifier":"dev.sonduit.app.next"}')
 
 # The copy started before, and the host it started.
 out="$PWD/apps/shell/target/debug"
@@ -27,7 +27,7 @@ for _ in {1..50}; do
   sleep 0.1
 done
 
-port=${SONDUIT_PORT:-8765}
+port=${SONDUIT_PORT:-8775}
 if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
   echo "error: another host is running on port $port, so this one would not be tested: stop it first" >&2
   exit 1

@@ -8,7 +8,7 @@ import org.json.JSONObject
  * the computer asks. [ListenService] does both, whenever there is neither the app nor a link to look at.
  */
 object QuickConnect {
-  const val ACTION = "dev.sonduit.app.CONNECT"
+  fun action(context: Context) = "${context.packageName}.CONNECT"
 
   /** The id of the computer to connect to; the selected one without it. */
   const val HOST = "host"

@@ -6,6 +6,7 @@
   import Card from '$lib/components/ui/Card.svelte';
   import { pairing } from '$lib/desktop/pairing.svelte.ts';
   import { DURATION, reveal } from '$lib/motion.ts';
+  import { formatHostPort } from '$lib/pairlink.ts';
   import * as shell from '$lib/shell.ts';
 
   const session = $derived(pairing.session);
@@ -14,6 +15,7 @@
   let copied = $state('');
   // Audio uses the pairing port plus two.
   let port = $state(0);
+  const shown = (address: string) => (port && port !== 8765 ? formatHostPort(address, port) : address);
   onMount(async () => (port = Number(new URL(await shell.hostUrl()).port)));
 
   async function copy(address: string) {
@@ -60,15 +62,15 @@
       {#each session.addresses as address (address)}
         <div class="flex items-center justify-between gap-3 rounded-xl bg-secondary/60 px-3 py-1">
           <span class="t-label shrink-0">{$t('devices.address')}</span>
-          <span class="t-mono text-sm truncate flex-1 text-end" dir="ltr">{address}</span>
+          <span class="t-mono text-sm truncate flex-1 text-end" dir="ltr">{shown(address)}</span>
           <Button
             variant="ghost"
             size="icon"
             title={$t('desktop.copyAddr')}
             aria-label={$t('desktop.copyAddr')}
-            onclick={() => copy(address)}
+            onclick={() => copy(shown(address))}
           >
-            {#if copied === address}
+            {#if copied === shown(address)}
               <Check class="w-4 h-4 text-success" />
             {:else}
               <Copy class="w-4 h-4" />
