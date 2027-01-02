@@ -26,12 +26,12 @@
     "svelte-check": "4.8.2",
     "tailwindcss": "^4.0.0",
     "typescript": "6.0.3",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vite-plugin-singlefile": "^2.3.4"
   },
   "dependencies": {
     "@lucide/svelte": "1.98.0",
-    "bits-ui": "^2.24.1",
+    "bits-ui": "^2.24.4",
     "clsx": "^2.1.1",
     "qrcode": "^1.5.4",
     "svelte-i18n": "^4.0.1",
