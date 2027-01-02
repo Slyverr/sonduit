@@ -319,11 +319,7 @@ impl AudioOutputCallback for Playback {
       let _ = stream.set_buffer_size_in_frames(larger);
     }
     testing::played(speaker.counts(), xruns.unsigned_abs());
-    if self.controls.speaker.on() {
-      self.controls.speaker.amplify(frames);
-    } else {
-      frames.fill(0);
-    }
+    self.controls.speaker.amplify(frames);
     DataCallbackResult::Continue
   }
 }
