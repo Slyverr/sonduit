@@ -20,7 +20,7 @@ direnv) provides them; CI uses it, so it is the closest match.
 | Package (desktop) | `nix build .#desktop`; after changing web dependencies, run `scripts/update-web-hash.sh` |
 | Lint (desktop) | `cargo clippy -- -D warnings`, as for Run (desktop) |
 | Build (phone) | `cargo tauri android build --debug --apk --target aarch64`, in `apps/shell` inside `nix develop .#android`; install it with `adb install` |
-| Try on the computer | `scripts/desktop-test.sh`, with no other Sonduit host running; it needs the tools in `nix develop .#desktop`, from Nix or your distribution |
+| Try on the computer | `scripts/desktop-test.sh`, beside an installed Sonduit (it uses port 8775); it needs the tools in `nix develop .#desktop`, from Nix or your distribution |
 | Try on a phone | `scripts/android-test.sh`, inside `nix develop .#android`, with the phone plugged in |
 | Build | `cargo build --release` · `cd apps/web && bun run build` |
 | Test (screens) | `cd apps/web && bun test tests/` |

@@ -111,16 +111,18 @@ class MainActivity : TauriActivity() {
     onGone = { dispatch("sonduit:audioevent", "'noisy'") },
   ).also { headset = it }
 
-  /** Keeps a `sonduit://pair` link for the web screen to take. */
+  /** Keeps a `sonduit://pair` or `sonduit-next://pair` link for the web screen to take. */
   private fun receive(intent: Intent?): Boolean {
-    val data = intent?.data?.takeIf { it.scheme == "sonduit" && it.host == "pair" } ?: return false
+    val data = intent?.data?.takeIf {
+      (it.scheme == "sonduit" || it.scheme == "sonduit-next") && it.host == "pair"
+    } ?: return false
     pairLink = data.toString()
     return true
   }
 
   /** Notes a press on the quick-connect button. Reopening from recents replays it, which is none. */
   private fun receiveConnect(intent: Intent?): Boolean {
-    if (intent?.action != QuickConnect.ACTION) return false
+    if (intent?.action != QuickConnect.action(this)) return false
     if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
     connectAsked = intent.getStringExtra(QuickConnect.HOST) ?: ""
     return true

@@ -98,7 +98,10 @@ async fn health(State(context): State<Arc<Context>>) -> Json<api::Health> {
   Json(api::Health {
     name: context.name.clone(),
     device_id: context.store().device_id(),
-    version: env!("CARGO_PKG_VERSION").to_string(),
+    version: option_env!("SONDUIT_VERSION")
+      .filter(|v| !v.is_empty())
+      .unwrap_or(env!("CARGO_PKG_VERSION"))
+      .to_string(),
     setup: api::Setup {
       no_cable: context.setup.no_cable.load(Ordering::Relaxed),
       cable_is_output: context.setup.cable_is_output.load(Ordering::Relaxed),

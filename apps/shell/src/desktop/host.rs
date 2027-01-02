@@ -14,12 +14,90 @@ use sonduit_link::protocol::pairing::DEFAULT_PORT;
 
 use super::system;
 
-/// The host's port: the usual one, unless `SONDUIT_PORT` says otherwise.
+/// Offset from `DEFAULT_PORT` for variant builds (e.g. `SONDUIT_VARIANT=Next`) so they do not
+/// collide with an installed host running on the default port.
+const VARIANT_PORT_OFFSET: u16 = 10;
+
+/// The host's port: `SONDUIT_PORT` when set, otherwise `DEFAULT_PORT + 10` for a variant build,
+/// else `DEFAULT_PORT`.
 fn port() -> u16 {
   std::env::var("SONDUIT_PORT")
     .ok()
     .and_then(|port| port.parse().ok())
-    .unwrap_or(DEFAULT_PORT)
+    .unwrap_or_else(|| {
+      if super::variant().is_some() {
+        DEFAULT_PORT + VARIANT_PORT_OFFSET
+      } else {
+        DEFAULT_PORT
+      }
+    })
+}
+
+fn config_dir() -> Option<PathBuf> {
+  #[cfg(windows)]
+  {
+    std::env::var_os("APPDATA")
+      .filter(|dir| !dir.is_empty())
+      .map(PathBuf::from)
+  }
+  #[cfg(not(windows))]
+  {
+    std::env::var_os("XDG_CONFIG_HOME")
+      .filter(|dir| !dir.is_empty())
+      .map(PathBuf::from)
+      .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+  }
+}
+
+fn hostname() -> String {
+  #[cfg(windows)]
+  {
+    std::env::var("COMPUTERNAME")
+      .ok()
+      .filter(|s| !s.is_empty())
+      .unwrap_or_else(|| "Sonduit".to_string())
+  }
+  #[cfg(not(windows))]
+  {
+    std::fs::read_to_string("/etc/hostname")
+      .ok()
+      .map(|s| s.trim().to_string())
+      .filter(|s| !s.is_empty())
+      .or_else(|| std::env::var("HOSTNAME").ok().filter(|s| !s.is_empty()))
+      .unwrap_or_else(|| "Sonduit".to_string())
+  }
+}
+
+fn serve_args() -> Vec<String> {
+  let mut args = vec![
+    "--port".to_string(),
+    port().to_string(),
+    "serve".to_string(),
+  ];
+  if let Some(variant) = super::variant() {
+    let slug = variant.to_lowercase().replace([' ', '-'], "_");
+    if let Some(config) = config_dir() {
+      args.extend([
+        "--state".to_string(),
+        config
+          .join(format!("sonduit-{slug}"))
+          .join("state.json")
+          .display()
+          .to_string(),
+      ]);
+    }
+    args.extend(["--name".to_string(), format!("{} ({variant})", hostname())]);
+    #[cfg(target_os = "linux")]
+    args.extend([
+      "--node-prefix".to_string(),
+      format!("sonduit_{slug}"),
+      "--mic-name".to_string(),
+      format!("Sonduit {variant} Mic"),
+      "--speaker-name".to_string(),
+      format!("Sonduit {variant} Speaker"),
+    ]);
+  }
+  args
 }
 
 #[tauri::command]
@@ -44,7 +122,7 @@ impl Service {
       .is_none_or(|c| !matches!(c.try_wait(), Ok(None)))
     {
       let started = system::command(program())
-        .args(["--port", &port().to_string(), "serve"])
+        .args(serve_args())
         .spawn()
         .map_err(|e| format!("cannot start the host: {e}"))?;
       *child = Some(started);

@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, RwLock};
 
@@ -52,6 +53,10 @@ struct ServeArgs {
   #[cfg(target_os = "linux")]
   #[arg(long, default_value = "Sonduit Speaker")]
   speaker_name: String,
+  /// Prefix for PipeWire node names, so two hosts can run side by side
+  #[cfg(target_os = "linux")]
+  #[arg(long, default_value = "sonduit")]
+  node_prefix: String,
   /// Add a separate output and send only what is routed to it, instead of mirroring the default one
   #[cfg(target_os = "linux")]
   #[arg(long)]
@@ -66,6 +71,9 @@ struct ServeArgs {
   /// Name phones see for this computer [default: its hostname]
   #[arg(long)]
   name: Option<String>,
+  /// Path to the host's identity and paired devices file
+  #[arg(long, value_name = "PATH")]
+  state: Option<PathBuf>,
   /// Extra host name the server may be reached by, such as a VPN name (repeatable).
   /// IP addresses and local names are always accepted
   #[arg(long = "allow-host", value_name = "NAME")]
@@ -105,7 +113,11 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
   let audio_socket = udp::bind(audio_port)
     .await
     .map_err(|e| format!("cannot listen on UDP port {audio_port}: {e}"))?;
-  let security = SecurityStore::load(SecurityStore::default_path()?)?;
+  let state_path = match args.state {
+    Some(path) => path,
+    None => SecurityStore::default_path()?,
+  };
+  let security = SecurityStore::load(state_path)?;
   let mut bridge = if args.no_audio {
     AudioBridge::silent()
   } else {
@@ -114,6 +126,8 @@ async fn serve(port: u16, args: ServeArgs) -> Result<(), String> {
       mic_name: args.mic_name,
       #[cfg(target_os = "linux")]
       speaker_name: args.speaker_name,
+      #[cfg(target_os = "linux")]
+      node_prefix: args.node_prefix,
       #[cfg(target_os = "linux")]
       virtual_speaker: args.virtual_speaker,
       #[cfg(windows)]

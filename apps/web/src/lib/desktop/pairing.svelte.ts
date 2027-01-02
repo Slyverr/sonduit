@@ -1,6 +1,7 @@
 // The host's pairing window: a PIN that is accepted for a short while.
 import QRCode from 'qrcode';
-import { pairLink } from '../pairlink.ts';
+import { PAIR_SCHEME } from '../config.ts';
+import { formatHostPort, pairLink } from '../pairlink.ts';
 import * as shell from '../shell.ts';
 import * as api from './api.ts';
 import type { PairingStart } from './api.ts';
@@ -14,7 +15,7 @@ export interface PairingSession extends PairingStart {
 async function codeFor({ addresses, pin, publicKey }: PairingStart) {
   if (!addresses.length) return '';
   const { port } = new URL(await shell.hostUrl());
-  const link = pairLink({ address: `${addresses[0]}:${port}`, pin, key: publicKey });
+  const link = pairLink({ address: formatHostPort(addresses[0], Number(port)), pin, key: publicKey }, PAIR_SCHEME);
   return QRCode.toDataURL(link, { margin: 1, width: 256 });
 }
 

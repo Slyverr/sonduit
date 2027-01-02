@@ -12,10 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Follow system mute** in the desktop **Settings** on Linux: phones go silent while the computer's output is muted.
   Off by default.
+- `--state` and, on Linux, `--node-prefix` for `sonduit serve`, so that two hosts can run side by side.
 
 ### Changed
 
 - Shortened the message under **Pair your desktop** on the phone so the card height stays compact.
+- The desktop pairing card shows the host port when it is not the default `8765`.
 
 ### Fixed
 

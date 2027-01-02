@@ -28,6 +28,7 @@ android {
         if (testing) applicationIdSuffix = ".next"
         manifestPlaceholders["appLabel"] = if (testing) "Sonduit Next" else "@string/app_name"
         manifestPlaceholders["appIcon"] = if (testing) "@mipmap/ic_launcher_next" else "@mipmap/ic_launcher"
+        manifestPlaceholders["pairScheme"] = if (testing) "sonduit-next" else "sonduit"
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

@@ -34,6 +34,9 @@ pub struct AudioConfig {
   /// Name of the separate output, when there is one.
   #[cfg(target_os = "linux")]
   pub speaker_name: String,
+  /// Prefix for PipeWire node names so two hosts can run side by side.
+  #[cfg(target_os = "linux")]
+  pub node_prefix: String,
   /// Send only what is routed to a separate output, instead of mirroring the default one.
   #[cfg(target_os = "linux")]
   pub virtual_speaker: bool,

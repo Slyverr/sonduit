@@ -110,6 +110,8 @@ headphones, or connect the Bluetooth ones to the computer and use Sonduit for th
 | `--virtual-speaker` | Linux: add a separate output and send only what is routed to it, instead of everything the computer plays |
 | `--speaker-name <NAME>` | Linux: the name of that output, instead of "Sonduit Speaker" |
 | `--mic-output <NAME>` | Windows: play the phone's microphone into the output with this in its name, instead of VB-CABLE's |
+| `--state <PATH>` | The file with the host's identity and paired phones, instead of the usual one |
+| `--node-prefix <PREFIX>` | Linux: what its PipeWire nodes are called, instead of "sonduit" |
 | `--allow-host <NAME>` | Another name the computer is reached by, such as a VPN's; can be repeated |
 | `--no-audio` | Run without creating audio devices, for testing |
 
@@ -117,3 +119,5 @@ headphones, or connect the Bluetooth ones to the computer and use Sonduit for th
 
 Give `--port` to every command, start the desktop app with `SONDUIT_PORT` set, and enter
 `address:port` on the phone.
+
+For a second host beside the first, give `serve` its own `--state` too and, on Linux, its own `--node-prefix`.

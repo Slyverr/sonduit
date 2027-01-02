@@ -27,6 +27,12 @@ pub struct StreamConfig {
   pub quantum: usize,
   /// Node name of the stream that carries the phone's mic. It is linked to nothing by itself.
   pub mic_feed: String,
+  /// Human-readable description of the mic feed stream.
+  pub mic_feed_desc: String,
+  /// Node name of the stream that captures desktop audio.
+  pub capture_node: String,
+  /// Human-readable description of the speaker capture stream.
+  pub capture_desc: String,
   /// Sink to capture; `None` follows the default output.
   pub capture_target: Option<String>,
 }
@@ -171,7 +177,7 @@ fn connect_and_run(
         "media.type" => "Audio",
         "media.category" => "Playback",
         "node.name" => cfg.mic_feed.as_str(),
-        "node.description" => "Sonduit mic feed",
+        "node.description" => cfg.mic_feed_desc.as_str(),
         "media.role" => "Communication",
         "node.latency" => latency.as_str(),
     },
@@ -216,8 +222,8 @@ fn connect_and_run(
   let mut capture_props = properties! {
       "media.type" => "Audio",
       "media.category" => "Capture",
-      "node.name" => "sonduit_speaker_capture",
-      "node.description" => "Sonduit speaker capture",
+      "node.name" => cfg.capture_node.as_str(),
+      "node.description" => cfg.capture_desc.as_str(),
       "node.latency" => latency.as_str(),
       "stream.capture.sink" => "true",
       // Without any output to listen to, wait for one: the microphone works all the same.

@@ -132,7 +132,7 @@ class ListenService : Service() {
 
     /** Opens the app to connect to the computer `host`, or the selected one. */
     private fun connect(context: Context, code: Int, host: String?): PendingIntent {
-      val intent = Intent(context, MainActivity::class.java).setAction(QuickConnect.ACTION).putExtra(QuickConnect.HOST, host)
+      val intent = Intent(context, MainActivity::class.java).setAction(QuickConnect.action(context)).putExtra(QuickConnect.HOST, host)
       return PendingIntent.getActivity(
         context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
       )
